@@ -42,6 +42,13 @@ class DDObsField {
     }
 }
 
+class FieldStudyPlantDD {
+    constructor(data) {
+        this.taxonId    = data.taxon_id;
+        this.taxonName  = data.taxon_name;
+    }
+}
+
 /**
  * Represents a filters entry.
  */
@@ -114,6 +121,7 @@ class ConfigurationItem {
         this.taxa   = configData.taxa?.map(t => new Taxon(t)) ?? [];
         this.subIcons = configData.sub_icons?.map(s => new SubIcon(s)) ?? [];
         this.ddObsFields = configData.dd_obs_fields?.map(d => new DDObsField(d)) ?? [];
+        this.fieldStudyPlantDD = configData.field_study_plant_dd?.map(d => new FieldStudyPlantDD(d)) ?? [];
         this.ddFilters   = configData.dd_filters?.map(d => new DDFilters(d)) ?? [];
         
         // store the orginial .json with original field names that haven't been mapped to this object.
