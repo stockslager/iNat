@@ -378,6 +378,7 @@ function setTag(state, value)             { return (setAttribute(state, ATTRIBUT
 function setGridMode(state, value)        { return (setAttribute(state, ATTRIBUTE_GRIDMODE, value)); }
 function setPage(state, value)            { return (setAttribute(state, ATTRIBUTE_PAGE, value)); }
 function setPerPage(state, value)         { return (setAttribute(state, ATTRIBUTE_PER_PAGE, value)); }
+function setFieldValue(state, value)      { return (setAttribute(state, ATTRIBUTE_FIELD_VALUE, value)); }
 
 // for observation fields
 // finds the filter by ID inside activeFilters and updates its properties cleanly.
