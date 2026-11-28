@@ -363,6 +363,23 @@ function buildMenu2( results, config ) {
           }
       }
 
+      if( config.fieldStudyPlantDD && config.fieldStudyPlantDD.length > 0 ) {
+          let links = [];
+
+          for( let i=0; i<config.fieldStudyPlantDD.length; i++ ) {
+               let urlState = clearForDashParams(appState);
+               urlState = setComponent(urlState, getComponent(appState));    // component required when clearing state on a reset.
+               urlState = setStudyTitle(urlState, getStudyTitle(appState));  // study title required when clearing state on a reset.
+               urlState = setFieldId(urlState, config.fieldId);
+               urlState = setFieldValue(urlState, config.fieldStudyPlantDD[i].taxonId);
+               urlState = setFieldName(urlState, config.fieldName);
+               let link  = faddelem('a', null, { href: baseUrl + buildParameterList(urlState), textContent: config.fieldStudyPlantDD[i].taxonName });
+               links.push(link);
+          }
+                
+          buildNavDD( navbar, "Plant", links );
+      }
+
       if( config.ddFilters && config.ddFilters.length > 0 ) {
           buildNavActivityFiltersDD( navbar, 'Filters', config, baseUrl, appState );
       }
