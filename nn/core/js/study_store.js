@@ -378,6 +378,7 @@ function setTag(state, value)             { return (setAttribute(state, ATTRIBUT
 function setGridMode(state, value)        { return (setAttribute(state, ATTRIBUTE_GRIDMODE, value)); }
 function setPage(state, value)            { return (setAttribute(state, ATTRIBUTE_PAGE, value)); }
 function setPerPage(state, value)         { return (setAttribute(state, ATTRIBUTE_PER_PAGE, value)); }
+function setFieldName(state, value)       { return (setAttribute(state, ATTRIBUTE_FIELDNAME, value)); }
 function setFieldValue(state, value)      { return (setAttribute(state, ATTRIBUTE_FIELDVALUE, value)); }
 
 // for observation fields
