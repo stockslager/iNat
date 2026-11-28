@@ -363,6 +363,21 @@ function buildMenu2( results, config ) {
           }
       }
 
+      if( config.fieldStudyPlantDD && config.fieldStudyPlantDD.length > 0 ) {
+
+      if( config.ddFilters && config.ddFilters.length > 0 ) {
+          let links = [];
+
+          for( let i=0; i<config.fieldStudyPlantDD.length; i++ ) {
+               let urlState = Object.assign({}, appState);
+               urlState = setFieldValue(urlState, config.fieldStudyPlantDD[i].taxonId);
+               let link  = faddelem('a', null, { href: baseUrl + buildParameterList(urlState), textContent: config.fieldStudyPlantDD[i].taxonName });
+               links.push(link);
+          }
+                
+          buildNavDD( navbar, "Plant", links );
+      }
+
       if( config.ddFilters && config.ddFilters.length > 0 ) {
           buildNavActivityFiltersDD( navbar, 'Filters', config, baseUrl, appState );
       }
@@ -516,7 +531,7 @@ function fresults( xobj, config ) {
       nameState = setTaxonId(nameState, '');
       nameState = setTaxonName(nameState, '');
       nameState = setPage(nameState, '1'); 
-      let taxonUrl = './field_study.html' + buildParameterList(nameState); 
+      let taxonUrl = './fs.html' + buildParameterList(nameState); 
 
       // Is a valid, active taxon filter currently in the URL string? 
       let hasTaxonFilter = window.location.search.includes('taxonid=') && 
@@ -531,7 +546,7 @@ function fresults( xobj, config ) {
           let urlState = appState; 
           urlState = setLifeStage(urlState, ''); 
           urlState = setPage(urlState, '1'); 
-          let resetUrl = './field_study.html' + buildParameterList(urlState); 
+          let resetUrl = './fs.html' + buildParameterList(urlState); 
 
           // Is a valid, active lifestage filter currently in the URL string? 
           let hasFilter = window.location.search.includes('lifestage=') && 
@@ -547,7 +562,7 @@ function fresults( xobj, config ) {
           let urlState = appState; 
           urlState = setSex(urlState, '');  
           urlState = setPage(urlState, '1'); 
-          let resetUrl = './field_study.html' + buildParameterList(urlState); 
+          let resetUrl = './fs.html' + buildParameterList(urlState); 
 
           // Is a valid, active sx filter currently in the URL string? 
           let hasFilter = window.location.search.includes('sx=') && 
@@ -574,7 +589,7 @@ function fresults( xobj, config ) {
           let urlState = appState; 
           urlState = setMonth(urlState, ''); 
           urlState = setPage(urlState, '1'); 
-          let resetUrl = './field_study.html' + buildParameterList(urlState); 
+          let resetUrl = './fs.html' + buildParameterList(urlState); 
 
           // Is a valid, active lifestage filter currently in the URL string? 
           let hasFilter = window.location.search.includes('month=') && 
@@ -666,7 +681,7 @@ function fresults( xobj, config ) {
                            newParams.delete('plantname'); 
                        }
         
-                       const resetUrl = './field_study.html?' + newParams.toString(); 
+                       const resetUrl = './fs.html?' + newParams.toString(); 
                        const resetLink = ' ' + furl2(resetUrl, iconHtml); 
         
                        labels.push({ innerHTML: '<span class="filterable-header">' + truncate(box_array[e].field_name, 25) + resetLink + '</span>' }); 
@@ -702,7 +717,7 @@ function fresults( xobj, config ) {
                    '</table>' +
                  '</div>' +
                  '<span class="clear-all-filters">' + 
-                    '<span style="white-space: nowrap; margin-bottom: 2px;">' + furl2('./field_study.html'+buildParameterList(clearState), 'clear all filters') + '</span>' + 
+                    '<span style="white-space: nowrap; margin-bottom: 2px;">' + furl2('./fs.html'+buildParameterList(clearState), 'clear all filters') + '</span>' + 
                  '</span>' +              
                '</div>' +
                dlString + 
@@ -756,7 +771,7 @@ function fresults( xobj, config ) {
                                    '<br><span style="font-style:italic">(' + escapedTaxName + ')</span>';
 
              // Pass a modified, unescaped version of furl2 that ONLY escapes the URL
-             taxon = '<a href="' + escapeHtml('./field_study.html' + buildParameterList(urlState)) + '">' + formattedText + '</a>';
+             taxon = '<a href="' + escapeHtml('./fs.html' + buildParameterList(urlState)) + '">' + formattedText + '</a>';
          }
        
          values = [{innerText:i+1}];
@@ -786,7 +801,7 @@ function fresults( xobj, config ) {
                  urlState = setPage(urlState, '1'); // set the page to 1 anytime they choose to filter. 
         
                  urlState = setLifeStage(urlState, valueId || 'null');     
-                 values.push({ innerHTML: furl2('./field_study.html' + buildParameterList(urlState), stage || '[none]') }); 
+                 values.push({ innerHTML: furl2('./fs.html' + buildParameterList(urlState), stage || '[none]') }); 
              } 
          } 
 
@@ -812,7 +827,7 @@ function fresults( xobj, config ) {
                  urlState = setPage(urlState, '1'); // set the page to 1 anytime they choose to filter. 
         
                  urlState = setSex(urlState, valueId || 'null');     
-                 values.push({ innerHTML: furl2('./field_study.html' + buildParameterList(urlState), sx || '[none]') }); 
+                 values.push({ innerHTML: furl2('./fs.html' + buildParameterList(urlState), sx || '[none]') }); 
              } 
          } 
 
@@ -892,7 +907,7 @@ function fresults( xobj, config ) {
                  urlState = setPage(urlState, '1'); // set the page to 1 anytime they choose to filter. 
         
                  urlState = setMonth(urlState, valueId || 'null');     
-                 values.push({ innerHTML: furl2('./field_study.html' + buildParameterList(urlState), month || '[none]') }); 
+                 values.push({ innerHTML: furl2('./fs.html' + buildParameterList(urlState), month || '[none]') }); 
              } 
          } 
        
@@ -961,7 +976,7 @@ function fresults( xobj, config ) {
                                                          '<br><span style="font-style:italic">(' + escapedTaxName + ')</span>';
 
                                    // Pass a modified, unescaped version of furl2 that ONLY escapes the URL
-                                   displayName = '<a href="' + escapeHtml('./field_study.html' + buildParameterList(appState)) + '">' + formattedText + '</a>';
+                                   displayName = '<a href="' + escapeHtml('./fs.html' + buildParameterList(appState)) + '">' + formattedText + '</a>';
                                    emojiTitle += `${ofv.field_id} ${taxonName}\n`;
                                } else { 
                                    emojiTitle += `${ofv.field_id} ${taxonName.toLowerCase()}\n`; 
@@ -1015,7 +1030,7 @@ function fresults( xobj, config ) {
                                    } 
 
                                    // If field1 contains rich HTML layouts, don't pass it to furl2. Assemble it directly.
-                                   const destinationUrl = './field_study.html?' + finalParams.toString();
+                                   const destinationUrl = './fs.html?' + finalParams.toString();
                                    let url;
                                    if( hasHtmlLayout ) {
                                        url = '<a href="' + escapeHtml(destinationUrl) + '">' + field1 + '</a>';
@@ -1089,7 +1104,7 @@ function fresults( xobj, config ) {
              urlState = setPage(urlState, '1'); // set the page to 1 anytime they choose to filter.
 
              if( getComponent(appState) === COMPONENT_VISITS ) {
-                 values.push({innerHTML: furl2('./field_study.html'+buildParameterList(urlState),rec.observed_on_details?.date ?? null) });
+                 values.push({innerHTML: furl2('./fs.html'+buildParameterList(urlState),rec.observed_on_details?.date ?? null) });
              }
 
              const relatedObs = rec.ofvs.find(item => item.field_id === 948)?.value;
@@ -1123,7 +1138,7 @@ function fresults( xobj, config ) {
          urlState = setUser(urlState, rec.user.login);
          urlState = setPage(urlState, '1');     // set the page to 1 anytime they choose to filter.
 
-         values.push({innerHTML:'<span class="user">'+user_icon+furl2('./field_study.html'+buildParameterList(urlState),rec.user.login)+'</span>'});
+         values.push({innerHTML:'<span class="user">'+user_icon+furl2('./fs.html'+buildParameterList(urlState),rec.user.login)+'</span>'});
          
          tempBrow.push(values);
       };
@@ -1142,7 +1157,7 @@ function fresults( xobj, config ) {
       let obsState = appState; 
       obsState = setUser(obsState, '');
       obsState = setPage(obsState, '1'); 
-      let obsUrl = './field_study.html' + buildParameterList(obsState); 
+      let obsUrl = './fs.html' + buildParameterList(obsState); 
 
       // Is a valid, active observer filter currently in the URL string? 
       let hasObsFilter = window.location.search.includes('user=') && 
