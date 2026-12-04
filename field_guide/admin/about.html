@@ -72,8 +72,10 @@ function buildMenu(configManager, default_sub_icons) {
                links += furl('./about.html?params='+getParams(appState)+'&component='+comp, comp);
            }
       }
- 
-      menu_string += buildAboutDD('Component', links);
+
+      if( links && links.length > 0 ) {
+          menu_string += buildAboutDD('Component', links);
+      }
 
       links = '';
       if( configuration.project )          { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=project',            "project"); }
@@ -93,8 +95,10 @@ function buildMenu(configManager, default_sub_icons) {
               links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=taxa', "taxa");
           }
       }
- 
-      menu_string += buildAboutDD('Parameters', links);
+
+      if( links && links.length > 0 ) {
+          menu_string += buildAboutDD('Parameters', links);
+      }
  
       // Build the Home Link
       let urlState = clearForDashParams(appState);
