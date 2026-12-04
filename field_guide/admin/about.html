@@ -129,13 +129,17 @@ function buildPage(configManager) {
     if( !configuration.plantProject ) {
         def_place_no_prj = '  Default place is also used (as in this case) when plant_ids are configured but no plant_project is set.';
     }
-    faddelem('p',document.body,{innerHTML:('&#128712; ~ The goal of this application is to provide diagnostic reference photos for troublesome genera.  ' +
-                                           'It relies on crowd-sourced data from iNaturalist.  These crowd-sourced observations are ongoing ' +
-                                           'and ultimately help define range maps for each species in this field guide.<span id="seperator"></span>')});
+ 
+    faddelem('p', document.body, { innerHTML: '<span style="display:flex; align-items:flex-start; gap:8px;">' +
+                                              '<span>👉</span>' +
+                                              '<span>The goal of this application is to provide diagnostic reference photos for troublesome genera.  ' +
+                                              'It relies on crowd-sourced data from iNaturalist.  These crowd-sourced observations are ongoing ' +
+                                              'and ultimately help define range maps for each species in this mobile field guide.</span>' +
+                                              '</span><span id="seperator"></span>' }); 
  
     faddelem('p',document.body,{innerHTML:('This app is driven by a configuration file stored in '+getParams(appState)+'.json.  '+
                                            'This configuration file tells the app things like which projects to pull data '+
-                                           'from and which observation fields to filter that data with.<span id="seperator"></span>')});
+                                           'from and which observation fields to filter that data with.')});
                                            
     if( p_field === 'plant_project' ) {
         faddelem('p',document.body,{innerHTML:('<b>plant_project: '+furl(root_projects+configuration.plantProject, configuration.plantProject).outerHTML+'</b>')});
