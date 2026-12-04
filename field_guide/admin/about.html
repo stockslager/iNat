@@ -94,20 +94,11 @@ function buildMenu(configManager, default_sub_icons) {
           }
       }
  
-      if( configuration.sub_icons ) {
-          if( configuration.sub_icons[0] ) {
-              links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=sub_icons', "sub_icons");
-          }
-      } else if( default_sub_icons ) {
-              if( default_sub_icons[0] ) {
-                  links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=def_sub_icons', "default_sub_icons");
-              }
-      }
- 
       menu_string += buildAboutDD('Parameters', links);
  
       // Build the Home Link
       let urlState = clearForDashParams(appState);
+      console.log('utf-8 ' + configuration.utf_8);
       menu_string += buildAboutHome(furl('./dashboard.html'+buildParameterList(urlState), configuration.utf_8).outerHTML);      
 
       menu_string += '</div>';
