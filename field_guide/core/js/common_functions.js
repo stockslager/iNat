@@ -34,7 +34,7 @@ const CONST_OBSERVATIONS    = 'observations:';
 const CONST_ENTIRE_UMBRELLA = 'Entire Umbrella';
 const CONST_OF              = ' of ';
 const CONST_ABOUT           = 'About';
-const CONST_MAP             = 'Map';
+const CONST_MAP             = 'Range Map';
 const CONST_CHOOSE_PLANT    = 'Choose Plant';
 const CONST_SHOWING_COUNTS_FOR = 'showing counts for';
 
