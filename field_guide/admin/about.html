@@ -46,18 +46,17 @@ function buildAboutHome( url ) {
 }
 
 function buildMenu(configManager, default_sub_icons) {
-   let configuration = '';
-   let menu_string = '';
-   let links = '';
-   let comp = '';
-   let studyTitle = '';
- 
-   for( let i=0; i<configManager.configurations.length; i++ ) {
-        // if there's only one component or if no component was chosen, default to first component.
-        if( configManager.configurations.length === 1 || !p_component ) {
-            configuration = configManager.configurations[0];
-            p_component   = configManager.configurations[0].component;
-        } else {
+let configuration = '';
+let menu_string = '';
+let links = '';
+let comp = '';
+let studyTitle = '';
+for( let i=0; i<configManager.configurations.length; i++ ) {
+// if there's only one component or if no component was chosen, default to first component.
+if( configManager.configurations.length === 1 || !p_component ) {
+configuration = configManager.configurations[0];
+p_component   = configManager.configurations[0].component;
+} else {
 if (configManager.configurations[i].component === p_component ) {
 configuration = configManager.configurations[i];
 }
@@ -99,9 +98,10 @@ menu_string += buildAboutDD('Parameters', links);
 let urlState = clearForDashParams(appState);
 menu_string += buildAboutHome(furl('./dashboard.html'+buildParameterList(urlState), configuration.utf_8 || '🌿').outerHTML);
 menu_string += '';
-faddelem('p',document.body,{innerHTML:(menu_string)});
+faddelem('div',document.body,{innerHTML:(menu_string)});
 return( configuration );
 }
+ 
 // Define the replacer function for pretty print
 const replacer = (key, value) => {
   // If the value is null, return undefined to exclude the property
