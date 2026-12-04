@@ -43,12 +43,12 @@ const CONST_FIELD_STUDIES  = 'Field Studies';
 const CONST_GARDEN_DESC    = 'Interactions between plants and animals by plant.';
 const CONST_REGULATED_DESC = 'A list of regulatory categories with species perceived by lifelist anglers to fit into those categories.';
 const CONST_COLONY_DESC    = 'Lists the colonies of plants where collection has occurred.  Shows the child colonies established from each parent colony.';
-const CONST_HIKER_DESC   = 'Species encountered during this trek.';
+const CONST_SPECIES_DESC   = 'Species encountered during this trek.';
 const CONST_OBSERVERS_DESC   = 'Interactions between plants and animals by observer.';
 const CONST_PLANT_VALUE  = 'Plants';
 const CONST_COLONIES     = 'Colonies';
 const CONST_BIODIVERSITY = 'Biodiversity';
-const CONST_THRU_HIKES   = 'Thru Hikes';
+const CONST_SPECIES      = 'Species';
 const CONST_REGULATED    = 'Regulated Categories';
 const CONST_ART          = 'Art & Journaling';
 const CONST_OBSERVERS    = 'Observers';
@@ -146,12 +146,12 @@ function buildPage( configManager ) {
               for( let i=0; i<configManager.configurations.length; i++ ) {
                    let config = configManager.configurations[i];
 
-                   if( config.component === 'hiker') {
+                   if( config.component === 'species') {
                        let url  = '../species/species_counts.html';
                        let icon = config.utf8 || CONST_BOOT_UTF8;
-                       let name = config.studyTitle || CONST_THRU_HIKES;
-                       let desc = config.studyDesc || CONST_HIKER_DESC;
-                       buildRow( 'hiker', icon, name, desc, tbody, url );
+                       let name = config.studyTitle || CONST_SPECIES;
+                       let desc = config.studyDesc || CONST_SPECIES_DESC;
+                       buildRow( 'species', icon, name, desc, tbody, url );
                    }
 
                    if( config.component === 'observers' ) {
