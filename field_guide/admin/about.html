@@ -42,65 +42,70 @@ winurlparams.delete('studyTitle');
 appState  =  buildStateFromParams(winurlparams);
 
 function buildAboutHome( url ) {
-   return ('<div id="home" style="margin-left:auto; float:right;">' + url + '</div>');
+   return ('<div id="home">' + url + '</div>');
 }
 
 function buildMenu(configManager, default_sub_icons) {
-let configuration = '';
-let menu_string = '';
-let links = '';
-let comp = '';
-let studyTitle = '';
-for( let i=0; i<configManager.configurations.length; i++ ) {
-// if there's only one component or if no component was chosen, default to first component.
-if( configManager.configurations.length === 1 || !p_component ) {
-configuration = configManager.configurations[0];
-p_component   = configManager.configurations[0].component;
-} else {
-if (configManager.configurations[i].component === p_component ) {
-configuration = configManager.configurations[i];
-}
-}
-}
-menu_string = '';
-// Only build the Component dropdown if there is more than 1 component
-if( configManager.configurations.length > 1 ) {
-for( let i=0; i<configManager.configurations.length; i++ ) {
-if( configManager.configurations[i].component ) {
-comp = configManager.configurations[i].component;
-links += furl('./about.html?params='+getParams(appState)+'&component='+comp, comp).outerHTML;
-}
-}
-if( links !== '' ) {
-menu_string += buildAboutDD('Component', links);
-}
-}
-// Reset links and only build Parameters dropdown if at least one parameter exists
-links = '';
-if( configuration.project )          { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=project',            "project").outerHTML; }
-if( configuration.plantProject )     { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=plant_project',      "plant_project").outerHTML; }
-if( configuration.insectProject )    { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=insect_project',     "insect_project").outerHTML; }
-if( configuration.title )            { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=title',              "title").outerHTML; }
-if( configuration.plantField )       { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=plant_field',        "plant_field").outerHTML; }
-if( configuration.plantFieldValue )  { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=plant_field_value',  "plant_field_value").outerHTML; }
-if( configuration.plantIds )         { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=plant_ids',          "plant_ids").outerHTML; }
-if( configuration.defaultPlace )     { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=default_place',      "default_place").outerHTML; }
-if( configuration.hideOnAny )        { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=hide_on_any',        "hide_on_any").outerHTML; }
-if( configuration.fieldId )          { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=field_id',           "field_id").outerHTML; }
-if( configuration.fieldName )        { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=field_name',         "field_name").outerHTML; }
-if( configuration.taxa && configuration.taxa.length > 0 && configuration.taxa[0] ) {
-links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=taxa', "taxa").outerHTML;
-}
-if( links !== '' ) {
-menu_string += buildAboutDD('Parameters', links);
-}
-// Build the Home Link
-let urlState = clearForDashParams(appState);
-menu_string += buildAboutHome(furl('./dashboard.html'+buildParameterList(urlState), configuration.utf_8 || '🌿').outerHTML);
-menu_string += '';
-faddelem('p',document.body,{innerHTML:(menu_string)});
-//faddelem('div',document.body,{innerHTML:(menu_string)});
-return( configuration );
+      let configuration = '';
+      let menu_string = '';
+      let links = '';
+      let comp = '';
+
+      for( let i=0; i<configManager.configurations.length; i++ ) {
+           if( configManager.configurations.length === 1 || !p_component ) { 
+               configuration = configManager.configurations[0]; 
+               p_component   = configManager.configurations[0].component;
+           } else {
+               if (configManager.configurations[i].component === p_component ) {
+                   configuration = configManager.configurations[i];
+               }
+           }
+      }
+ 
+      menu_string = '<div class="navbar">';
+
+      if( configManager.configurations.length > 1 ) {
+          for( let i=0; i<configManager.configurations.length; i++ ) {
+               if( configManager.configurations[i].component ) {
+                   comp = configManager.configurations[i].component;
+                   links += furl('./about.html?params='+getParams(appState)+'&component='+comp, comp).outerHTML;
+               }
+          }
+          if( links !== '' ) {
+              menu_string += buildAboutDD('Component', links);
+          }
+      }
+
+      links = '';
+      if( configuration.project )          { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=project',            "project").outerHTML; }
+      if( configuration.plantProject )     { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=plant_project',      "plant_project").outerHTML; }
+      if( configuration.insectProject )    { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=insect_project',     "insect_project").outerHTML; }
+      if( configuration.title )            { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=title',              "title").outerHTML; }
+      if( configuration.plantField )       { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=plant_field',        "plant_field").outerHTML; }
+      if( configuration.plantFieldValue )  { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=plant_field_value',  "plant_field_value").outerHTML; }
+      if( configuration.plantIds )         { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=plant_ids',          "plant_ids").outerHTML; }
+      if( configuration.defaultPlace )     { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=default_place',      "default_place").outerHTML; }
+      if( configuration.hideOnAny )        { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=hide_on_any',        "hide_on_any").outerHTML; }
+      if( configuration.fieldId )          { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=field_id',           "field_id").outerHTML; }
+      if( configuration.fieldName )        { links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=field_name',         "field_name").outerHTML; }
+
+      if( configuration.taxa && configuration.taxa.length > 0 && configuration.taxa[0] ) {
+          links += furl('./about.html?params='+getParams(appState)+'&component='+p_component+'&field=taxa', "taxa").outerHTML;
+      }
+
+      if( links !== '' ) {
+          menu_string += buildAboutDD('Parameters', links);
+      }
+ 
+      // Build the Home Link
+      let urlState = clearForDashParams(appState);
+      menu_string += buildAboutHome(furl('./dashboard.html'+buildParameterList(urlState), configuration.utf_8 || '🌿').outerHTML);      
+
+      menu_string += '</div>';
+
+      faddelem('div', document.body, {innerHTML: menu_string});  
+
+      return( configuration );
 }
  
 // Define the replacer function for pretty print
