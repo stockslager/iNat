@@ -41,6 +41,10 @@ winurlparams.delete('studyTitle');
   
 appState  =  buildStateFromParams(winurlparams);
 
+function buildAboutHome( url ) {
+   return ('<div id="home">'+url+'</div>');
+}
+
 function buildMenu(configManager, default_sub_icons) {
       let configuration = '';
       let menu_string = '';
@@ -103,9 +107,8 @@ function buildMenu(configManager, default_sub_icons) {
       menu_string += buildAboutDD('Parameters', links);
  
       // Build the Home Link
-      let homeState = clearForDashParams(appState);
-      let homeUrl   = '../admin/dashboard.html';
-      buildNavHome( navbar, homeUrl, homeState );
+      let urlState = clearForDashParams(appState);
+      menu_string += buildAboutHome(furl('./dashboard.html'+buildParameterList(urlState),'&#127807;'));
 
       menu_string += '</div>';
 
