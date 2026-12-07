@@ -1,5 +1,6 @@
 // store.js 
 const COMPONENT_SPECIES   = 'species';
+const COMPONENT_STUDIES   = 'studies';
 
 // --- Constants for Attribute Keys ---
 const ATTRIBUTE_PROJECT         = 'project';
