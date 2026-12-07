@@ -579,7 +579,7 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
         } else {
             urlState = appState;
             urlState = setMenuId(urlState, '');
-            urlState = setFilter(urllState, '');
+            urlState = setFilter(urlState, '');
             urlState = setMenuName(urlState, '');
             urlState = setTaxonId(urlState, '');
             urlState = setActivityFilter(urlState, '');  // only show the other filters drop-down if they haven't chosen from menu
