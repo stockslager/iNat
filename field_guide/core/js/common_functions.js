@@ -579,6 +579,7 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
         } else {
             urlState = appState;
             urlState = setMenuId(urlState, '');
+            urlState = setFilter(urllState, '');
             urlState = setMenuName(urlState, '');
             urlState = setTaxonId(urlState, '');
             urlState = setActivityFilter(urlState, '');  // only show the other filters drop-down if they haven't chosen from menu
@@ -611,7 +612,8 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
              // if sub_taxon_arr is null build the show link since we aren't filtering
              // if we ARE filtering, make sure the filtered array includes the taxonId from the config
              if( !sub_taxon_arr || sub_taxon_arr.includes(config.subIcons[j].taxonId) ) {
-                 urlState = setMenuId(urlState, config.subIcons[j].taxonId);
+                 if( config.subIcons[j].taxonId ) { urlState = setMenuId(urlState, config.subIcons[j].taxonId); }
+                 if( config.subIcons[j].filter )  { urlState = setFilter(urlState, config.subIcons[j].filter); }
                  let iconUrl = baseUrl + buildParameterList(urlState);
                  
                  let tLink = faddelem('a', ddContent, { href: iconUrl });
