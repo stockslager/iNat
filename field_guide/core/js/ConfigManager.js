@@ -166,6 +166,25 @@ class ConfigurationItem {
     
         return sub_icon_name;
     }
+
+    // find the taxon name given the filter in the list of sub_icons in the configuration
+    getSubIconNameByFilter( plantsConfig, filter ) {
+        let sub_icon_name = '';
+
+        if( this.subIcons ) {
+            for( let i=0; i<this.subIcons.length; i++) {
+                 if( this.subIcons[i].filter.toString() === filter.toString() ) {
+                     sub_icon_name = this.subIcons[i].name;
+                     break;
+                 }
+            }
+        }
+
+        if( !sub_icon_name ) { console.log('Sub Icon Name Not Found'); }
+    
+        return sub_icon_name;
+    }
+
 }
 
 // find the api params for the filter from the label
