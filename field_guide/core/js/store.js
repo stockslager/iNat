@@ -16,6 +16,7 @@ const ATTRIBUTE_TAXONID         = 'taxonid';
 const ATTRIBUTE_TAXONNAME       = 'taxonname';
 const ATTRIBUTE_LSTAXONID       = 'lstaxonid';
 const ATTRIBUTE_MENUID          = 'menuid';
+const ATTRIBUTE_FILTER          = 'filter';
 const ATTRIBUTE_MENUNAME        = 'menuname';
 const ATTRIBUTE_PLANTMENUID     = 'plantmenuid';
 const ATTRIBUTE_PLANTMENUNAME   = 'plantmenuname';
@@ -52,6 +53,7 @@ let appState = {
   [ATTRIBUTE_TAXONNAME]: '',
   [ATTRIBUTE_LSTAXONID]: '',
   [ATTRIBUTE_MENUID]:    '',
+  [ATTRIBUTE_FILTER]:    '',
   [ATTRIBUTE_MENUNAME]:  '',
   [ATTRIBUTE_PLANTMENUID]:    '',
   [ATTRIBUTE_PLANTMENUNAME]:  '',
@@ -97,6 +99,7 @@ function createNewStateInstance(initialValues = {}) {
     [ATTRIBUTE_TAXONNAME]: '',
     [ATTRIBUTE_LSTAXONID]: '',
     [ATTRIBUTE_MENUID]:    '', 
+    [ATTRIBUTE_FILTER]:    '', 
     [ATTRIBUTE_MENUNAME]:  '',
     [ATTRIBUTE_PLANTMENUID]:    '', 
     [ATTRIBUTE_PLANTMENUNAME]:  '',
@@ -215,6 +218,7 @@ function getTaxonId(state)         { return (getAttribute(state, ATTRIBUTE_TAXON
 function getTaxonName(state)       { return (getAttribute(state, ATTRIBUTE_TAXONNAME)); }
 function getLSTaxonId(state)       { return (getAttribute(state, ATTRIBUTE_LSTAXONID)); }
 function getMenuId(state)          { return (getAttribute(state, ATTRIBUTE_MENUID)); }
+function getFilter(state)          { return (getAttribute(state, ATTRIBUTE_FILTER)); }
 function getMenuName(state)        { return (getAttribute(state, ATTRIBUTE_MENUNAME)); }
 function getPlantMenuId(state)     { return (getAttribute(state, ATTRIBUTE_PLANTMENUID)); }
 function getPlantMenuName(state)   { return (getAttribute(state, ATTRIBUTE_PLANTMENUNAME)); }
@@ -254,6 +258,7 @@ function setTaxonId(state, value)         { return (setAttribute(state, ATTRIBUT
 function setTaxonName(state, value)       { return (setAttribute(state, ATTRIBUTE_TAXONNAME, value)); }
 function setLSTaxonId(state, value)       { return (setAttribute(state, ATTRIBUTE_LSTAXONID, value)); }
 function setMenuId(state, value)          { return (setAttribute(state, ATTRIBUTE_MENUID, value)); }
+function setFilter(state, value)          { return (setAttribute(state, ATTRIBUTE_FILTER, value)); }
 function setMenuName(state, value)        { return (setAttribute(state, ATTRIBUTE_MENUNAME, value)); }
 function setPlantMenuId(state, value)     { return (setAttribute(state, ATTRIBUTE_PLANTMENUID, value)); }
 function setPlantMenuName(state, value)   { return (setAttribute(state, ATTRIBUTE_PLANTMENUNAME, value)); }
@@ -352,6 +357,16 @@ function getMenuIdParam(state, param_nm)      {
       return '';
   }
 }
+
+function getFilterParam(state, param_nm)      { 
+  let filter = getFilter(state);
+  if( filter ) { 
+      return (param_nm + filter);
+  } else {
+      return '';
+  }
+}
+
 
 function getMenuNameParam(state, param_nm)   { 
   let menu_name = getMenuName(state);
@@ -592,6 +607,7 @@ function clearForObserverCountsParams(state) {
   //urlState = setPlantId(urlState, '');  // need to save these if returning after "choose plant" with plant in focus
   //urlState = setPlantName(urlState, '');
   urlState = setMenuId(urlState, '');
+  urlState = setFilter(urlState, '');
   urlState = setMenuName(urlState, '');
   urlState = setTaxonDD(urlState, '');
   urlState = setPage(urlState, '');
@@ -620,6 +636,7 @@ function clearForDashParams(state) {
   urlState = setTaxonName(urlState, '');
   urlState = setLSTaxonId( urlState, '');
   urlState = setPlantMenuId(urlState, '');
+  urlState = setFilter(urlState, '');
   urlState = setPlantMenuName(urlState, '');
   urlState = setPlaceMenuId(urlState, '');
   urlState = setPlaceMenuName(urlState, '');
