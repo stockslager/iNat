@@ -156,9 +156,11 @@ class ConfigurationItem {
 
         if( this.subIcons ) {
             for( let i=0; i<this.subIcons.length; i++) {
-                 if( this.subIcons[i].taxonId.toString() === taxon_id.toString() ) {
-                     sub_icon_name = this.subIcons[i].name;
-                     break;
+                 if( this.subIcons[i].taxonId ) {
+                     if( this.subIcons[i].taxonId.toString() === taxon_id.toString() ) {
+                         sub_icon_name = this.subIcons[i].name;
+                         break;
+                     }
                  }
             }
         }
@@ -174,9 +176,11 @@ class ConfigurationItem {
 
         if( this.subIcons ) {
             for( let i=0; i<this.subIcons.length; i++) {
-                 if( this.subIcons[i].filter.toString() === filter.toString() ) {
-                     sub_icon_name = this.subIcons[i].name;
-                     break;
+                 if( this.subIcons[i].filter ) {
+                     if( this.subIcons[i].filter.toString() === filter.toString() ) {
+                         sub_icon_name = this.subIcons[i].name;
+                         break;
+                     }
                  }
             }
         }
