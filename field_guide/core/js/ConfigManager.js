@@ -28,6 +28,7 @@ class SubIcon {
     constructor(data) {
         this.name = data.nm;
         this.taxonId = data.taxon_id;
+        this.filter = data.filter;
         this.icon = data.icon;
     }
 }
