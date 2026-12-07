@@ -68,7 +68,6 @@ class ConfigurationItem {
         // Use the nullish coalescing operator (??) to ensure properties are never undefined
         this.component = configData.component ?? null;
         this.project = configData.project ?? null;
-        this.undescribedProjects = configData.undescribed_projects ?? null;  
         this.plantProject = configData.plant_project ?? null;
         this.colonyProject = configData.colony_project ?? null;
         this.userId   = configData.user_id ?? null; // Should now consistently show the ID or null
@@ -100,6 +99,7 @@ class ConfigurationItem {
         this.defaultTaxonId = configData.default_taxon_id ?? null;
         this.utf8           = configData.utf8 ?? null;
         this.obsAPIParams   = configData.obs_api_params ?? null;
+        this.countsAPIParams    = configData.counts_api_params ?? null;
         this.obsExclusionParams = configData.obs_exclusion_params ?? null;
         this.faunaAPIParams     = configData.fauna_api_params ?? null;
         this.ofieldIconic       = configData.ofield_iconic ?? null;
