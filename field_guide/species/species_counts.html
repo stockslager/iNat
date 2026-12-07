@@ -170,7 +170,12 @@ function setupAPIParams( config ) {
    // holds the same attributes for other components.
    if( config.userId          ) { api_params += '&user_id='  + config.userId; }
    if( config.defaultPlaceId  ) { api_params += '&place_id=' + config.defaultPlaceId; }  
-   if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
+
+   if( getFilter(appState) ) {
+       api_params += getFilter(appState);
+   } else {
+       if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
+   }
 
    if( getMenuId(appState) ) {
        api_params += getMenuIdParam(appState, '&taxon_id='); 
