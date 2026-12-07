@@ -16,6 +16,7 @@ class Taxon {
         this.taxonId = data.taxon_id;
         this.displayName = data.display_name;
         this.taxonName = data.taxon_name;
+        this.filter = data.filter;
         this.icon = data.icon;
     }
 }
