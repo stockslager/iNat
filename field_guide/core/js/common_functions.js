@@ -612,8 +612,14 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
              // if sub_taxon_arr is null build the show link since we aren't filtering
              // if we ARE filtering, make sure the filtered array includes the taxonId from the config
              if( !sub_taxon_arr || sub_taxon_arr.includes(config.subIcons[j].taxonId) ) {
-                 if( config.subIcons[j].taxonId ) { console.log('men id ' + config.subIcons[j].taxonId); urlState = setMenuId(urlState, config.subIcons[j].taxonId); }
-                 if( config.subIcons[j].filter )  { console.log('filt ' + config.subIcons[j].filter); urlState = setFilter(urlState, config.subIcons[j].filter); }
+                 if( config.subIcons[j].taxonId ) { 
+                     urlState = setFilter(urlState, '');
+                     urlState = setMenuId(urlState, config.subIcons[j].taxonId);
+                 }
+                 if( config.subIcons[j].filter )  { 
+                     urlState = setMenuId(urlState, '');
+                     urlState = setFilter(urlState, config.subIcons[j].filter); 
+                 }
                  let iconUrl = baseUrl + buildParameterList(urlState);
                  
                  let tLink = faddelem('a', ddContent, { href: iconUrl });
