@@ -567,7 +567,7 @@ function buildNavDDFilteredShow( navbar, dd_name, results, config, baseUrl ) {
     buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_arr );
 }
 
-function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_arr ) {
+function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_arr, all_override=null ) {
 
     // Build the Show Dropdown
     if( config.subIcons ) {
@@ -603,7 +603,7 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
         // Icon for ALL
         faddelem('span', allLink, { innerHTML: CONST_PLUS_UTF8 });
         // Text for ALL 
-        faddelem('span', allLink, { textContent: CONST_ALL }); 
+        faddelem('span', allLink, { textContent: all_override || CONST_ALL }); 
 
         // Taxon Links Loop
         for( let j = 0; j < config.subIcons.length; j++ ) {
