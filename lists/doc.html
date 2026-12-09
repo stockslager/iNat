@@ -16,141 +16,85 @@
 </head>
 
 <body>
-<script type="text/javascript"   src="./core/js/ListManager.js"></script>
+<script type="text/javascript"   src="./core/js/list_manager.js"></script>
 <script type="text/javascript"   src="./core/js/api_fetch.js"></script>
 
 <script>
 let winurlstr = window.location.href;
 let winurlsearchstr = window.location.search;
-let winurlexsearchstr = winurlstr.replace(winurlsearchstr,'');
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
 let winurlparams = new URLSearchParams(winurlsearchstr.substring(1));
 let p_params = winurlparams.get('params') || '';
-
 // page specific constants...
-const CONST_CATEGORY           = 'Category';
-const CONST_SCOPE              = 'Location / Scope';
-const CONST_PROJECT_NAME       = 'Project Name';
-
-function buildRow( category, scope, project_name ) {
- 
-  let brow = faddelem('tr', tbody);
-
-  faddelem('td', brow, { textContent: category });
-  faddelem('td', brow, { textContent: scope });
-  let td3 = faddelem('td', brow);
-  faddelem('a', td3, { href: url+buildParameterList(appState), innerHTML: icon }); 
- 
+const CONST_CATEGORY     = 'Category';
+const CONST_SCOPE        = 'Location / Scope';
+const CONST_PROJECT_NAME = 'Project Name';
+function buildRow(tbody, item) {
+let brow = faddelem('tr', tbody);
+faddelem('td', brow, { textContent: item.category ?? '' });
+faddelem('td', brow, { textContent: item.scope ?? '' });
+let td3 = faddelem('td', brow);
+let projectUrl = item.getInatUrl();
+if (projectUrl) {
+faddelem('a', td3, {
+href: projectUrl,
+textContent: item.projectName,
+target: '_blank'
+});
+} else {
+td3.textContent = item.projectName ?? '';
 }
- 
-function buildPage( configManager ) {
-
-      let labels = [];
-
-      labels = [
-                {innerText:CONST_CATEGORY},
-                {innerText:CONST_SCOPE},
-                {innerText:CONST_PROJECT_NAME}, 
-          ];
-
-      if( configManager.configurations.length > 0 ) {
-
-          let table = faddelem('table',document.body,{id:'main'});                    
-          let thead = faddelem('thead',table);
-          let hrow  = faddelem('tr',thead);
-      
-          faddelems('th',hrow,labels);
-          let tbody = faddelem('tbody',table);
-
-          for( let i=0; i<configManager.items.length; i++ ) {
-               let config = configManager.items[i];
-               buildRow( listManager.items[i].category, listManager.items[i].scope, listManager.items[i].project_name );
-          }
-      }
- 
-      faddelem('p', document.body,{innerHTML:'</div>'});
-
-      studies_labels = [];
-
-      studies_labels = [
-            {innerText:CONST_ICON},
-            {innerText:CONST_FIELD_STUDIES},
-            {innerText:CONST_DESCRIPTION}, 
-      ];
-
-      faddelem('p',document.body,{innerHTML:('<div id="vpadding"></div>')}); 
-      let headers = 'no';
-      let studies_table = '';
-      let studies_thead = '';
-      let studies_hrow = '';
-      let studies_tbody = '';
- 
-      for( let i=0; i<configManager.configurations.length; i++ ) {
-       
-           let config = configManager.configurations[i];
-
-           if( config.component === COMPONENT_STUDIES ) {
-               if( headers === 'no' ) {
-                   headers = 'yes';
-                   studies_table = faddelem('table',document.body,{id:'main'});                    
-                   studies_thead = faddelem('thead',studies_table);
-                   studies_hrow  = faddelem('tr',studies_thead);
-      
-                   faddelems('th',studies_hrow,studies_labels);
-                   studies_tbody = faddelem('tbody',studies_table);
-               }
-
-               let urlState = appState;
-               urlState = setComponent( urlState, config.component );
-               urlState = setStudyTitle(urlState, config.studyTitle);
-               let plant_params = buildParameterList(urlState);
-
-               let url  = '../studies/field_study.html' + buildParameterList(urlState);
-               let icon = config.homeUTF8 || config.utf8 || CONST_STUDIES_UTF8;
-               let name = config.studyTitle;
-               let desc = config.studyDesc;
-               let brow = faddelem('tr', studies_tbody);
-
-               let td1 = faddelem('td', brow, { style: 'vertical-align: top;' });
-               faddelem('a', td1, { href: url, innerHTML: icon }); 
-               let td2 = faddelem('td', brow, { style: 'vertical-align: top;' });
-               faddelem('a', td2, { href: url, textContent: name });
-               faddelem('td', brow, { textContent: desc, style: 'white-space: pre-line;' });
-           }
-      }
-
-      faddelem('p', document.body,{innerHTML:'</div>'});
-
-};
-
-function buildPage( config ) {
 }
-  
+function buildPage(listManager) {
+let labels = [
+{ innerText: CONST_CATEGORY },
+{ innerText: CONST_SCOPE },
+{ innerText: CONST_PROJECT_NAME }
+];
+if (listManager && listManager.list && listManager.list.length > 0) {
+let table = faddelem('table', document.body, { id: 'main' });
+let thead = faddelem('thead', table);
+let hrow  = faddelem('tr', thead);
+faddelems('th', hrow, labels);
+let tbody = faddelem('tbody', table);
+for (let i = 0; i < listManager.list.length; i++) {
+buildRow(tbody, listManager.list[i]);
+}
+} else {
+faddelem('p', document.body, { textContent: 'No projects found in the list.' });
+}
+}
 async function gatherResources() {
-  let api_base  = 'https://api.inaturalist.org/v1/observations/species_counts';
-  let json_path = json_root + p_params;
-
-  if( !p_params ) {
-      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>This script requires a ?params=xxxxx parameter to be passed in.  This tells the script where to find the configuration file that drives logic in the script.</span>')}); 
-      throw error;
-  }
- 
-  try {
-   
-      // Await the result of getObservations() and store the actual data
-      const config  = await asyncGetConfiguration( json_path, getComponent(appState) );
-      console.log('config ' + JSON.stringify(config));
-     
-      // Pass the data to the buildPage function
-      buildPage(config); 
-
-    } catch (error) {
-      console.error("An error occurred:", error);
-      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + error.message + '</span>')}); 
-      throw error;
-    }
+if (!p_params) {
+faddelem('p', document.body, {
+innerHTML: '⚠
+This script requires a ?params=xxxxx parameter to be passed in. This tells the script where to find the configuration file that drives logic in the script.'
+});
+throw new Error('Missing params parameter');
 }
-
-gatherResources(); 
+let json_path = (typeof json_root !== 'undefined' ? json_root : './') + p_params;
+try {
+// Fetch the JSON data
+const response = await fetch(json_path);
+if (!response.ok) {
+throw new Error('Failed to load project list: ' + response.status);
+}
+const rawData = await response.json();
+// Initialize the ProjectListManager from list_manager.js
+const listManager = new ProjectListManager(rawData);
+console.log('listManager loaded:', listManager);
+// Pass the manager instance to buildPage
+buildPage(listManager);
+} catch (error) {
+console.error('An error occurred:', error);
+faddelem('p', document.body, {
+innerHTML: '⚠
+' + error.message + ''
+});
+throw error;
+}
+}
+gatherResources();
  
 </script>
 </body>
