@@ -31,7 +31,7 @@ class ProjectItem {
     if (this.projectId === null) {
        return '';
     }
-    return 'inaturalist.org' + this.projectId;
+    return root_projects + this.projectId;
   }
 }
 
