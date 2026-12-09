@@ -21,17 +21,20 @@
 
 <script>
 
-function buildRow( component, icon, name, desc, tbody, url ) {
+// page specific constants...
+const CONST_CATEGORY           = 'Category';
+const CONST_SCOPE              = 'Location / Scope';
+const CONST_PROJECT_NAME       = 'Project Name';
+
+function buildRow( category, scope, project_name ) {
  
-  appState = setComponent(appState, component);
   let brow = faddelem('tr', tbody);
 
-  let td1 = faddelem('td', brow);
-  faddelem('a', td1, { href: url+buildParameterList(appState), innerHTML: icon }); 
-  let td2 = faddelem('td', brow);
-  faddelem('a', td2, { href: url+buildParameterList(appState), textContent: name });
-
-  faddelem('td', brow, { textContent: desc });
+  faddelem('td', brow, { textContent: category });
+  faddelem('td', brow, { textContent: scope });
+  let td3 = faddelem('td', brow);
+  faddelem('a', td3, { href: url+buildParameterList(appState), innerHTML: icon }); 
+ 
 }
  
 function buildPage( configManager ) {
@@ -39,9 +42,9 @@ function buildPage( configManager ) {
       let labels = [];
 
       labels = [
-                {innerText:CONST_ICON},
-                {innerText:CONST_COMPONENT},
-                {innerText:CONST_DESCRIPTION}, 
+                {innerText:CONST_CATEGORY},
+                {innerText:CONST_SCOPE},
+                {innerText:CONST_PROJECT_NAME}, 
           ];
 
       if( configManager.configurations.length > 0 ) {
@@ -53,16 +56,9 @@ function buildPage( configManager ) {
           faddelems('th',hrow,labels);
           let tbody = faddelem('tbody',table);
 
-          for( let i=0; i<configManager.configurations.length; i++ ) {
-               let config = configManager.configurations[i];
-
-               if( config.component === 'species') {
-                   let url  = '../species/species_counts.html';
-                   let icon = config.utf8 || CONST_LEAF_UTF8;
-                   let name = config.studyTitle || CONST_SPEC;
-                   let desc = config.studyDesc || CONST_SPECIES_DESC;
-                   buildRow( 'species', icon, name, desc, tbody, url );
-               }
+          for( let i=0; i<configManager.items.length; i++ ) {
+               let config = configManager.items[i];
+               buildRow( listManager.items[i].category, listManager.items[i].scope, listManager.items[i].project_name );
           }
       }
  
