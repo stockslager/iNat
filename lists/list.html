@@ -1,0 +1,125 @@
+<!DOCTYPE html>       
+<html lang="en">    
+ 
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="iNat iFrame Lists" />
+<meta name="description" content="iNat iFrame Lists" />
+<link rel="apple-touch-icon" sizes="180x180" href="./core/assets/plant-icon-192.png" />
+<link rel="icon" type="image/png"            href="./core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml"        href="./core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="./core/assets/plant-club.ico" />
+<link rel="manifest"                         href="./core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" href="jsdelivr.net" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
+<link rel="stylesheet" href="googleapis.com" />
+<link rel="stylesheet" type="text/css"       href="./core/css/core.css" />
+<title>iNat iFrame Lists</title>
+</head>
+ 
+<body>
+<script type="text/javascript"   src="./core/js/list_manager.js">     </script>
+<script type="text/javascript"   src="./core/js/api_fetch.js">        </script>
+<script type="text/javascript"   src='./core/js/common_functions.js'> </script>
+
+
+<script>
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+  
+let p_params = winurlparams.get('params') || '';
+
+// page specific constants...
+const CONST_CATEGORY     = 'Category';
+const CONST_SCOPE        = 'Location / Scope';
+const CONST_PROJECT_NAME = 'Project Name';
+  
+function buildRow(tbody, item, showCategory) {
+  let brow = faddelem('tr', tbody);
+  let td1 = faddelem('td', brow);
+  
+  if (showCategory && item.category) {
+     faddelem('strong', td1, { textContent: item.category });
+  }
+  
+  faddelem('td', brow, { textContent: item.scope ?? '' });
+  
+  let td3 = faddelem('td', brow);
+  let projectUrl = item.getInatUrl();
+  
+  if (projectUrl) { 
+     faddelem('a', td3, { href: projectUrl, textContent: item.projectName, target: '_blank' });
+  } else {
+     td3.textContent = item.projectName ?? '';
+  }
+}
+  
+function buildPage(listManager) {
+  let labels = [
+       { innerText: CONST_CATEGORY },
+       { innerText: CONST_SCOPE },
+       { innerText: CONST_PROJECT_NAME }
+  ];
+  
+  if (listManager && listManager.list && listManager.list.length > 0) {
+     let table = faddelem('table', document.body, { className: 'table table-striped' });
+     let thead = faddelem('thead', table);
+     let hrow  = faddelem('tr', thead);
+    
+     faddelems('th', hrow, labels);
+    
+     let tbody = faddelem('tbody', table);
+     let lastCategory = '';
+    
+     for (let i = 0; i < listManager.list.length; i++) {
+         let item = listManager.list[i];
+         let isNewCategory = (item.category !== lastCategory);
+       
+         if (isNewCategory) {
+            lastCategory = item.category;
+         }
+       
+         buildRow(tbody, item, isNewCategory);
+     }
+  } else {
+     faddelem('p', document.body, { textContent: 'No projects found in the list.' });
+  }
+}
+
+async function gatherResources() {
+  if (!p_params) {
+     faddelem('p', document.body, {
+         innerHTML: '⚠<br>This script requires a ?params=xxxxx parameter to be passed in. This tells the script where to find the configuration file that drives logic in the script.'
+     });
+     throw new Error('Missing params parameter');
+  }
+  
+  let json_path = (typeof json_root !== 'undefined' ? json_root : './') + p_params + '.json';
+  console.log('json path ' + json_path);
+  
+  try {
+    // Fetch the JSON data
+    const response = await fetch(json_path);
+    if (!response.ok) {
+       throw new Error('Failed to load project list: ' + response.status);
+    }
+    const rawData = await response.json();
+    // Initialize the ProjectListManager from list_manager.js
+    const listManager = new ProjectListManager(rawData);
+    // Pass the manager instance to buildPage
+    buildPage(listManager);
+  } catch (error) {
+    console.error('An error occurred:', error);
+    faddelem('p', document.body, { innerHTML: '⚠<br>' + error.message + '' });
+    throw error;
+  }
+}
+  
+gatherResources();
+ 
+</script>
+</body>
+
+</html>
