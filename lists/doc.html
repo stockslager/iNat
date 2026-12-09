@@ -1,42 +1,163 @@
-<table class="table table-striped">
-<thead>
-<tr>
-<th>Category</th>
-<th>Location / Scope</th>
-<th>Project Name</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>By Geographic Region</strong></td>
-<td>Austin, Texas</td>
-<td><a href="https://www.inaturalist.org/projects/310158">ATX Suburbitat Network</a></td>
-</tr>
-<tr>
-<td></td>
-<td>Cincinnati, Ohio</td>
-<td><a href="https://www.inaturalist.org/projects/152539">Cincinnati Re-Wild</a></td>
-</tr>
-<tr>
-<td></td>
-<td>Summit Metro Parks, Ohio</td>
-<td><a href="https://www.inaturalist.org/projects/174445">SMP Wild Backyards Inventory</a></td>
-</tr>
-<tr>
-<td></td>
-<td>Florida</td>
-<td><a href="https://www.inaturalist.org/projects/20331">Backyards of Florida</a></td>
-</tr>
-<tr>
-<td><strong>By Ecotype</strong></td>
-<td>Big Thicket (east Texas)</td>
-<td><a href="https://www.inaturalist.org/projects/91362">Big Thicket Private Property Umbrella</a></td>
-</tr>
-<tr>
-<td><strong>Global</strong></td>
-<td>Global</td>
-<td><a href="https://www.inaturalist.org/projects/71686">Backyard Biodiversity Global Umbrella Project</a></td>
-</tr>
-</tbody>
-</table>
-<br><br><br>
+<!DOCTYPE html>       
+<html lang="en">    
+ 
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />  
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="Species Counts" />
+<meta name="description" content="Species Counts" />
+<link rel="apple-touch-icon" sizes="180x180" href="./core/assets/plant-icon-192.png" />
+<link rel="icon"    type="image/png"         href="./core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon"    type="image/svg+xml"     href="./core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="./core/assets/plant-club.ico" />
+<link rel="manifest"                         href="./core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="./core/css/core.css" />
+<title>Species Counts</title>
+</head>
+
+<body>
+<script type="text/javascript"   src="./core/js/ListManager.js"></script>
+<script type="text/javascript"   src="./core/js/api_fetch.js"></script>
+
+<script>
+
+function buildRow( component, icon, name, desc, tbody, url ) {
+ 
+  appState = setComponent(appState, component);
+  let brow = faddelem('tr', tbody);
+
+  let td1 = faddelem('td', brow);
+  faddelem('a', td1, { href: url+buildParameterList(appState), innerHTML: icon }); 
+  let td2 = faddelem('td', brow);
+  faddelem('a', td2, { href: url+buildParameterList(appState), textContent: name });
+
+  faddelem('td', brow, { textContent: desc });
+}
+ 
+function buildPage( configManager ) {
+
+      let labels = [];
+
+      labels = [
+                {innerText:CONST_ICON},
+                {innerText:CONST_COMPONENT},
+                {innerText:CONST_DESCRIPTION}, 
+          ];
+
+      if( configManager.configurations.length > 0 ) {
+
+          let table = faddelem('table',document.body,{id:'main'});                    
+          let thead = faddelem('thead',table);
+          let hrow  = faddelem('tr',thead);
+      
+          faddelems('th',hrow,labels);
+          let tbody = faddelem('tbody',table);
+
+          for( let i=0; i<configManager.configurations.length; i++ ) {
+               let config = configManager.configurations[i];
+
+               if( config.component === 'species') {
+                   let url  = '../species/species_counts.html';
+                   let icon = config.utf8 || CONST_LEAF_UTF8;
+                   let name = config.studyTitle || CONST_SPEC;
+                   let desc = config.studyDesc || CONST_SPECIES_DESC;
+                   buildRow( 'species', icon, name, desc, tbody, url );
+               }
+          }
+      }
+ 
+      faddelem('p', document.body,{innerHTML:'</div>'});
+
+      studies_labels = [];
+
+      studies_labels = [
+            {innerText:CONST_ICON},
+            {innerText:CONST_FIELD_STUDIES},
+            {innerText:CONST_DESCRIPTION}, 
+      ];
+
+      faddelem('p',document.body,{innerHTML:('<div id="vpadding"></div>')}); 
+      let headers = 'no';
+      let studies_table = '';
+      let studies_thead = '';
+      let studies_hrow = '';
+      let studies_tbody = '';
+ 
+      for( let i=0; i<configManager.configurations.length; i++ ) {
+       
+           let config = configManager.configurations[i];
+
+           if( config.component === COMPONENT_STUDIES ) {
+               if( headers === 'no' ) {
+                   headers = 'yes';
+                   studies_table = faddelem('table',document.body,{id:'main'});                    
+                   studies_thead = faddelem('thead',studies_table);
+                   studies_hrow  = faddelem('tr',studies_thead);
+      
+                   faddelems('th',studies_hrow,studies_labels);
+                   studies_tbody = faddelem('tbody',studies_table);
+               }
+
+               let urlState = appState;
+               urlState = setComponent( urlState, config.component );
+               urlState = setStudyTitle(urlState, config.studyTitle);
+               let plant_params = buildParameterList(urlState);
+
+               let url  = '../studies/field_study.html' + buildParameterList(urlState);
+               let icon = config.homeUTF8 || config.utf8 || CONST_STUDIES_UTF8;
+               let name = config.studyTitle;
+               let desc = config.studyDesc;
+               let brow = faddelem('tr', studies_tbody);
+
+               let td1 = faddelem('td', brow, { style: 'vertical-align: top;' });
+               faddelem('a', td1, { href: url, innerHTML: icon }); 
+               let td2 = faddelem('td', brow, { style: 'vertical-align: top;' });
+               faddelem('a', td2, { href: url, textContent: name });
+               faddelem('td', brow, { textContent: desc, style: 'white-space: pre-line;' });
+           }
+      }
+
+      faddelem('p', document.body,{innerHTML:'</div>'});
+
+};
+
+function buildPage( config ) {
+}
+  
+async function gatherResources() {
+  let api_base  = 'https://api.inaturalist.org/v1/observations/species_counts';
+  let json_path = json_root + getParams(appState);
+ 
+  try {
+   
+      // Await the result of getObservations() and store the actual data
+      const config  = await asyncGetConfiguration( json_path, getComponent(appState) );
+      console.log('config ' + JSON.stringify(config));
+     
+      // Pass the data to the buildPage function
+      buildPage(config); 
+
+    } catch (error) {
+      console.error("An error occurred:", error);
+      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + error.message + '</span>')}); 
+      throw error;
+    }
+}
+
+let message = '';
+if( getComponent(appState) === COMPONENT_SPECIES ) {
+    validateSpecies(appState);
+} else {
+    validateAnimals(appState);
+}
+ 
+if( message ) {
+    faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + message + '</span>')}); 
+} else {
+    gatherResources(); 
+}
+ 
+</script>
+</body>
+
+</html>
