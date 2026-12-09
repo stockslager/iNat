@@ -31,9 +31,12 @@ let p_params = winurlparams.get('params') || '';
 const CONST_CATEGORY     = 'Category';
 const CONST_SCOPE        = 'Location / Scope';
 const CONST_PROJECT_NAME = 'Project Name';
-function buildRow(tbody, item) {
+function buildRow(tbody, item, showCategory) {
 let brow = faddelem('tr', tbody);
-faddelem('td', brow, { textContent: item.category ?? '' });
+let td1 = faddelem('td', brow);
+if (showCategory && item.category) {
+faddelem('strong', td1, { textContent: item.category });
+}
 faddelem('td', brow, { textContent: item.scope ?? '' });
 let td3 = faddelem('td', brow);
 let projectUrl = item.getInatUrl();
@@ -54,18 +57,25 @@ let labels = [
 { innerText: CONST_PROJECT_NAME }
 ];
 if (listManager && listManager.list && listManager.list.length > 0) {
-let table = faddelem('table', document.body, { id: 'main' });
+let table = faddelem('table', document.body, { className: 'table table-striped' });
 let thead = faddelem('thead', table);
 let hrow  = faddelem('tr', thead);
 faddelems('th', hrow, labels);
 let tbody = faddelem('tbody', table);
+let lastCategory = '';
 for (let i = 0; i < listManager.list.length; i++) {
-buildRow(tbody, listManager.list[i]);
+let item = listManager.list[i];
+let isNewCategory = (item.category !== lastCategory);
+if (isNewCategory) {
+lastCategory = item.category;
+}
+buildRow(tbody, item, isNewCategory);
 }
 } else {
 faddelem('p', document.body, { textContent: 'No projects found in the list.' });
 }
 }
+
 async function gatherResources() {
 if (!p_params) {
 faddelem('p', document.body, {
