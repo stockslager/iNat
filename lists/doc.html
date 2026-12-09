@@ -20,6 +20,11 @@
 <script type="text/javascript"   src="./core/js/api_fetch.js"></script>
 
 <script>
+let winurlstr = window.location.href;
+let winurlsearchstr = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr,'');
+let winurlparams = new URLSearchParams(winurlsearchstr.substring(1));
+let p_params = winurlparams.get('params') || '';
 
 // page specific constants...
 const CONST_CATEGORY           = 'Category';
@@ -122,7 +127,12 @@ function buildPage( config ) {
   
 async function gatherResources() {
   let api_base  = 'https://api.inaturalist.org/v1/observations/species_counts';
-  let json_path = json_root + getParams(appState);
+  let json_path = json_root + p_params;
+
+  if( !p_params ) {
+      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>This script requires a ?params=xxxxx parameter to be passed in.  This tells the script where to find the configuration file that drives logic in the script.</span>')}); 
+      throw error;
+  }
  
   try {
    
@@ -140,18 +150,7 @@ async function gatherResources() {
     }
 }
 
-let message = '';
-if( getComponent(appState) === COMPONENT_SPECIES ) {
-    validateSpecies(appState);
-} else {
-    validateAnimals(appState);
-}
- 
-if( message ) {
-    faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + message + '</span>')}); 
-} else {
-    gatherResources(); 
-}
+gatherResources(); 
  
 </script>
 </body>
