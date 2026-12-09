@@ -10,10 +10,10 @@ const root_identify     = 'https://www.inaturalist.org/observations/identify';
 const root_photos       = 'https://inaturalist-open-data.s3.amazonaws.com/photos/';
 
 // json root dir
-const json_root = '../core/json/';
+const json_root = './core/json/';
 
 // JavaScript root dir 
-const js_root = '../core/js/';
+const js_root = './core/js/';
 
 // outlinks used in cncnpc_seeds_fields.html
 // usda outlink 
