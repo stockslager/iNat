@@ -65,15 +65,12 @@ break;
 }
 else if (recsfound===obsseq) {
 if( (fshorten(data.total_results-obsseq)) === 0 ){
-gcell.innerHTML = '+0
-more';
+gcell.innerHTML = '+0 more';
 } else {
 if( config && config.blankTargets === 'yes' ) {
-gcell.innerHTML = furlCellBlank(famp(url || obsurl),'+'+(fshorten(data.total_results-obsseq))+'
-more');
+gcell.innerHTML = furlCellBlank(famp(url || obsurl),'+'+(fshorten(data.total_results-obsseq))+'more');
 } else {
-gcell.innerHTML = furlCell(famp(url || obsurl),'+'+(fshorten(data.total_results-obsseq))+'
-more');
+gcell.innerHTML = furlCell(famp(url || obsurl),'+'+(fshorten(data.total_results-obsseq))+'more');
 }
 }
 obsseq = 0;
@@ -98,12 +95,7 @@ if (photourl===null) {
 faddelem('span',anchor,{innerText:'❎'});
 } else {
 let caption = taxon + ' observed by ' + user + ' on ' + obsdt;
-let photo = faddelem('img',anchor,{style:{width:cellpx+'px',height:cellpx+'px'},
-title: caption,
-src: ((cellpx<=75) ? photourl
-: (cellpx<=150) ? photourl.replace('square','small')
-: photourl.replace('square','medium'))
-});
+let photo = faddelem('img',anchor,{style:{width:cellpx+'px',height:cellpx+'px'}, title: caption, src: ((cellpx<=75) ? photourl : (cellpx<=150) ? photourl.replace('square','small') : photourl.replace('square','medium')) });
 anchor.addEventListener('click', function(e) {
 e.preventDefault();
 openImageModal(photourl.replace('square','large'), caption, obsLink, useBlank);
