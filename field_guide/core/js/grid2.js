@@ -57,11 +57,9 @@ left:((c-1)*cellpx+(c<=1?0:c-1)*spacerpx)+'px'
 }});
 if (recsfound===0&&data.total_results===0) {
 if( config && config.blankTargets === 'yes' ) {
-gcell.innerHTML = furlCellBlank(famp(url || obsurl), 'no
-data');
+gcell.innerHTML = furlCellBlank(famp(url || obsurl), 'nodata');
 } else {
-gcell.innerHTML = furlCell(famp(url || obsurl), 'no
-data');
+gcell.innerHTML = furlCell(famp(url || obsurl), 'nodata');
 }
 break;
 }
