@@ -1,4 +1,4 @@
-function furlCell(params,txt=url) { return ''+txt+''; };
+function furlCell(params,txt=url) { return ''+txt+''; }; 
 function furlCellBlank(params, txt) { return '' + txt + ''; }
 function openImageModal(imgSrc, captionText, obsLink, useBlank) {
 let existing = document.getElementById('imageModalBackdrop');
