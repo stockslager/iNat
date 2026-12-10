@@ -606,9 +606,10 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
         // Text for ALL 
         faddelem('span', allLink, { textContent: all_override || CONST_ALL }); 
 
+        let firstFilter = 'yes';
+      
         // Taxon Links Loop
         for( let j = 0; j < config.subIcons.length; j++ ) {
-             let firstFilter = 'yes';
              // there will be no sub_taxon_arr if we aren't filtering
              // if sub_taxon_arr is null build the show link since we aren't filtering
              // if we ARE filtering, make sure the filtered array includes the taxonId from the config
