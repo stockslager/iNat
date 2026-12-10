@@ -53,7 +53,7 @@ var gcell = faddelem('div',grid,{classList:'gridcell',style:{
 height:cellpx+'px',
 width:cellpx+'px',
 top:((r-1)*cellpx+(r<=1?0:r-1)*spacerpx)+'px',
-left:((c-1)*cellpx+(c<=1?0:c-1)spacerpx)+'px'
+left:((c-1)*cellpx+(c<=1?0:c-1)*spacerpx)+'px'
 }});
 if (recsfound===0&&data.total_results===0) {
 if( config && config.blankTargets === 'yes' ) {
@@ -79,7 +79,7 @@ more');
 }
 }
 obsseq = 0;
-if (r===1&&c>1) { grid.style.width = (ccellpx+(c-1)spacerpx)+'px'; };
+if (r===1&&c>1) { grid.style.width = (c*cellpx+(c-1)*spacerpx)+'px'; };
 break;
 }
 else {
@@ -111,11 +111,11 @@ e.preventDefault();
 openImageModal(photourl.replace('square','large'), caption, obsLink, useBlank);
 });
 }
-if (r===1&&c>1) { grid.style.width = (ccellpx+(c-1)spacerpx)+'px'; };
+if (r===1&&c>1) { grid.style.width = (c*cellpx+(c-1)*spacerpx)+'px'; };
 obsseq++;
 };
 };
-if (r>1) { grid.style.height = (rcellpx+(r-1)*spacerpx)+'px'; };
+if (r>1) { grid.style.height = (r*cellpx+(r-1)*spacerpx)+'px'; };
 if (obsseq===0) { break; };
 };
 }
