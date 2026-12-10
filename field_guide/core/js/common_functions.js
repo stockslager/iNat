@@ -608,6 +608,7 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
 
         // Taxon Links Loop
         for( let j = 0; j < config.subIcons.length; j++ ) {
+             let firstFilter = 'yes';
              // there will be no sub_taxon_arr if we aren't filtering
              // if sub_taxon_arr is null build the show link since we aren't filtering
              // if we ARE filtering, make sure the filtered array includes the taxonId from the config
@@ -621,16 +622,25 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
                      urlState = setFilter(urlState, config.subIcons[j].filter); 
                  }
                  let iconUrl = baseUrl + buildParameterList(urlState);
-                 
-                 let tLink = faddelem('a', ddContent, { href: iconUrl });
+
+                 let tItem;
+
+                 if( config.subIcons[j].filter && firstFilter === 'yes' ) {
+                     firstFilter = 'no';
+                     // Create a non-clickable container instead of an anchor link
+                     tItem = faddelem('div', ddContent, { class: 'dropdown-text-item' }); 
+                 } else {
+                     // Create a standard anchor link
+                     tItem = faddelem('a', ddContent, { href: iconUrl });
+                 }
 
                  // Taxon Icon if present
                  if( config.subIcons[j].icon ) {
-                     faddelem('span', tLink, { innerHTML: config.subIcons[j].icon });
+                     faddelem('span', tItem, { innerHTML: config.subIcons[j].icon });
                  }
-             
-                 // Taxon Name 
-                 faddelem('span', tLink, { textContent: config.subIcons[j].name });
+
+                 // Taxon Name
+                 faddelem('span', tItem, { textContent: config.subIcons[j].name });
              }
         }
     }
