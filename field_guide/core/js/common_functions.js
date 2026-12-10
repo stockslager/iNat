@@ -640,7 +640,7 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
                  }
 
                  // Taxon Name
-                 faddelem('span', tItem, { textContent: config.subIcons[j].name });
+                 faddelem('span', tItem, { textContent: config.subIcons[j].nm });
              }
         }
     }
