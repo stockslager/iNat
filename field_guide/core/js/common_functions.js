@@ -628,8 +628,8 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
 
                  if( config.subIcons[j].filter && firstFilter === 'yes' ) {
                      firstFilter = 'no';
-                     // Create a non-clickable container instead of an anchor link
-                     tItem = faddelem('div', ddContent, { class: 'dropdown-text-item' }); 
+                     // Using 'a' with no href keeps all your link styling without making it clickable
+                     tItem = faddelem('a', ddContent, { style: 'cursor: default;' });
                  } else {
                      // Create a standard anchor link
                      tItem = faddelem('a', ddContent, { href: iconUrl });
