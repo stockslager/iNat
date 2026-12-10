@@ -79,7 +79,8 @@ break;
 }
 else {
 let obs = results[obsseq];
-let photourl = (obs.photos.length>0) ? obs.photos[0].url : null;
+//let photourl = (obs.photos.length>0) ? obs.photos[0].url : null;
+let photourl = (obs.photos && obs.photos.length > 0) ? obs.photos[0].url : null;
 let taxon = obs.taxon?(obs.taxon.preferred_common_name?(obs.taxon.preferred_common_name):obs.taxon.name):'(Unknown Taxon)';
 let user = obs.user.login+((obs.user.name&&obs.user.name!='')?(' ('+obs.user.name+')'):'');
 let obsdt = obs.time_observed_at?fdate(obs.time_observed_at,true):(obs.observed_on||'(Unknown Date)');
@@ -91,13 +92,14 @@ anchor = faddelem('a', gcell, { href: obsLink, target: '_blank', rel: 'noopener 
 } else {
 anchor = faddelem('a',gcell,{href:obsLink});
 }
-if (photourl===null) {
+if (!photourl) {
 faddelem('span',anchor,{innerText:'❎'});
 } else {
 let caption = taxon + ' observed by ' + user + ' on ' + obsdt;
 let photo = faddelem('img',anchor,{style:{width:cellpx+'px',height:cellpx+'px'}, title: caption, src: ((cellpx<=75) ? photourl : (cellpx<=150) ? photourl.replace('square','small') : photourl.replace('square','medium')) });
 anchor.addEventListener('click', function(e) {
 e.preventDefault();
+e.stopPropagation();
 openImageModal(photourl.replace('square','large'), caption, obsLink, useBlank);
 });
 }
