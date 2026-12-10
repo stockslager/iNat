@@ -63,6 +63,106 @@ function buildMenu( results, config ) {
     faddelem('p', document.body).appendChild(navbar);
 }
 
+function buildPageForUndescribed(xobj, config) {
+   let results = xobj.results;
+ 
+   if (results) {
+      let total_results = 1;  // it'll always be one because it's undescribed and we're basing it off an obs field.
+      let per_page = xobj.per_page;
+      let page_curr = xobj.page;
+      let page_max = Math.ceil(total_results/per_page);
+      let page_prev = ((page_curr>1)?page_curr-1:null);
+      let page_next = ((page_curr<page_max)?page_curr+1:null);
+      let name = '';
+      let titleText = '';
+
+      if( getMenuId(appState) ) {
+          name      = config.getSubIconNameByTaxonId(config, getMenuId(appState)) || CONST_SHOW;
+          titleText = CONST_SPECIES_ALL+capitalizeWords(name);
+      } else {
+          titleText = CONST_SHOW + ' ' + CONST_ALL;
+      }
+
+      buildMenu( results, config );
+
+      let urlState  = appState; 
+      if( getMenuId(appState) ) {
+          urlState = setTaxonId(urlState, getMenuId(appState)); // set taxon id to menu id if a filter was chosen for say, birds.
+      } else if( config.defaultTaxonId ) {
+          titleText = CONST_SPECIES_ALL_OBS;          
+          urlState = setTaxonId(urlState, config.defaultTaxonId);
+      }
+
+      titleUrl = './obs_grid.html' + buildParameterList(urlState);
+
+      let title_3_element = faddelem('a', null, { href: titleUrl });
+
+      // CSS needs text inside span
+      faddelem('span', title_3_element, { textContent: titleText });
+
+      let header = buildHeader( CONST_SPECIES, total_results, per_page, page_curr, page_max, '', '', title_3_element ); 
+    
+      faddelem('p', document.body).appendChild(header);
+
+      labels = [
+            {innerText:'#'},
+            {innerText:'Photo'},
+            {innerText:'Name'}, 
+            {innerText:' '},
+      ];
+
+      let table = faddelem('table',document.body,{id:'main'});                    
+      let thead = faddelem('thead',table);
+      let hrow = faddelem('tr',thead);
+      
+      faddelems('th',hrow,labels);
+      let tbody = faddelem('tbody',table);
+
+      // just pull the first record off since we're only calling the obs endpoint for the counts.
+      let rec  = results[0];
+      let brow = faddelem('tr',tbody);
+
+      // Column: Index
+      faddelem('td', brow, { textContent: 1 });
+
+      // Column: Photo
+      buildSpeciesPhoto( brow, rec );
+
+      // Column: Name 
+      for( let i = 0; i < rec.ofvs.length; i++ ) { 
+           const ofv = rec.ofvs[i]; 
+           const ofvFieldIdStr = ofv.field_id.toString(); 
+           const ofvValue = ofv.value ?? ''; 
+           if( config.field_id.toString() === ofv.field_id.toString() ) {
+               let tdName = faddelem('td', brow);
+               let url    = './obs_grid.html' + buildParameterList(urlState);
+
+               let a = faddelem('a', tdName, { href: url });
+    
+               // Common Name 
+               faddelem('span', a, { style: { fontSize: 'larger' }, textContent: '' });
+    
+               // Scientific Name 
+               let br = faddelem('br', a);
+               faddelem('span', a, { style: { fontStyle: 'italic' }, textContent: '(' + (ofvValue.toString().toLowerCase() || '') + ')' });
+           }
+      }
+       
+      // Column: Count
+      faddelem('td', brow, { textContent: xobj.total_results || '' });
+
+      // buttons to go to prev or next page
+      let nav = faddelem('div',document.body,{id:'nav'});
+      (page_curr<=1)?faddelem('span',nav,{classList:'button_inactive',title:'already on first page',innerHTML:'&laquo'}):faddelem('a',nav,{classList:'button',title:'first page',id:'button_first',innerHTML:'&laquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,1)});
+      (page_prev===null)?faddelem('span',nav,{classList:'button_inactive',title:'no previous page',innerHTML:'&#8249'}):faddelem('a',nav,{classList:'button',title:'previous page',id:'button_prev',innerHTML:'&#8249',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_prev)});
+      (page_next===null)?faddelem('span',nav,{classList:'button_inactive',title:'no next page',innerHTML:'&#8250'}):faddelem('a',nav,{classList:'button',title:'next page',id:'button_next',innerHTML:'&#8250',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_next)});
+      (page_curr>=page_max)?faddelem('span',nav,{classList:'button_inactive',title:'already on last page',innerHTML:'&raquo'}):faddelem('a',nav,{classList:'button',title:'last page',id:'button_last',innerHTML:'&raquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_max)});
+   } else { 
+      faddelem('p',document.body,{innerText:'No results returned.'}); 
+   }; 
+};
+
+
 function buildPage(xobj, config) {
    let results = xobj.results;
  
@@ -192,6 +292,12 @@ function setupAPIParams( config ) {
 async function gatherResources() {
   let api_base  = 'https://api.inaturalist.org/v1/observations/species_counts';
   let json_path = json_root + getParams(appState);
+
+  // if undescribed use the obs endpoint and get the counts from the total returned 
+  // for obs with the obs_field matching the filter.
+  if( getFilter(appState) ) {
+      api_base = 'https://api.inaturalist.org/v1/observations';
+  }
  
   try {
    
@@ -205,7 +311,11 @@ async function gatherResources() {
       const obs_data      = await apiFetch( api_url ); 
      
       // Pass the data to the buildPage function
-      buildPage(obs_data, config); 
+      if( getFilter(appState) ) {
+          buildPageForUndescribed(obs_data, config);
+      } else {
+          buildPage(obs_data, config);
+      }
 
     } catch (error) {
       console.error("An error occurred:", error);
