@@ -113,33 +113,27 @@ function buildGrid(data, url=null, config=null, outlinks=null) {
                 let obsdt = obs.time_observed_at?fdate(obs.time_observed_at,true):(obs.observed_on||'(Unknown Date)');
                 let obsLink = famp(root_grid_cell+'/'+obs.id);
                 let useBlank = (config && config.blankTargets === 'yes');
-                let disableLinks = (outlinks === 'off');
-                let container = gcell;
-
-                if (!disableLinks) {
-                    if (useBlank) {
-                        container = faddelem('a', gcell, { href: obsLink, target: '_blank', rel: 'noopener noreferrer' });
-                    } else {
-                        container = faddelem('a', gcell, { href: obsLink });
-                    }
-                }
-
-                if (!photourl) {
-                    faddelem('span',anchor,{innerText:'❎'});
+                let anchor = '';
+                if( useBlank ) {
+                    anchor = faddelem('a', gcell, { href: obsLink, target: '_blank', rel: 'noopener noreferrer' });
                 } else {
-                    let caption = taxon + ' observed by ' + user + ' on ' + obsdt;
-                    let photo = faddelem('img',anchor,{
-                         style:{width:cellpx+'px',height:cellpx+'px'}, 
-                         title: caption, 
-                         src: ((cellpx<=75) ? photourl : (cellpx<=150) ? photourl.replace('square','small') : photourl.replace('square','medium')) 
-                    });
-                    anchor.addEventListener('click', function(e) {
+                    anchor = faddelem('a', gcell, { href: obsLink });
+                }
+                if (!photourl) {
+                   faddelem('span',anchor,{innerText:'❎'});
+                } else {
+                   let caption = taxon + ' observed by ' + user + ' on ' + obsdt;
+                   let photo = faddelem('img',anchor,{
+                       style:{width:cellpx+'px',height:cellpx+'px'}, 
+                       title: caption, 
+                       src: ((cellpx<=75) ? photourl : (cellpx<=150) ? photourl.replace('square','small') : photourl.replace('square','medium')) 
+                   });
+                   anchor.addEventListener('click', function(e) {
                        e.preventDefault();
                        e.stopPropagation();
                        openImageModal(photourl.replace('square','large'), caption, obsLink, useBlank, outlinks);
-                    });
+                   });
                 }
-
                 if (r===1&&c>1) { grid.style.width = (c*cellpx+(c-1)*spacerpx)+'px'; };
                    obsseq++;
                 };
