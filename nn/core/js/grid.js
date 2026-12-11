@@ -47,15 +47,15 @@ if (!disableLinks) {
 if( config && config.blankTargets === 'yes' ) {
 container = faddelem('a', gcell, { href: famp(root_grid_cell + '/' + obs.id), target: '_blank', rel: 'noopener noreferrer' });
 } else {
-container = faddelem('a', gcell, { href: famp(root_grid_cell + '/' + obs.id) });
+container = faddelem('a',gcell,{href:famp(root_grid_cell+'/'+obs.id)});
 }
 }
 let imgStyle = { width: cellpx + 'px', height: cellpx + 'px' };
 if (disableLinks) {
 imgStyle.cursor = 'default';
 }
-let photo = (photourl===null) ? faddelem('span', container, {innerText:'❎'})
-: faddelem('img', container, {
+let photo = (photourl===null) ? faddelem('span',container,{innerText:'❎'})
+: faddelem('img',container,{
 style: imgStyle,
 title: taxon + ' observed by ' + user + ' on ' + obsdt,
 src: ((cellpx<=75) ? photourl
