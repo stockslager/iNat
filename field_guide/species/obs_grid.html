@@ -34,6 +34,8 @@ let winurlsearchstr = window.location.search;
 let winurlexsearchstr = winurlstr.replace(winurlsearchstr,'');
 let winurlparams   = new URLSearchParams(winurlsearchstr);
 
+let p_outlinks     = winurlparams.get('outlinks') || 'on';
+
 appState       = buildStateFromParams(winurlparams);
 
 var api_base   = 'https://api.inaturalist.org/v1/observations'
@@ -78,7 +80,7 @@ function buildMenu( config ) {
 function buildPage( data, config ) {  
    buildMenu( config ); 
                                        
-   buildGrid(data, setupAPIParams(config) );    
+   buildGrid(data, setupAPIParams(config), p_outlinks );    
 };
 
 function setupAPIParams( config ) {
