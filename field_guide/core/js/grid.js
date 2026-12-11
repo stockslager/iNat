@@ -125,22 +125,19 @@ function buildGrid(data, url=null, config=null, outlinks=null) {
                 }
 
                 if (!photourl) {
-                   faddelem('span', container, { innerText: '❎' });
+                    faddelem('span',anchor,{innerText:'❎'});
                 } else {
-                   let caption = taxon + ' observed by ' + user + ' on ' + obsdt;
-                   let photo = faddelem('img', container, {
-                       style: { width: cellpx + 'px', height: cellpx + 'px' },
-                       title: caption,
-                       src: ((cellpx <= 75) ? photourl : (cellpx <= 150) ? photourl.replace('square', 'small') : photourl.replace('square', 'medium'))
-                   });
-
-                   if (!disableLinks) {
-                       container.addEventListener('click', function(e) {
-                           e.preventDefault();
-                           e.stopPropagation();
-                           openImageModal(photourl.replace('square', 'large'), caption, obsLink, useBlank);
-                       });
-                   }
+                    let caption = taxon + ' observed by ' + user + ' on ' + obsdt;
+                    let photo = faddelem('img',anchor,{
+                         style:{width:cellpx+'px',height:cellpx+'px'}, 
+                         title: caption, 
+                         src: ((cellpx<=75) ? photourl : (cellpx<=150) ? photourl.replace('square','small') : photourl.replace('square','medium')) 
+                    });
+                    anchor.addEventListener('click', function(e) {
+                       e.preventDefault();
+                       e.stopPropagation();
+                       openImageModal(photourl.replace('square','large'), caption, obsLink, useBlank, outlinks);
+                    });
                 }
 
                 if (r===1&&c>1) { grid.style.width = (c*cellpx+(c-1)*spacerpx)+'px'; };
