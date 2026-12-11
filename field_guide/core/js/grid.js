@@ -3,6 +3,7 @@ function furlCell(params,txt=url) { return ''+txt+''; };
 function furlCellBlank(params, txt) { return '' + txt + ''; }
 
 function openImageModal(imgSrc, captionText, obsLink, useBlank, outlinks=null) {
+  console.log('outlinks2 ' + outlinks);
   let existing = document.getElementById('imageModalBackdrop');
   if (existing) { existing.remove(); }
   let backdrop = faddelem('div', document.body, { id: 'imageModalBackdrop', classList: 'image-modal-backdrop' });
