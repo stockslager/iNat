@@ -86,11 +86,19 @@ function buildPage( configManager ) {
 
       buildMenu( configManager );
 
+      let title = '';
+      if( configManager.configurations[0].title.startsWith('iNat') ) {
+          const inat_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
+          title = inat_logo + configManager.configurations[0].title;
+      } else {
+          title = configManager.configurations[0].title;
+      }
+
       // Generate the header element
       if( getParams(appState) === 'missions' ) {
-          renderHeader(CONST_MISSIONS.toLowerCase(), configManager.configurations.length, '20', '1', '1', '', '', configManager.configurations[0].title);
+          renderHeader(CONST_MISSIONS.toLowerCase(), configManager.configurations.length, '20', '1', '1', '', '', title);
       } else {
-          renderHeader(CONST_COMPONENTS, configManager.configurations.length, '20', '1', '1', '', '', configManager.configurations[0].title);
+          renderHeader(CONST_COMPONENTS, configManager.configurations.length, '20', '1', '1', '', '', title);
       }
 
       let labels = [];
