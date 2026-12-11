@@ -2,7 +2,48 @@ function furlCell(params,txt=url) { return ''+txt+''; };
 
 function furlCellBlank(params, txt) { return '' + txt + ''; }
 
-function openImageModal(imgSrc, captionText, obsLink, useBlank) {
+function openImageModal(imgSrc, captionText, obsLink, useBlank, outlinks=null) {
+  let existing = document.getElementById('imageModalBackdrop');
+  if (existing) { existing.remove(); }
+  let backdrop = faddelem('div', document.body, { id: 'imageModalBackdrop', classList: 'image-modal-backdrop' });
+  let contentBox = faddelem('div', backdrop, { classList: 'image-modal-content-box' });
+  let closeBtn = faddelem('div', contentBox, { classList: 'image-modal-close', innerHTML: '×', title: 'Close' });
+
+  let disableLinks = (String(outlinks).trim().toLowerCase() === 'off');
+
+  if (disableLinks) {
+    faddelem('img', contentBox, {
+      classList: 'image-modal-content',
+      src: imgSrc,
+      title: captionText,
+      style: { cursor: 'default' }
+    });
+  } else {
+    let linkAttrs = { href: obsLink, title: 'Open observation page — ' + captionText };
+    if (useBlank) {
+       linkAttrs.target = '_blank';
+       linkAttrs.rel = 'noopener noreferrer';
+    }
+    let imgLink = faddelem('a', contentBox, linkAttrs);
+    faddelem('img', imgLink, { classList: 'image-modal-content', src: imgSrc, style: { cursor: 'pointer' } });
+  }
+  
+  function closeModal() {
+    backdrop.remove(); 
+    document.removeEventListener('keydown', handleKeyDown);
+  }
+  function handleKeyDown(e) {
+    if (e.key === 'Escape') { closeModal(); }
+  }
+  
+  closeBtn.addEventListener('click', closeModal);
+  backdrop.addEventListener('click', function(e) {
+    if (e.target === backdrop) { closeModal(); }
+  });
+  document.addEventListener('keydown', handleKeyDown);
+}
+
+/*function openImageModal(imgSrc, captionText, obsLink, useBlank) {
   let existing = document.getElementById('imageModalBackdrop');
   if (existing) { existing.remove(); }
   let backdrop = faddelem('div', document.body, { id: 'imageModalBackdrop', classList: 'image-modal-backdrop' });
@@ -29,7 +70,7 @@ function openImageModal(imgSrc, captionText, obsLink, useBlank) {
     if (e.target === backdrop) { closeModal(); }
   });
   document.addEventListener('keydown', handleKeyDown);
-}
+}*/
 
 function buildGrid(data, url=null, config=null, outlinks=null) {
   var results = data.results;
