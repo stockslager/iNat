@@ -22,8 +22,9 @@
 
 <script>
 const winurlparams = new URLSearchParams(window.location.search);
-const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
+const umbrellaParam   = (winurlparams.get('umbrella') || '').trim();
 const blankTargsParam = (winurlparams.get('blanktargs') || '').trim().toLowerCase();
+const hideDash        = (winurlparams.get('hide_dash') || '').trim();
 const openInNewTab = (blankTargsParam === 'yes' || blankTargsParam === 'true' || blankTargsParam === '1');
 
 const INAT_SITE_BASE = 'https://' + 'www.inaturalist.org';
@@ -102,6 +103,10 @@ function buildObsTableUrl(cfg, proj, jsonFolder) {
 
   if (proj.title) {
     qs += '&studytitle=' + encodeURIComponent(proj.title);
+  }
+
+  if (hideDashParam) {
+    qs += '&hide_dash=' + encodeURIComponent(hideDashParam);
   }
 
   qs += buildObsTableParams(cfg);
