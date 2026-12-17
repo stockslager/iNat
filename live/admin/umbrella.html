@@ -172,6 +172,9 @@ function renderTiles(umbrellaProject, memberProjects) {
           newTab.location.href = targetUrl;
         } else if (openInNewTab) {
           window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        } else if (window.self !== window.top) {
+          // Replace history entry inside an iframe so browser Back doesn't break the parent page
+          window.location.replace(targetUrl);
         } else {
           window.location.href = targetUrl;
         }
