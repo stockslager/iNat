@@ -23,6 +23,8 @@
 <script>
 const winurlparams = new URLSearchParams(window.location.search);
 const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
+const blankTargsParam = (winurlparams.get('blanktargs') || '').trim().toLowerCase();
+const openInNewTab = (blankTargsParam === 'yes' || blankTargsParam === 'true' || blankTargsParam === '1');
 
 const INAT_SITE_BASE = 'https://' + 'www.inaturalist.org';
 const INAT_API_V2    = 'https://' + 'api.inaturalist.org/v2';
@@ -95,7 +97,7 @@ function showUnavailableBanner(proj) {
 function buildObsTableUrl(cfg, proj, jsonFolder) {
   const projectId = String(cfg.project || proj.id);
   let qs = '?params=' + encodeURIComponent(jsonFolder + projectId);
-  qs += '&umbrella=' + umbrellaParam;
+  qs += '&umbrella=' + encodeURIComponent(umbrellaParam);
   qs += '&component=studies';
 
   if (proj.title) {
@@ -142,22 +144,41 @@ function renderTiles(umbrellaProject, memberProjects) {
     const projectUrl   = OBS_TABLE_URL + '?project=' + encodeURIComponent(proj.id);
     const jsonCheckUrl = '../core/json/' + jsonFolder + proj.id + '.json';
 
-    const tile = faddelem('a', grid, {
+    const tileProps = {
       className: 'project-tile',
       href: projectUrl,
       rel: 'noopener noreferrer',
       title: proj.title || ''
-    });
+    };
+    if (openInNewTab) {
+      tileProps.target = '_blank';
+    }
+
+    const tile = faddelem('a', grid, tileProps);
 
     tile.addEventListener('click', async (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
 
+      // Open window synchronously before await so browsers don't block it as a popup
+      const newTab = openInNewTab ? window.open('', '_blank') : null;
+
       try {
         const cfg = await configManager.load(jsonCheckUrl);
         const targetUrl = buildObsTableUrl(cfg, proj, jsonFolder);
-        window.location.href = targetUrl;
+
+        if (newTab) {
+          newTab.opener = null;
+          newTab.location.href = targetUrl;
+        } else if (openInNewTab) {
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        } else {
+          window.location.href = targetUrl;
+        }
       } catch (err) {
+        if (newTab) {
+          newTab.close();
+        }
         console.log('Custom table not configured yet:' + jsonCheckUrl);
         showUnavailableBanner(proj);
       }
@@ -271,10 +292,10 @@ async function initUmbrellaTiles() {
     faddelem('p', app, { textContent: 'Error loading umbrella project data.' });
   }
 }
-  
-initAppWithSplash(winurlparams, initUmbrellaTiles);
 
+initAppWithSplash(winurlparams, initUmbrellaTiles);
 </script>
 
 </body>
 </html>
+
