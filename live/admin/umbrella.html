@@ -32,6 +32,13 @@ const INAT_SITE_BASE = 'https://' + 'www.inaturalist.org';
 const INAT_API_V2    = 'https://' + 'api.inaturalist.org/v2';
 const OBS_TABLE_URL  = '../studies/obs_table.html';
 
+// dynamically set the theme if a theme is passed as a url parameter
+if (p_theme) {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '../core/css/themes/' + p_theme + '.css';
+  document.head.appendChild(link);
+}
 const configManager = new ConfigManager();
 
 const PROJECT_FIELDS =
