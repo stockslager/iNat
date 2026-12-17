@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="apple-mobile-web-app-title" content="Monitoring Map" />
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="description" content="Monitoring Map" />
+<link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
+<link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
+<meta name="apple-mobile-web-app-capable"    content="no">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" type="text/css"       href="../core/css/leaflet.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/core.css" />
+<script type="text/javascript" src="../core/js/leaflet.js"></script>
+<title>Monitoring Map</title>
+<style>
+    #main, #main > p {
+        width: calc(100vw - 16px);
+        max-width: 700px;
+    }
+    .navbar {
+        position: relative;
+        z-index: 2000;
+        width: 100%;
+    }
+</style>
+    
+</head>
+
+<body>
+<script type="text/javascript" src="../core/js/common_functions.js"></script>
+<script type="text/javascript" src="../core/js/store.js"></script>
+
+<script>
+let winurlstr = window.location.href;
+let winurlsearchstr = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams = new URLSearchParams(winurlsearchstr.substring(1));
+let p_hide_map_dash   = winurlparams.get('hide_map_dash') || 'no';
+
+appState = buildStateFromParams(winurlparams);
+
+function buildMenu(config, container = document.body) {
+
+    // Create the main navbar container
+    let navbar = document.createElement('div');
+    navbar.className = 'navbar v2-menu';
+
+    if (p_hide_map_dash === 'yes') {
+        let title = (config && (config.getSubTitle() || config.title)) || 'Invasive NA Species in Europe';
+        buildNavTitle(navbar, title);
+        faddelem('p', container).appendChild(navbar);
+        return;
+    }
+
+    // Build the Home Link (uses safe relative return_to if provided, else referrer/dashboard)
+    let rawReturnTo = winurlparams.get('return_to');
+    let isSafeRelative = rawReturnTo && !/^(https?:)?\/\//i.test(rawReturnTo);
+    let returnUrl = isSafeRelative ? rawReturnTo : (document.referrer && document.referrer.startsWith(window.location.origin) ? new URL(document.referrer).pathname : '../admin/dashboard.html');
+
+    buildNavHome(navbar, returnUrl, appState);
+
+    // Append the DOM nodes to the container
+    faddelem('p', container).appendChild(navbar);
+}
+
+function buildPage(config) {
+    let mainDiv = faddelem('div', document.body, { id: 'main' });
+    buildMenu(config, mainDiv);
+
+    // Append map container to #main matching your page flow
+    let mapDiv = faddelem('div', null, { id: 'map' });
+    faddelem('p', mainDiv).appendChild(mapDiv);
+
+    initLeafletMap(config);
+}
+
+function initLeafletMap(config) {
+    const buildUrl = (parts) => parts.join('');
+    const protocol = buildUrl(["https", "://"]);
+    const osmDomain = buildUrl(["tile", ".openstreetmap.org"]);
+    const iNatDomain = buildUrl(["tiles", ".inaturalist.org"]);
+
+    // Parse centerlat and centerlng from config.map_center
+    const centerStr = config.map_center || config.mapCenter || '';
+    const centerParams = new URLSearchParams(centerStr.replace(/^&/, ''));
+
+    const lat  = parseFloat(centerParams.get('centerlat')) || 39.19;
+    const lng  = parseFloat(centerParams.get('centerlng')) || -84.22;
+    const zoom = parseInt(config.default_map_zoom || config.defaultMapZoom, 10) || 12;
+
+    // Instantiate Map centered on your project coordinates
+    const map = L.map('map').setView([lat, lng], zoom);
+
+    // Fetch the native OpenStreetMap asset base layer
+    const baseMapUrl = buildUrl([protocol, osmDomain, "/{z}/{x}/{y}.png"]);
+    L.tileLayer(baseMapUrl, {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // LIGHTWEIGHT IMPLEMENTATION: Points endpoint avoids timeouts and layout parsing crashes
+    function getInatTileUrl(lifeStage, colorHex) {
+        return buildUrl([
+            protocol, iNatDomain, "/v1/points/{z}/{x}/{y}.png", setupMapParams(config),
+            lifeStage,
+            "&color=", encodeURIComponent(colorHex)
+        ]);
+    }
+
+    // Generate Map Overlay Layers
+    const allLayer      = L.tileLayer(getInatTileUrl('', 'green'), { opacity: 0.85 }).addTo(map);
+    const adultLayer    = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=2', 'green'), { opacity: 0.85 });
+    const larvaLayer    = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=6', 'green'), { opacity: 0.85 });
+    const pupaLayer     = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=4', 'green'), { opacity: 0.85 });
+    const eggLayer      = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=7', 'green'), { opacity: 0.85 });
+    const juvenileLayer = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=8', 'green'), { opacity: 0.85 });
+    const nymphLayer    = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=5', 'green'), { opacity: 0.85 });
+    const teneralLayer  = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=3', 'green'), { opacity: 0.85 });
+
+    // UI Control Menu mapping
+    const speciesBaseLayers = {
+        "<span style='color: green; font-weight: bold;'>all</span>": allLayer,
+        "<span style='color: green; font-weight: bold;'>adults</span>": adultLayer,
+        "<span style='color: green; font-weight: bold;'>larvae</span>": larvaLayer,
+        "<span style='color: green; font-weight: bold;'>pupae</span>": pupaLayer,
+        "<span style='color: green; font-weight: bold;'>eggs</span>": eggLayer,
+        "<span style='color: green; font-weight: bold;'>juveniles</span>": juvenileLayer,
+        "<span style='color: green; font-weight: bold;'>nymphs</span>": nymphLayer,
+        "<span style='color: green; font-weight: bold;'>tenerals</span>": teneralLayer
+    };
+
+    L.control.layers(speciesBaseLayers, null, { collapsed: true }).addTo(map);
+}
+
+function setupMapParams( config ) {
+    
+    let api_params = '';
+
+    api_params += '?project_id='+config.insectProject;
+
+    if( getTaxonId(appState) ) {
+        api_params += getTaxonIdParam(appState, '&taxon_id='); 
+    } else {
+        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+    }
+
+    // possibly the place_id will need to come from the session eventually...
+    // if there's a garden with multiple places.
+    if( config.defaultPlace    ) { api_params += '&place_id=' + config.defaultPlace; }  
+    if( getUser(appState)               ) { api_params += '&user_id='  + getUser(appState); }  
+    if( config.faunaAPIParams  ) { api_params += config.faunaAPIParams; }
+  
+    api_params += '&field:'+config.fieldName+'=' + getPlantId(appState);
+
+    console.log( 'zoom = ' + getMapZoom(config));
+    api_params += getMapZoom(config);
+
+    return api_params;
+}
+</script>
+
+<script type="text/javascript"   src="../core/js/ConfigManager.js"> </script>
+<script type="text/javascript"   src="../core/js/api_fetch.js">     </script>
+
+<script>
+   
+async function gatherResources() {
+  let json_path = json_root + getParams(appState);
+ 
+  try {
+   
+      const config   = await asyncGetConfiguration( json_path, getComponent(appState) );
+      console.log('full config title: ' + config.getFullTitle());
+     
+      // Pass the data to the buildPage function
+      buildPage( config );
+
+    } catch (error) {
+      console.error("An error occurred:", error);
+      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + error.message + '</span>')}); 
+      throw error;
+    }
+}
+
+initAppWithSplash(winurlparams, gatherResources);
+    
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="iNat Journal Manager" />
+<meta name="description" content="iNat Journal Manager" />
+<link rel="apple-touch-icon" sizes="180x180" href="../../core/assets/plant-icon-192.png" />
+<link rel="icon" type="image/png"            href="../../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml"        href="../../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../../core/css/journal.css" />
+<title>iNat Journal Manager</title>
+<style>
+  details.project-group {
+    margin: 14px 0;
+    border: 1px solid #dddddd;
+    border-radius: 6px;
+    background-color: #ffffff;
+    overflow: hidden;
+  }
+  details.project-group summary {
+    cursor: pointer;
+    padding: 10px 14px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #222222;
+    background-color: #f9f9f9;
+    user-select: none;
+  }
+  details.project-group summary:hover {
+    background-color: #f2f2f2;
+  }
+  details.project-group[open] summary {
+    border-bottom: 1px solid #dddddd;
+  }
+  details.project-group ul {
+    line-height: 1.8;
+    padding: 10px 16px 10px 32px;
+    margin: 0;
+    font-size: 15px;
+  }
+</style>
+</head>
+
+<body>
+<script type="text/javascript" src="../../core/js/common_functions.js"></script>
+
+<script>
+async function buildPage(manifestData) {
+  faddelem('h2', document.body, { textContent: 'iNaturalist Journal Templates' });
+  faddelem('p', document.body, { textContent: 'Select a project below to view and copy its journal post embed codes:' });
+
+  const entries = Array.isArray(manifestData)
+    ? manifestData
+    : (manifestData && (manifestData.list || manifestData.results || manifestData.data)) || [];
+
+  if (entries.length === 0) {
+    faddelem('p', document.body, { textContent: 'No journal configurations found in journal_manifest.json.' });
+    return;
+  }
+
+  const templateBase = './';
+
+  for (const entry of entries) {
+    const mobileParamVal = (entry.mobile_params || '').trim();
+    const paramVal       = (entry.params || mobileParamVal).trim();
+    const projectName    = (entry.projectName || entry.project_name || paramVal || mobileParamVal).trim();
+    const labelText      = entry.label || projectName || paramVal;
+
+    if (!mobileParamVal && !paramVal) continue;
+
+    // Collapsible group container (starts collapsed by default)
+    const detailsEl = faddelem('details', document.body, {
+      className: 'project-group'
+    });
+
+    faddelem('summary', detailsEl, {
+      textContent: labelText
+    });
+
+    const listEl = faddelem('ul', detailsEl);
+    const jsonToInspect = mobileParamVal || paramVal;
+
+    try {
+      const cfgResponse = await fetch('../../core/json/' + encodeURIComponent(jsonToInspect) + '.json');
+      if (!cfgResponse.ok) throw new Error('HTTP ' + cfgResponse.status);
+
+      const rawConfig = await cfgResponse.json();
+      const configs = Array.isArray(rawConfig.configurations) ? rawConfig.configurations : [];
+
+      const hasObservers = configs.some(c => (c.component || '').trim().toLowerCase() === 'observers');
+      const interactionsConfig = configs.find( c => (c.component || '').trim().toLowerCase() === 'studies' &&
+                                                    (c.study_title || '').trim().toLowerCase() === 'interactions');
+
+      let linksAdded = 0;
+
+      if (hasObservers && mobileParamVal) {
+         const leaderboardUrl = templateBase + 'plant_monitoring.html'
+                                             + '?params=' + encodeURIComponent(mobileParamVal)
+                                             + '&project_name=' + encodeURIComponent(projectName);
+
+         const li = faddelem('li', listEl);
+         faddelem('a', li, {
+             href: leaderboardUrl,
+             textContent: 'Plant Monitoring Leaderboard ↗',
+             target: '_blank',
+             rel: 'noopener noreferrer'
+         });
+         linksAdded++;
+      }
+
+      if (interactionsConfig && paramVal) {
+         const studyTitle = (interactionsConfig.study_title || '').trim();
+         const tableUrl = templateBase + 'plant_monitoring_table.html'
+                                       + '?params=' + encodeURIComponent(paramVal)
+                                       + '&project_name=' + encodeURIComponent(projectName)
+                                       + '&study_title=' + encodeURIComponent(studyTitle);
+
+         const li = faddelem('li', listEl);
+         faddelem('a', li, {
+              href: tableUrl,
+              textContent: 'Plant Monitoring Table ↗',
+              target: '_blank',
+              rel: 'noopener noreferrer'
+         });
+         linksAdded++;
+      }
+
+      if (linksAdded === 0) {
+        faddelem('li', listEl, {
+          textContent: 'No matching journal templates available for this configuration.',
+          style: 'color: #777777; font-style: italic;'
+        });
+      }
+    } catch (err) {
+      faddelem('li', listEl, {
+        textContent: 'Could not inspect ' + jsonToInspect + '.json (' + err.message + ')',
+        style: 'color: #a94442;'
+      });
+    }
+  }
+}
+
+async function gatherResources() {
+  let json_path = '../../core/json/journal_manifest.json';
+
+  try {
+    const response = await fetch(json_path);
+    if (!response.ok) {
+      const err = new Error('HTTP ' + response.status);
+      err.status = response.status;
+      throw err;
+    }
+
+    const manifestData = await response.json();
+    await buildPage(manifestData);
+  } catch (error) {
+    console.error("An error occurred:", error);
+
+    let displayMsg = error.message;
+    if (error.status === 404 || (error.message && (error.message.includes('404') || error.message.includes('Unexpected token')))) {
+      displayMsg = 'Could not find configuration file: ' + json_path;
+    }
+
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>' + displayMsg + '</span>'
+    });
+  }
+}
+
+gatherResources();
+</script>
+</body>
+
+</html>
+
+
+

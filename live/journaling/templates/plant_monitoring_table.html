@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="iNat Plant Monitoring Table" />
+<meta name="description" content="iNat Plant Monitoring Table" />
+<link rel="apple-touch-icon" sizes="180x180" href="../../core/assets/plant-icon-192.png" />
+<link rel="icon" type="image/png"            href="../../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml"        href="../../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../../core/css/journal.css" />
+<title>iNat Plant Monitoring Table</title>
+</head>
+
+<body>
+<script type="text/javascript" src="../../core/js/common_functions.js"></script>
+<script type="text/javascript" src="../../core/js/obs_store.js"></script>
+<script type="text/javascript" src="../../core/js/config_manager.js"></script>
+
+<div id="embed-workspace" style="display: none;">
+  <!-- Three-Step Instructions for Journal Authors -->
+  <div style="width: 100%; margin: 0 0 12px 0; padding: 14px 16px; border: 1px solid #bce8f1; border-radius: 6px; background-color: #f4f9fd; color: #31708f; box-sizing: border-box;">
+    <strong style="display: block; margin-bottom: 6px; font-size: 14px;">How to embed this in your iNaturalist journal post:</strong>
+    <ol style="margin: 0; padding-left: 20px; line-height: 1.6;">
+      <li>Click <strong>Copy Code</strong> below.</li>
+      <li>Paste it directly into the <strong>Body</strong> box of your iNaturalist journal post and click <strong>Save</strong>, then click <strong>Preview</strong>.</li>
+      <li>If it looks and behaves ok in Preview, click <strong>Publish</strong>.</li>
+    </ol>
+  </div>
+
+  <!-- Copy-Paste Code Box for Journal Authors -->
+  <div style="width: 100%; margin: 0 0 24px 0; border: 1px solid #d0d7de; border-radius: 6px; background-color: #f6f8fa; overflow: hidden; box-sizing: border-box;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background-color: #eef1f4; border-bottom: 1px solid #d0d7de; font-size: 13px; font-weight: bold; color: #333;">
+      <span>iNaturalist Journal Embed Code (Copy &amp; Paste)</span>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button type="button" id="configure-table-btn" style="cursor: pointer; padding: 4px 12px; font-family: inherit; font-size: 12px; line-height: 1.2; font-weight: bold; color: #333; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;">Configure</button>
+        <button type="button" id="copy-embed-btn" style="cursor: pointer; padding: 4px 12px; font-family: inherit; font-size: 12px; line-height: 1.2; font-weight: bold; color: #333; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;">Copy Code</button>
+      </div>
+    </div>
+    <pre style="margin: 0; padding: 12px; overflow-x: auto; font-family: monospace; font-size: 12px; line-height: 1.45; color: #24292f; background-color: #f6f8fa;"><code id="journal-embed-code"></code></pre>
+  </div>
+
+  <!-- Live Preview Divider -->
+  <h3 style="margin: 24px 0 14px 0; padding-bottom: 6px; border-bottom: 1px solid #dddddd; color: #333333; font-size: 15px;">Live Preview</h3>
+
+  <!-- Top Section (100% width, auto-height to fit text) -->
+  <div id="preview-intro" style="width: 100%; margin: 0 0 16px 0; box-sizing: border-box;"></div>
+
+  <!-- Bottom Section (Borderless, 100% width, fixed height for sticky headers) -->
+  <iframe id="preview-mobile" width="100%" height="450" style="border-radius:12px; width: 100%; border: none; display: block; margin: 0; padding: 0;" title="Field Study Table"></iframe>
+
+  <!-- Full Screen Button Below Bottom Section -->
+  <div id="preview-fullscreen-wrap"></div>
+</div>
+
+<script>
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+
+const paramConfig = (getParams(appState) || winurlparams.get('params') || '').trim();
+const projectName = (winurlparams.get('project_name') || '').trim();
+const studyTitle  = (winurlparams.get('study_title') || '').trim();
+
+function buildSavedFilterParams() {
+  const filterKeys = ['taxonid', 'taxonname', 'lockshow', 'lockannot', 'lockannotval', 'show_ls', 'lifestage', 'show_evidence', 'evidence', 'show_sex', 'sx', 'umbrella'];
+  let extra = '';
+  filterKeys.forEach(function(key) {
+    const val = (winurlparams.get(key) || '').trim();
+    if (val) {
+      extra += '&' + key + '=' + encodeURIComponent(val);
+    }
+  });
+  return extra;
+}
+
+function buildPage( config ) {
+  const missingParams = [];
+  if (!paramConfig) { missingParams.push('params'); }
+  if (!projectName) { missingParams.push('project_name'); }
+
+  if (missingParams.length > 0) {
+     const errMsg = 'Missing required URL parameter(s): <strong>' + missingParams.join(', ') + '</strong><br><br>' +
+                    'Example: ?params=monitors&amp;project_name=Horizon';
+     faddelem('p', document.body, {
+        innerHTML: '<span id="error">⚠️<br><br>' + errMsg + '</span>'
+     });
+  } else {
+    document.getElementById('embed-workspace').style.display = 'block';
+
+    const configBtn = document.getElementById('configure-table-btn');
+    if (configBtn) {
+      configBtn.addEventListener('click', function() {
+        const configPage = 'obs_table_config.html';
+        window.location.href = configPage + window.location.search;
+      });
+    }
+
+    const configParams = buildObsTableParams(config);
+    const savedFilters = buildSavedFilterParams();
+
+    const journalTitle = '<h3>Interactions Data Table</h3>\n';
+    const introHtml =
+      '<p>The interactions data table allows searching and filtering by flora or fauna.  You can access \"<strong>Full Screen</strong>\" mode by clicking the blue button below and to the right of the embedded table.  This table displays a specific <em>type</em> of observation. An observation where the observer records the plant species that an insect is visiting. We love seeing this data because it justifies the lengths we\'ve gone to in caring for this space. The plant species needs to be recorded in the "<strong>Plant that the organism was found on</strong>" observation field for an insect observation to be counted. If you forget, the ' + projectName + ' data curator will add the information for you provided the curator is to able discern the plant information via your photos.</p>';
+
+    const baseTableUrl = 'https://' + 'horizonstewards.github.io/live/studies/obs_table.html';
+    const mobileUrl = baseTableUrl + '?params=' +
+        encodeURIComponent(paramConfig) + '&component=studies' + 
+        '&studytitle=' + encodeURIComponent(studyTitle) + configParams + savedFilters +
+        '&outlinks=off&blanktargs=yes&hide_dash=yes';
+
+    const fullScreenBtnHtml =
+      '<p style="text-align: right; margin: 10px 0 24px 0;">\n' +
+      '  <a href="' + mobileUrl + '" target="_blank" rel="noopener noreferrer" ' +
+      'style="display: inline-block; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: \'Helvetica Neue\', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Full Screen \u2197</a>\n' +
+      '</p>';
+
+    const introEl = document.getElementById('preview-intro');
+    const mobileIframe = document.getElementById('preview-mobile');
+
+    introEl.innerHTML = journalTitle + introHtml;
+    mobileIframe.src = mobileUrl;
+    document.getElementById('preview-fullscreen-wrap').innerHTML = fullScreenBtnHtml;
+
+    const TABLE_HEIGHT = 450;
+
+    function buildEmbedSnippet() {
+      return (
+        '<div style="width: 100%; margin: 0 0 16px 0; box-sizing: border-box;">\n' +  
+        introHtml + '\n' +
+        '</div>\n\n' +
+        '<iframe src="' + mobileUrl + '" width="100%" height="' + TABLE_HEIGHT + '" style="border-radius:12px; width: 100%; border: none; display: block; margin: 0; padding: 0;" title="Field Study Table"></iframe>\n\n' +
+        fullScreenBtnHtml + '\n'
+      );
+    }
+
+    document.getElementById('journal-embed-code').textContent = buildEmbedSnippet();
+
+    document.getElementById('copy-embed-btn').addEventListener('click', function() {
+      const codeText = document.getElementById('journal-embed-code').textContent;
+      const btn = this;
+
+      navigator.clipboard.writeText(codeText).then(function() {
+        btn.textContent = 'Copied!';
+        setTimeout(function() {
+          btn.textContent = 'Copy Code';
+        }, 2000);
+      });
+    });
+  }
+}
+
+async function gatherResources() {
+  if (!paramConfig || !projectName) {
+    buildPage(null);
+    return;
+  }
+
+  const configManager = new ConfigManager();
+  const cleanParam = paramConfig.replace(/^\/+/, '');
+  const json_path = cleanParam.endsWith('.json')
+    ? '../../core/json/' + cleanParam
+    : '../../core/json/' + cleanParam + '.json';
+
+  try {
+    const config = await configManager.load(json_path);
+
+    console.log(' config ' + JSON.stringify(config));
+    buildPage(config);
+
+  } catch (error) {
+    console.error("An error occurred:", error);
+
+    let displayMsg = error.message;
+    if (error.status === 404 || (error.message && (error.message.includes('404') || error.message.includes('Unexpected token')))) {
+      displayMsg = 'Could not find configuration file: ' + json_path;
+    }
+
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>' + displayMsg + '</span>'
+    });
+  }
+}
+
+gatherResources();
+</script>
+</body>
+</html>

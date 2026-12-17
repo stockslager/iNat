@@ -1,0 +1,340 @@
+   :root {   
+      background: var(--color-base); 
+      color: var(--color-text);
+      font: 14px Arial, Helvetica, sans-serif;
+      --color-base: black;
+      --color-alt: #171717;
+      --color-brand: #333;
+      --color-text: #bababa;
+      --color-text-invert: #dcdcdc;
+      --color-text-link: cornflowerblue;
+      --color-border: #444;
+      --color-hover: #444;
+      --color-base-translucent: rgba(0,0,0,0.85);
+   }
+   
+   /* circular inat logo */
+   .inat-badge { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: -0.3em; object-fit: contain; margin-right: 0.35em; filter: none; }
+
+   /* 1. THE GUTTER FRAME */
+   body {
+      padding-left: 25px;
+      padding-right: 25px;
+      margin: 0;
+      box-sizing: border-box;
+   }
+
+   .navbar {
+      position: relative;
+      width: 100%;
+      box-sizing: border-box;
+      background-color: var(--color-brand);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      min-height: 2.8em;
+   }
+
+   #home {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+   }
+
+   /* 2. NAVBAR & DROPDOWNS */
+   /*.navbar {
+      width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+      background-color: var(--color-brand);
+      border-radius: 5px 5px 5px 5px;
+      display: flex;
+      align-items: center;
+      min-height: 2.8em;
+   }*/
+
+   .navbar > :first-child,
+   .navbar > .dropdown:first-child .dropbtn {
+      border-radius: 5px 0 0 5px;
+   }
+
+   .navbar a {
+      display: inline-block;
+      float: left;
+      font-size: 15px;
+      color: #dcdcdc;
+      text-align: center;
+      padding: 12px 14px;
+      text-decoration: none;
+   }
+
+   .dd_title {
+      float: left;
+      font-size: 15px;
+      color: #dcdcdc;
+      text-align: center;
+      padding: 12px 14px;
+      text-decoration: none;
+   }
+
+   .dropdown {
+      float: left;
+      overflow: hidden;
+      cursor: pointer;
+      font-size: 15px;  
+      border: none;
+      outline: none;
+      color: #dcdcdc;
+      background-color: inherit;
+      font-family: inherit;
+      margin: 0;
+   }
+
+   .dropbtn {
+      display: inline-block;
+      cursor: pointer;
+      font-size: 15px;  
+      border: none;
+      outline: none;
+      color: #dcdcdc;
+      padding: 12px 14px;
+      background-color: inherit;
+      font-family: inherit;
+      margin: 0;
+   }
+
+   .navbar a:hover, .dropdown:hover .dropbtn, .dropbtn:focus {
+      background-color: black;
+      color: #dcdcdc;
+   }
+
+   .dropdown-content {
+      display: none;
+      position: absolute;
+      font-size: 15px;
+      background-color: #f9f9f9;
+      min-width: 160px;
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      border-radius: 5px;
+      z-index: 20;
+   }
+
+   .dropdown-content a {
+      float: none;
+      color: black;
+      padding: 10px 14px 10px 14px;
+      text-decoration: none;
+      display: block;
+      text-align: left;
+   }
+
+   .v2-menu .dropdown-content a {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      text-decoration: none;
+      padding: 8px 12px;
+   }
+   
+   .dropdown-content a:hover {
+      background-color: #dce6f2;
+      color: black;
+   }
+   
+   .dropdown-content a:first-child {
+      border-radius: 5px 5px 0 0;
+   }
+
+   .dropdown-content a:last-child {
+      border-radius: 0 0 5px 5px;
+   }
+
+   .dropdown:hover .dropdown-content {
+      display: block;
+   }
+
+   .show {
+      display: block;
+   }
+
+   /* 3. TABLE & STICKY HEADERS */
+   #main { width: 100%; min-width: 375px; }
+   table, td, th { border-collapse: collapse; margin: 0; padding: 10px; }
+   th { position: -webkit-sticky; position: sticky; top: 0; z-index: 10; font-weight: 400; font-size: 14px; background: var(--color-brand); color: var(--color-text-invert); text-align: left; vertical-align: bottom; }
+   th:first-child { border: 0px solid #333; border-radius: 5px 0px 0px 0px; }
+   th:last-child { border: 0px solid #333; border-radius: 0px 5px 0px 0px; }
+   tbody > tr { border-width: 1px 0px; border-style: solid; border-color: var(--color-border); background: var(--color-alt); }
+
+   /* 4. IMAGES */
+   img { margin: 0px; padding: 0px; border: 0px; display: block; object-fit: cover; object-position: center; }
+   .icon { height: 48px; width: 48px; border-radius: 50%; }
+   .smallicon { height: 24px; width: 24px; border-radius: 50%; }
+   .photo { height: 48px; width: 48px; border-radius: 5px; }
+
+   /* 5. LINKS & PAGINATION */
+   p { width: 100%; min-width: 375px; margin: 0.7em 0; }
+   a { text-decoration: none; color: var(--color-text-link); }
+   a:hover { background: var(--color-hover); }
+   #nav { margin-left: -8px; position: -webkit-sticky; position: sticky; left: 0; bottom: 0; background: var(--color-base-translucent); width: 188px; height: 52px; border-radius: 14px; }
+   @media print { #nav { display: none; } } 
+   .button, .button_inactive { display: inline-block; margin-left: 10px; margin-top: 10px; height: 32px; width: 32px; border: 1px solid var(--color-border); border-radius: 35%; font-size: 24px; vertical-align: middle; text-align: center; }
+   .button { background: var(--color-alt); }
+   .button_inactive { background: none; color: var(--color-border); }
+
+   /* INFO BOXES BETWEEN NAVBAR & TABLE */
+   .info-boxes {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      flex-wrap: wrap;
+      width: 100%;
+      gap: 10px;
+      margin: 0.7em 0;
+   }
+
+   .info-box {
+      background: var(--color-alt);
+      border: 1px solid var(--color-border);
+      border-radius: 5px;
+      padding: 8px 12px;
+      box-sizing: border-box;
+   }
+
+   .info-box-right {
+      margin-left: auto;
+      text-align: right;
+   }
+
+   .info-grid {
+      display: grid;
+      grid-template-columns: max-content max-content;
+      column-gap: 8px;
+      row-gap: 2px;
+   }
+
+   .left-box-group {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 10px;
+   }
+
+   .clear-filters-link {
+      font-size: 13px;
+      padding-bottom: 2px;
+      white-space: nowrap;
+   }
+
+   .radio-group {
+      display: grid;
+      grid-template-rows: repeat(3, auto);
+      grid-auto-flow: column;
+      row-gap: 4px;
+      column-gap: 14px;
+      text-align: left;
+   }
+
+   .radio-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+   }
+
+   /* FIELD NOTES TRUNCATION & MODAL */
+   .notes-truncated {
+      max-width: 240px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--color-text-link);
+      cursor: pointer;
+   }
+
+   .notes-truncated:hover {
+      background: var(--color-hover);
+   }
+
+   .notes-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+      box-sizing: border-box;
+   }
+
+   .notes-modal-box {
+      background: var(--color-alt);
+      color: var(--color-text);
+      border: 1px solid var(--color-border);
+      border-radius: 5px;
+      max-width: 500px;
+      width: 100%;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+   }
+
+   .notes-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--color-brand);
+      color: var(--color-text-invert);
+      border-radius: 5px 5px 0 0;
+   }
+
+   .notes-modal-close {
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      padding: 2px 6px;
+   }
+
+   .notes-modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.4;
+   }
+
+   @supports (-webkit-touch-callout: none) {
+      .navbar a, .dropbtn, .dd_title {
+         -webkit-tap-highlight-color: transparent !important;
+         line-height: 1.2 !important;
+      }
+   }
+
+   #error-backdrop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+      min-height: calc(100vh - 60px);
+      padding: 20px;
+      background-color: var(--color-base);
+      box-sizing: border-box;
+   }
+
+   #error {
+      width: 100%;
+      max-width: 700px;
+      margin: 0;
+      padding: 28px 20px;
+      text-align: center;
+      border: 1px solid var(--color-border);
+      border-radius: 5px;
+      background-color: var(--color-alt);
+      color: var(--color-text);
+      box-sizing: border-box;
+   }

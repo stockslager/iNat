@@ -1,0 +1,110 @@
+<!DOCTYPE html>         
+<html lang="en">     
+ 
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="iNat Journal Intro" />
+<meta name="description" content="iNat Journal Intro" />
+<link rel="apple-touch-icon" sizes="180x180" href="../../core/assets/plant-icon-192.png" />
+<link rel="icon" type="image/png"            href="../../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml"        href="../../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../../core/css/journal.css" />
+<title>iNat Journal Intro</title>
+</head>
+ 
+<body>
+<script type="text/javascript"   src='../../core/js/common_functions.js'> </script>
+<script type="text/javascript"   src='../../core/js/store.js'>            </script>
+<script type="text/javascript"   src="../../core/js/ConfigManager.js">    </script>
+<script type="text/javascript"   src="../../core/js/api_fetch.js">        </script>
+
+<script>
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+
+appState = buildStateFromParams(winurlparams);
+  
+let p_name   = winurlparams.get('project_name') || '';
+  
+function buildPage( config ) {
+  
+  if ( p_name ) {
+     faddelem('p', document.body, { innerHTML: ('Our plant monitoring leaderboard displays counts ' + 
+                  'of a specific type of observation. An observation where the observer records the plant ' + 
+                  'species that an insect is visiting. We love seeing this data because it justifies the ' + 
+                  'lengths we\'ve gone to in caring for this space. The plant species needs to be recorded ' + 
+                  'in the "<strong>Plant that the organism was found on</strong>" observation field for an insect observation ' + 
+                  'to be counted. If you forget, the ' + p_name + ' data curator will add the information for you ' + 
+                  'provided the curator is to able discern the plant information via your photos.  <br><br>' + 
+
+                  'The curator may add additional data about the type of interaction captured in the observation.  ' +
+                  'What were the actions of the insect while visiting the plant? Was it eating, pollinating, ' + 
+                  'nectaring, hunting, etc. If it was pollinating, are there pollen granuals visible? If so, which ' + 
+                  'part of the insect was the pollen attached to? All of this additional data is valuable to researchers ' + 
+                  'and we\'re trying to show how the centralized curation of crowd-source data might make our data more ' + 
+                  'useful scientifically.<br><br>' + 
+
+                  'An interactive example of the plant monitoring leaderboard is shown alongside this text. The links ' + 
+                  'are clickable and allow navigation through the app. Your counts will advance as you make additional ' + 
+                  'observations of wildlife visiting plants at ' + p_name + '. Just remember to record the plant species in the ' + 
+                  'observation field mentioned above.<br><br>' + 
+
+                  'If you have interest in maintaining a similar iNat database of flora / fauna interactions at home, our ' + 
+                  'team would love to help you set up an iNat account and yard project. Once your yard project is set up, ' + 
+                  'all of our applications can be made available to you and you\'ll appear in a leaderboard with others who ' + 
+                  'are tracking interactions in their yards.<br><br>' + 
+                                                
+                  '⚠️ <strong>Important:</strong> Even though we are calling this a leaderboard, please don\'t think of it as a game. Do your ' + 
+                  'very best to capture clear images that allow the ID of both the insect and the plant. We\'re hoping that ' + 
+                  'our centralized curation will make the data more useful to researchers studying flora and fauna ' + 
+                  'interactions.' )});
+  } else {
+     faddelem('p', document.body, { textContent: 'No projects found in the list.' });
+  }
+}
+
+async function gatherResources() {
+  let json_path = '../../core/json/' + getParams(appState);
+
+  if (!getParams(appState)) {
+      faddelem('p', document.body, { innerHTML: '<span id="error">⚠️<br><br>Missing required parameter: params=  The value in the params url parameter must match a configuration file of type .json stored in \"json_path\".  </span>' });
+      return;
+  }
+
+  if ( !p_name ) {
+      faddelem('p', document.body, { innerHTML: '<span id="error">⚠️<br><br>A name for the project to be used in the generated journal text must be passed in as a url parameter.  <br>There was no project name specified in the \"project_name=\" parameter.  <br>Please pass in \"project_name=xxxxxxx\" as a url parameter (where xxxxxxx is the project name).  </span>' });
+      return;
+  }
+ 
+  try {
+      // get the configurations
+      const configManager   = await asyncGetConfiguration( json_path );
+     
+      // Pass the data to the buildPage function
+      buildPage( configManager ); 
+
+    } catch (error) {
+      console.error("An error occurred:", error);
+
+      let displayMsg = error.message;
+      if (error.status === 404 || (error.message && (error.message.includes('404') || error.message.includes('Unexpected token')))) {
+        displayMsg = 'Could not find configuration file: ' + json_path;
+      }
+
+      faddelem('p', document.body, {
+        innerHTML: '<span id="error">⚠️<br><br>' + displayMsg + '</span>'
+      });
+    }
+}
+
+gatherResources();
+  
+</script>
+</body>
+
+</html>
