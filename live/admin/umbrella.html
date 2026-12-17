@@ -96,22 +96,13 @@ function showUnavailableBanner(proj) {
 }
 
 function buildObsTableUrl(cfg, proj, jsonFolder) {
-  const projectId = String(cfg.project || proj.id);
-  let qs = '?params=' + encodeURIComponent(jsonFolder + projectId);
-  qs += '&umbrella=' + encodeURIComponent(umbrellaParam);
-  qs += '&component=studies';
+  const pid = String(cfg.project || proj.id);
+  let query = '?params=' + encodeURIComponent(jsonFolder + pid) +
+    '&umbrella=' + encodeURIComponent(umbrellaParam) +
+    '&component=studies';
 
-  if (proj.title) {
-    qs += '&studytitle=' + encodeURIComponent(proj.title);
-  }
-
-  if (hideDashParam) {
-    qs += '&hide_dash=' + encodeURIComponent(hideDashParam);
-  }
-
-  qs += buildObsTableParams(cfg);
-
-  return OBS_TABLE_URL + qs;
+  if (proj.title) query += '&studytitle=' + encodeURIComponent(proj.title);
+  return OBS_TABLE_URL + query + buildObsTableParams(cfg);
 }
 
 function renderTiles(umbrellaProject, memberProjects) {
