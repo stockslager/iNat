@@ -66,9 +66,10 @@ const SEX_MAP = {
   '20': 'cannot be determined'
 };
 
-const UMBRELLA_PATHS = { rewild: 'rewild/',    '152539': 'rewild/',
-                         atx:    'atx/',       '310158': 'atx/',
-                         smp:    'smp/',       '174445': 'smp/'   };
+const UMBRELLA_PATHS = { rewild:      'rewild/',         '152539': 'rewild/',
+                         arkansas:    'arkansas/',       '318650': 'arkansas/',
+                         atx:         'atx/',            '310158': 'atx/',
+                         smp:         'smp/',            '174445': 'smp/'   };
 
 function getJsonFolder(jsonKey) {
    const key = (jsonKey || '').trim().toLowerCase();
