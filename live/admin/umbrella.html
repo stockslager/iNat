@@ -24,6 +24,7 @@
 const winurlparams = new URLSearchParams(window.location.search);
 const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
 const blankTargsParam = (winurlparams.get('blanktargs') || '').trim().toLowerCase();
+const p_hide_dash     = winurlparams.get('hide_dash') || '';
 const openInNewTab = (blankTargsParam === 'yes' || blankTargsParam === 'true' || blankTargsParam === '1');
 
 const INAT_SITE_BASE = 'https://' + 'www.inaturalist.org';
@@ -141,7 +142,7 @@ function renderTiles(umbrellaProject, memberProjects) {
   const grid = faddelem('div', app, { className: 'umbrella-grid' });
 
   sortedProjects.forEach(proj => {
-    const projectUrl   = OBS_TABLE_URL + '?project=' + encodeURIComponent(proj.id);
+    const projectUrl   = OBS_TABLE_URL + '?project=' + encodeURIComponent(proj.id) + '&blanktargs='+blankTargsParam + '&hide_dash=' + p_hide_dash;
     const jsonCheckUrl = '../core/json/' + jsonFolder + proj.id + '.json';
 
     const tileProps = {
