@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="iNat Umbrella Journal Embed" />
+<meta name="description" content="iNat Umbrella Journal Embed" />
+<link rel="apple-touch-icon" sizes="180x180" href="../../core/assets/plant-icon-192.png" />
+<link rel="icon" type="image/png"            href="../../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml"        href="../../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../../core/css/journal.css" />
+<title>iNat Umbrella Journal Embed</title>
+<style>
+  body {
+    max-width: 1100px;
+  }
+</style>
+</head>
+
+<body>
+<script type="text/javascript" src="../../core/js/common_functions.js"></script>
+
+<div id="embed-workspace" style="display: none;">
+  <!-- Two-Step Instructions for Journal Authors -->
+  <div style="width: 100%; margin: 0 0 12px 0; padding: 14px 16px; border: 1px solid #bce8f1; border-radius: 6px; background-color: #f4f9fd; color: #31708f; box-sizing: border-box;">
+    <strong style="display: block; margin-bottom: 6px; font-size: 14px;">How to embed this in your iNaturalist journal post:</strong>
+    <ol style="margin: 0; padding-left: 20px; line-height: 1.6;">
+      <li>Click <strong>Copy Code</strong> below.</li>
+      <li>Paste it directly into the <strong>Body</strong> box of your iNaturalist journal post and click <strong>Save</strong>, then click <strong>Preview</strong>.</li>
+      <li>If it looks and behaves ok in Preview, click <strong>Publish</strong>.</li>
+    </ol>
+  </div>
+
+  <!-- Copy-Paste Code Box for Journal Authors -->
+  <div style="width: 100%; max-width: 100%; margin: 0 0 24px 0; border: 1px solid #d0d7de; border-radius: 6px; background-color: #f6f8fa; overflow: hidden; box-sizing: border-box;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background-color: #eef1f4; border-bottom: 1px solid #d0d7de; font-size: 13px; font-weight: bold; color: #333;">
+      <span>iNaturalist Journal Embed Code (Copy &amp; Paste)</span>
+      <button type="button" id="copy-embed-btn" style="cursor: pointer; padding: 4px 12px; font-size: 12px; font-weight: bold; color: #333; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;">Copy Code</button>
+    </div>
+    <pre style="margin: 0; padding: 12px; overflow-x: auto; font-family: monospace; font-size: 12px; line-height: 1.45; color: #24292f; background-color: #f6f8fa;"><code id="journal-embed-code"></code></pre>
+  </div>
+
+  <!-- Live Preview Divider -->
+  <h3 style="margin: 24px 0 14px 0; padding-bottom: 6px; border-bottom: 1px solid #dddddd; color: #333333; font-size: 15px;">Live Preview</h3>
+
+  <!-- Full-Width Umbrella Iframe Preview -->
+  <iframe id="preview-umbrella" width="100%" height="650" style="width: 100%; height: 650px; border: none; border-radius: 12px; display: block;" title="Umbrella Member Projects"></iframe>
+
+  <!-- Full Screen Link Below Preview -->
+  <div id="preview-fullscreen-wrap"></div>
+</div>
+
+<script>
+const winurlparams  = new URLSearchParams(window.location.search);
+const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
+
+if (!umbrellaParam) {
+  const errMsg = 'Missing required URL parameter: <strong>umbrella</strong><br><br>' +
+                 'Example: ?umbrella=152539';
+  faddelem('p', document.body, {
+    innerHTML: '<span id="error">⚠️<br><br>' + errMsg + '</span>'
+  });
+} else {
+  // Show workspace once parameter is verified
+  document.getElementById('embed-workspace').style.display = 'block';
+
+  const relativeUmbrellaUrl = '../../admin/umbrella.html?umbrella=' + encodeURIComponent(umbrellaParam);
+  const fullUmbrellaUrl     = new URL(relativeUmbrellaUrl, window.location.href).href;
+
+  const IFRAME_HEIGHT = 650;
+
+  // Populate the live preview iframe
+  document.getElementById('preview-umbrella').src = relativeUmbrellaUrl;
+
+  const fullScreenBtnHtml =
+    '<p style="text-align: right; margin: 10px 0 24px 0;">\n' +
+    '  <a href="' + fullUmbrellaUrl + '" target="_blank" rel="noopener noreferrer" ' +
+    'style="display: inline-block; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: \'Helvetica Neue\', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Full Screen \u2197</a>\n' +
+    '</p>';
+
+  document.getElementById('preview-fullscreen-wrap').innerHTML = fullScreenBtnHtml;
+
+  // Build and display the exact copy-paste HTML snippet for iNaturalist
+  const embedSnippet =
+    '<iframe src="' + fullUmbrellaUrl + '" width="100%" height="' + IFRAME_HEIGHT + '" style="width: 100%; height: ' + IFRAME_HEIGHT + 'px; border: none; border-radius: 12px; display: block;" title="Umbrella Member Projects"></iframe>\n\n' +
+    fullScreenBtnHtml + '\n';
+
+  document.getElementById('journal-embed-code').textContent = embedSnippet;
+
+  // One-click clipboard copy
+  document.getElementById('copy-embed-btn').addEventListener('click', function() {
+    const codeText = document.getElementById('journal-embed-code').textContent;
+    const btn = this;
+
+    navigator.clipboard.writeText(codeText).then(function() {
+      btn.textContent = 'Copied!';
+      setTimeout(function() {
+        btn.textContent = 'Copy Code';
+      }, 2000);
+    });
+  });
+}
+</script>
+
+</body>
+</html>
