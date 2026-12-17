@@ -22,9 +22,8 @@
 
 <script>
 const winurlparams = new URLSearchParams(window.location.search);
-const umbrellaParam   = (winurlparams.get('umbrella') || '').trim();
+const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
 const blankTargsParam = (winurlparams.get('blanktargs') || '').trim().toLowerCase();
-const hideDash        = (winurlparams.get('hide_dash') || '').trim();
 const openInNewTab = (blankTargsParam === 'yes' || blankTargsParam === 'true' || blankTargsParam === '1');
 
 const INAT_SITE_BASE = 'https://' + 'www.inaturalist.org';
@@ -96,13 +95,18 @@ function showUnavailableBanner(proj) {
 }
 
 function buildObsTableUrl(cfg, proj, jsonFolder) {
-  const pid = String(cfg.project || proj.id);
-  let query = '?params=' + encodeURIComponent(jsonFolder + pid) +
-    '&umbrella=' + encodeURIComponent(umbrellaParam) +
-    '&component=studies';
+  const projectId = String(cfg.project || proj.id);
+  let qs = '?params=' + encodeURIComponent(jsonFolder + projectId);
+  qs += '&umbrella=' + encodeURIComponent(umbrellaParam);
+  qs += '&component=studies';
 
-  if (proj.title) query += '&studytitle=' + encodeURIComponent(proj.title);
-  return OBS_TABLE_URL + query + buildObsTableParams(cfg);
+  if (proj.title) {
+    qs += '&studytitle=' + encodeURIComponent(proj.title);
+  }
+
+  qs += buildObsTableParams(cfg);
+
+  return OBS_TABLE_URL + qs;
 }
 
 function renderTiles(umbrellaProject, memberProjects) {
@@ -297,4 +301,3 @@ initAppWithSplash(winurlparams, initUmbrellaTiles);
 
 </body>
 </html>
-
