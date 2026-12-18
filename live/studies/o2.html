@@ -1,0 +1,1054 @@
+<!DOCTYPE html> 
+<html lang="en">
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="description" content="Observations Data Table" />
+<link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
+<link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../core/css/obs_table.css" />
+<meta name="apple-mobile-web-app-title" content="Observations Data Table" />
+<title>Observations Data Table</title>
+</head>
+
+<style>
+/* Modal Backdrop & Open State via :target */
+.obs-grid-modal {
+   display: none;
+   position: fixed;
+   inset: 0;
+   z-index: 1000;
+   background-color: rgba(0, 0, 0, 0.85);
+   align-items: center;
+   justify-content: center;
+   padding: 20px;
+}
+
+.obs-grid-modal:target {
+   display: flex;
+}
+
+/* Invisible full-screen link behind the box so clicking outside closes it */
+.obs-grid-backdrop-close {
+   position: fixed;
+   inset: 0;
+   z-index: 1;
+}
+
+/* Modal Box */
+.obs-grid-modal-content {
+   position: relative;
+   z-index: 2;
+   background-color: #1e1e1e;
+   color: #f0f0f0;
+   border: 1px solid #444;
+   border-radius: 12px;
+   width: 100%;
+   max-width: 960px;
+   max-height: 85vh;
+   display: flex;
+   flex-direction: column;
+   overflow: hidden;
+}
+
+.obs-grid-modal-header {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   padding: 12px 18px;
+   border-bottom: 1px solid #333;
+}
+
+.obs-grid-modal-title {
+   margin: 0;
+   font-size: 16px;
+   font-weight: bold;
+}
+
+.obs-grid-close {
+   color: #ccc;
+   text-decoration: none;
+   font-size: 26px;
+   line-height: 1;
+   padding: 0 4px;
+}
+
+.obs-grid-close:hover {
+   color: #fff;
+}
+
+/* Responsive Rounded Image Grid */
+.obs-grid-container {
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+   gap: 14px;
+   padding: 18px;
+   overflow-y: auto;
+}
+
+.obs-grid-tile {
+   display: flex;
+   flex-direction: column;
+   text-decoration: none;
+   color: #ddd;
+   font-size: 12px;
+}
+
+.obs-grid-img {
+   width: 100%;
+   aspect-ratio: 1 / 1;
+   object-fit: cover;
+   border-radius: 15px;
+   background-color: #2a2a2a;
+   border: 1px solid #333;
+   transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.obs-grid-tile:hover .obs-grid-img {
+   transform: scale(1.03);
+   border-color: #66aaff;
+}
+
+.obs-grid-caption {
+   margin-top: 6px;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+</style>
+
+<body>
+<script type="text/javascript"   src='../core/js/common_functions.js'> </script>
+<script type="text/javascript"   src='../core/js/obs_store.js'> </script>
+
+<script>
+let winurlstr = window.location.href;
+let winurlsearchstr = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+
+let winurlparams = new URLSearchParams(winurlsearchstr);
+
+// Clean duplicate show_* radio parameters immediately on load
+const toggleParams = ['show_ls', 'show_evidence', 'show_sex'];
+const activeToggles = toggleParams.filter(param => winurlparams.get(param) === 'yes');
+let activeToggleParam = activeToggles[0] || '';
+
+if (activeToggles.length > 1) {
+   toggleParams.forEach(param => winurlparams.delete(param));
+   winurlparams.set(activeToggleParam, 'yes');
+   winurlsearchstr = '?' + winurlparams.toString();
+   window.history.replaceState(null, '', winurlexsearchstr + winurlsearchstr);
+}
+
+let p_show_ls       = (activeToggleParam === 'show_ls')       ? 'yes' : 'no';
+let p_show_evidence = (activeToggleParam === 'show_evidence') ? 'yes' : 'no';
+let p_show_sex      = (activeToggleParam === 'show_sex')      ? 'yes' : 'no';
+let p_show_notes    = (winurlparams.get('show_notes') === 'yes') ? 'yes' : 'no';
+
+let p_lockshow      = winurlparams.get('lockshow') || '';
+let p_obs_fields    = winurlparams.get('obs_fields') || '';
+let p_page          = winurlparams.get('page') || '1';
+let p_theme         = (winurlparams.get('theme') || '').trim().toLowerCase();
+   
+let url = window.location.origin + window.location.pathname;
+
+// dynamically set the theme if a theme is passed as a url parameter
+if (p_theme) {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '../core/css/themes/' + p_theme + '.css';
+  document.head.appendChild(link);
+}
+
+function populateObsGridModal(results) {
+   let modal = document.getElementById('obs-grid-modal');
+
+   // Create the modal structure once if it doesn't exist yet
+   if (!modal) {
+      modal = faddelem('div', document.body, {
+         id: 'obs-grid-modal',
+         className: 'obs-grid-modal'
+      });
+
+      // Clicking outside the box navigates to #_ and closes the modal
+      faddelem('a', modal, {
+         href: '#_',
+         className: 'obs-grid-backdrop-close',
+         ariaLabel: 'Close modal'
+      });
+
+      const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
+      const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
+
+      faddelem('h3', header, {
+         id: 'obs-grid-modal-title',
+         className: 'obs-grid-modal-title'
+      });
+
+      // Clicking X navigates to #_ and closes the modal
+      faddelem('a', header, {
+         href: '#_',
+         className: 'obs-grid-close',
+         innerHTML: '&times;',
+         title: 'Close'
+      });
+
+      faddelem('div', content, {
+         id: 'obs-grid-container',
+         className: 'obs-grid-container'
+      });
+   }
+
+   const titleEl = document.getElementById('obs-grid-modal-title');
+   const gridContainer = document.getElementById('obs-grid-container');
+   gridContainer.innerHTML = '';
+
+   const photoResults = (results || []).filter(
+      obs => Array.isArray(obs.photos) && obs.photos.length > 0
+   );
+
+   titleEl.textContent = 'Observation Photos (' + photoResults.length + ')';
+
+   photoResults.forEach(obs => {
+      const obsUri = obs.uri || ('https://inaturalist.org' + obs.id);
+      const thumbUrl = obs.photos[0].url.replace('square', 'medium');
+      const label = (obs.taxon && (obs.taxon.preferred_common_name || obs.taxon.name)) || 'Unknown';
+
+      const tile = faddelem('a', gridContainer, {
+         className: 'obs-grid-tile',
+         href: obsUri,
+         target: '_blank',
+         rel: 'noopener noreferrer'
+      });
+
+      faddelem('img', tile, {
+         className: 'obs-grid-img',
+         src: thumbUrl,
+         alt: label,
+         loading: 'lazy'
+      });
+
+      faddelem('span', tile, {
+         className: 'obs-grid-caption',
+         textContent: label
+      });
+   });
+}
+
+function parseShowMenu(showParam) {
+   if (!showParam) return [];
+   return showParam
+      .split(',')
+      .map(entry => entry.trim())
+      .filter(Boolean)
+      .map(entry => {
+         const parts = entry.split(':');
+         if (parts.length >= 3) {
+            return {
+               icon: parts[0].trim() || '+',
+               nm: parts[1].trim(),
+               taxon_id: parts[2].trim()
+            };
+         } else if (parts.length === 2) {
+            return {
+               icon: '',
+               nm: parts[0].trim(),
+               taxon_id: parts[1].trim()
+            };
+         }
+         return null;
+      })
+      .filter(item => item && item.nm);
+}
+
+function buildShowDropdown(navbar) {
+   const showItems = parseShowMenu(appState.show);
+   if (showItems.length === 0) return;
+
+   const activeTaxonId = getTaxonId(appState);
+   const matchedItem = showItems.find(item => item.taxon_id === activeTaxonId);
+   let rawLabel = matchedItem
+      ? matchedItem.nm
+      : (activeTaxonId ? (getTaxonName(appState) || 'Filtered') : showItems[0].nm);
+
+   if (rawLabel && rawLabel.trim().toLowerCase() === 'all') {
+      rawLabel = 'Show';
+   }
+
+   const activeLabel = rawLabel ? rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1) : '';
+
+   let dropdown = faddelem('div', navbar, { className: 'dropdown' });
+   faddelem('button', dropdown, {
+      className: 'dropbtn',
+      innerHTML: activeLabel
+   });
+
+   let content = faddelem('div', dropdown, { className: 'dropdown-content' });
+   const isAnnotValLocked = (getLockAnnotVal(appState) === 'yes');
+
+   showItems.forEach(item => {
+      let itemState = Object.assign({}, appState, {
+         page: '1',
+         taxonid: item.taxon_id,
+         taxonname: item.taxon_id ? item.nm : '',
+         menuid: '',
+         placemenuid: '',
+         user: '',
+         on: '',
+         month: '',
+         lifestage: isAnnotValLocked ? appState.lifestage : '',
+         sx:        isAnnotValLocked ? appState.sx        : '',
+         evidence:  isAnnotValLocked ? appState.evidence  : '',
+         activityfilter: '',
+         fieldvalues: getFieldNames(appState).map(() => '')
+      });
+      let itemUrl = window.location.pathname + buildParameterList(itemState);
+
+      let iconHtml = item.icon ? '<span>' + item.icon + '</span>' : '';
+      const linkEl = faddelem('a', content, {
+         href: itemUrl,
+         innerHTML: iconHtml + '<span>' + item.nm + '</span>'
+      });
+      
+      linkEl.addEventListener('click', (e) => {
+         e.preventDefault();
+         window.location.href = itemUrl;
+      });
+   });
+}
+
+function buildMenu() {
+   const hasShowMenu = parseShowMenu(appState.show).length > 0;
+
+   let navbar = document.createElement('div');
+   navbar.className = 'navbar v2-menu';
+
+   let defaultTitle = appState.title || 'Observations Data Table';
+
+   if (hasShowMenu) {
+      if (p_lockshow) { 
+          const showItems = parseShowMenu(appState.show);
+          if (showItems.length === 0) {
+              buildNavTitle(navbar, defaultTitle);
+          } else {
+              const matchedItem = showItems.find(item => item.taxon_id === p_lockshow);
+              let rawLabel = matchedItem ? matchedItem.nm : (getTaxonName(appState) || 'Filtered');
+              buildNavTitle(navbar, capitalizeWords(rawLabel));
+          }
+      } else {
+          buildShowDropdown(navbar);
+      }
+   } else {
+      buildNavTitle(navbar, defaultTitle);
+   }
+
+   // Pure CSS target link (hidden until renderTable sees photos)
+   const gridLink = faddelem('a', navbar, {
+      id: 'open-grid-link',
+      href: '#obs-grid-modal',
+      textContent: 'Photo Grid'
+   });
+   gridLink.style.display = 'none';
+
+   if (appState.hide_dash === 'no') {
+      const hLink = faddelem('a', faddelem('div', navbar, { id: 'home' }), 
+                    { href: '../admin/umbrella.html' + '?umbrella=' + encodeURIComponent(getUmbrella(appState)) });
+      faddelem('span', hLink, { innerHTML: '&#x276E; Back' });
+   }
+
+   faddelem('p', document.body).appendChild(navbar);
+}
+  
+function openNotesModal(notesText) {
+   let existing = document.getElementById('notes-modal');
+   if (existing) existing.remove();
+
+   let backdrop = faddelem('div', document.body, {
+      id: 'notes-modal',
+      className: 'notes-modal-backdrop'
+   });
+
+   let box = faddelem('div', backdrop, { className: 'notes-modal-box' });
+   let header = faddelem('div', box, { className: 'notes-modal-header' });
+   faddelem('span', header, { innerText: 'Field Notes' });
+   let closeBtn = faddelem('span', header, {
+      className: 'notes-modal-close',
+      innerHTML: '&times;',
+      title: 'Close'
+   });
+
+   faddelem('div', box, {
+      className: 'notes-modal-body',
+      innerText: notesText
+   });
+
+   closeBtn.addEventListener('click', () => backdrop.remove());
+   backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) backdrop.remove();
+   });
+}
+
+function getObsFieldNameMap(results, fieldIds) {
+   const nameMap = {};
+   if (!Array.isArray(results) || fieldIds.length === 0) return nameMap;
+
+   results.forEach(obs => {
+      if (Array.isArray(obs.ofvs)) {
+         obs.ofvs.forEach(ofv => {
+            const fid = String(ofv.field_id);
+            if (fieldIds.includes(fid) && ofv.name && !nameMap[fid]) {
+               nameMap[fid] = ofv.name;
+            }
+         });
+      }
+   });
+   return nameMap;
+}
+
+function getAnnotationText(annotations, attrId, valueMap) {
+   if (!Array.isArray(annotations) || annotations.length === 0) return '[ none ]';
+   const matches = annotations.filter(a => a.controlled_attribute_id === attrId);
+   if (matches.length === 0) return '[ none ]';
+   return matches.map(m => {
+      const valId = String(m.controlled_value_id);
+      if (valueMap && valueMap[valId]) return valueMap[valId];
+      return (m.controlled_value && m.controlled_value.label) ? m.controlled_value.label : valId;
+   }).join(', ');
+}
+
+function formatTaxonNameHtml(taxon) {
+   if (!taxon) return '';
+   const rawPrefName = taxon.preferred_common_name ? taxon.preferred_common_name.toLowerCase() : '';
+   const rawTaxName = taxon.name || '';
+   const escapedPrefName = typeof escapeHtml === 'function' ? escapeHtml(rawPrefName) : rawPrefName;
+   const escapedTaxName = typeof escapeHtml === 'function' ? escapeHtml(rawTaxName) : rawTaxName;
+
+   return escapedPrefName
+      ? '<span style="font-size:larger; font-weight:normal;">' + escapedPrefName + '</span><br><span style="font-style:italic">(' + escapedTaxName + ')</span>'
+      : '<span style="font-style:italic">' + escapedTaxName + '</span>';
+}
+
+function buildAnnotationCell(annotations, attrId, setterFn, valueMap) {
+   const matches = Array.isArray(annotations)
+      ? annotations.filter(a => a.controlled_attribute_id === attrId)
+      : [];
+
+   if (matches.length === 0) {
+      let noneState = setterFn(appState, 'null');
+      noneState = setPage(noneState, '1');
+      let noneUrl = window.location.pathname + buildParameterList(noneState);
+      return { innerHTML: furlHtml(noneUrl, '[none]') };
+   }
+
+   const linksHtml = matches.map(m => {
+      const valId = String(m.controlled_value_id);
+      const label = (valueMap && valueMap[valId])
+         ? valueMap[valId]
+         : ((m.controlled_value && m.controlled_value.label) ? m.controlled_value.label : valId);
+
+      let valState = setterFn(appState, valId);
+      valState = setPage(valState, '1');
+      let valUrl = window.location.pathname + buildParameterList(valState);
+      return furlHtml(valUrl, String(label));
+   }).join(', ');
+
+   return { innerHTML: linksHtml };
+}
+
+function buildRowCells(obs, rowIndex, obsFieldIds) {
+   let cells = [];
+   const obsUri = obs.uri || ('https://inaturalist.org' + obs.id);
+
+   // Row Number (#)
+   cells.push({
+      innerHTML: '<a href="' + obsUri + '" target="_blank" rel="noopener noreferrer">' + rowIndex + '</a>'
+   });
+
+   // Taxon Default Photo (circular)
+   const taxonPhotoUrl = obs.taxon && obs.taxon.default_photo ? obs.taxon.default_photo.square_url : '';
+   cells.push({
+      innerHTML: taxonPhotoUrl
+         ? '<img class="icon" src="' + taxonPhotoUrl + '" alt="" loading="lazy" />'
+         : '-'
+   });
+
+   // Name (clickable to filter by taxon, or Unknown if taxon is null)
+   if (obs.taxon) {
+      let rowTaxonState = setTaxonId(appState, String(obs.taxon.id));
+      rowTaxonState = setTaxonName(rowTaxonState, obs.taxon.name || '');
+      rowTaxonState = setPage(rowTaxonState, '1');
+      let filterTaxonUrl = window.location.pathname + buildParameterList(rowTaxonState);
+
+      cells.push({
+         innerHTML: '<a href="' + filterTaxonUrl + '">' + formatTaxonNameHtml( obs.taxon ) + '</a>'
+      });
+   } else {
+      cells.push({ innerText: 'Unknown' });
+   }
+
+   // Obs Photo (rounded square)
+   const obsPhotoUrl = Array.isArray(obs.photos) && obs.photos.length > 0 ? obs.photos[0].url : '';
+   cells.push({
+      innerHTML: obsPhotoUrl
+         ? '<a href="' + obsUri + '" target="_blank" rel="noopener noreferrer"><img class="photo" src="' + obsPhotoUrl + '" alt="" loading="lazy" /></a>'
+         : '-'
+   });
+
+   // Life Stage (attribute ID 1)
+   if (typeof p_show_ls !== 'undefined' && p_show_ls === 'yes') {
+      cells.push(buildAnnotationCell(obs.annotations, 1, setLifeStage, LIFE_STAGE_MAP));
+   }
+
+   // Sex / M/F (attribute ID 9)
+   if (typeof p_show_sex !== 'undefined' && p_show_sex === 'yes') {
+      cells.push(buildAnnotationCell(obs.annotations, 9, setSex, typeof SEX_MAP !== 'undefined' ? SEX_MAP : null));
+   }
+
+   // Evidence of Presence (attribute ID 22)
+   if (typeof p_show_evidence !== 'undefined' && p_show_evidence === 'yes') {
+      cells.push(buildAnnotationCell(obs.annotations, 22, setEvidence, typeof EVIDENCE_MAP !== 'undefined' ? EVIDENCE_MAP : null));
+   }
+
+   // Field Notes (obs.description with ellipsis & modal on overflow)
+   if (typeof p_show_notes !== 'undefined' && p_show_notes === 'yes') {
+      const notesText = (obs.description && obs.description.trim()) ? obs.description.trim() : '-';
+      if (notesText === '-') {
+         cells.push({ innerText: '-' });
+      } else {
+         const escapedNotes = typeof escapeHtml === 'function'
+            ? escapeHtml(notesText)
+            : notesText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+         if (notesText.length > 40 || notesText.includes('\n')) {
+            cells.push({
+               innerHTML: '<div class="notes-truncated" data-obs-id="' + obs.id + '" title="Click to view full note">' + escapedNotes + '</div>'
+            });
+         } else {
+            cells.push({ innerText: notesText });
+         }
+      }
+   }
+
+   // Observation fields (clickable to filter by fieldname + fieldvalue)
+   if (Array.isArray(obsFieldIds) && obsFieldIds.length > 0) {
+      obsFieldIds.forEach(fid => {
+         const match = Array.isArray(obs.ofvs)
+            ? obs.ofvs.find(ofv => String(ofv.field_id) === fid)
+            : null;
+
+         if (!match || match.value === null || match.value === '') {
+            cells.push({ innerText: '-' });
+         } else {
+            let rowFieldState = setFieldFilter(appState, match.name, String(match.value));
+            rowFieldState = setPage(rowFieldState, '1');
+            let filterFieldUrl = window.location.pathname + buildParameterList(rowFieldState);
+
+            let displayHtml = '';
+            if (match.datatype === 'taxon' && match.taxon) {
+               displayHtml = formatTaxonNameHtml(match.taxon);
+            } else {
+               const rawVal = String(match.value);
+               displayHtml = typeof escapeHtml === 'function' ? escapeHtml(rawVal) : rawVal;
+            }
+
+            cells.push({
+               innerHTML: '<a href="' + filterFieldUrl + '">' + displayHtml + '</a>'
+            });
+         }
+      });
+   }
+
+   // Observer (icon + clickable login)
+   if (obs.user && obs.user.login) {
+      let rowUserState = setUser(appState, String(obs.user.id));
+      rowUserState = setPage(rowUserState, '1');
+      let filterUserUrl = window.location.pathname + buildParameterList(rowUserState);
+
+      const userIconUrl = obs.user.icon || obs.user.icon_url || '';
+      const iconImg = userIconUrl
+         ? '<img class="smallicon" src="' + userIconUrl + '" alt="" loading="lazy" />'
+         : '';
+
+      cells.push({
+         innerHTML: '<a href="' + filterUserUrl + '" style="display:inline-flex; align-items:center; gap:6px;">' + iconImg + '<span>' + obs.user.login + '</span></a>'
+      });
+   } else {
+      cells.push({ innerText: '-' });
+   }
+
+   return cells;
+}
+
+function renderTable(xobj) {
+   let container = document.getElementById('table-container');
+   if (!container) {
+      container = faddelem('div', document.body, { id: 'table-container' });
+   }
+   container.innerHTML = '';
+
+   let results = xobj.results;
+   let total_results = xobj.total_results;
+   let per_page = xobj.per_page;
+   let page_curr = xobj.page;
+   let api_page_limit = Math.floor(10000 / per_page);
+   let page_max = Math.min(Math.ceil(total_results / per_page), api_page_limit);
+   let page_prev = (page_curr > 1) ? page_curr - 1 : null;
+   let page_next = (page_curr < page_max) ? page_curr + 1 : null;
+
+   let iconHtml = 'ⓧ';
+   let searchParams = new URLSearchParams(window.location.search);
+
+   let labels = [{ innerText: '#' }, { innerText: 'Photo' }];
+
+   // Taxon name column
+   const lockedTaxonId  = String(getLockShow(appState) || '').trim();
+   const currentTaxonId = String(getTaxonId(appState) || searchParams.get('taxonid') || '').trim();
+   const hasTaxonFilter = Boolean(currentTaxonId) && (currentTaxonId !== lockedTaxonId);
+
+   let nameState = setTaxonId(appState, lockedTaxonId || '');
+   nameState = setTaxonName(nameState, '');
+   nameState = setPage(nameState, '1');
+   let taxonUrl = window.location.pathname + buildParameterList(nameState);
+   let resetTaxonLink = hasTaxonFilter ? ' ' + furlHtml(taxonUrl, iconHtml) : '';
+   labels.push({ innerHTML: '<span class="filterable-header">Name' + resetTaxonLink + '</span>' });
+
+   labels.push({ innerText: 'Obs Photo' });
+
+   const isAnnotValLocked = (getLockAnnotVal(appState) === 'yes');
+
+   // Life stages column
+   if (typeof p_show_ls !== 'undefined' && p_show_ls === 'yes') {
+      let urlState = setLifeStage(appState, '');
+      urlState = setPage(urlState, '1');
+      let resetUrl = window.location.pathname + buildParameterList(urlState);
+      let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('lifestage'));
+      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      labels.push({ innerHTML: '<span class="filterable-header">Life Stage' + resetLink + '</span>' });
+   }
+
+   // Sex column
+   if (typeof p_show_sex !== 'undefined' && p_show_sex === 'yes') {
+      let urlState = setSex(appState, '');
+      urlState = setPage(urlState, '1');
+      let resetUrl = window.location.pathname + buildParameterList(urlState);
+      let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('sx'));
+      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      labels.push({ innerHTML: '<span class="filterable-header">M/F' + resetLink + '</span>' });
+   }
+
+   // Evidence of presence column
+   if (typeof p_show_evidence !== 'undefined' && p_show_evidence === 'yes') {
+      let urlState = setEvidence(appState, '');
+      urlState = setPage(urlState, '1');
+      let resetUrl = window.location.pathname + buildParameterList(urlState);
+      let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('evidence'));
+      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      labels.push({ innerHTML: '<span class="filterable-header">Evidence' + resetLink + '</span>' });
+   }
+   
+   // Field Notes column
+   if (typeof p_show_notes !== 'undefined' && p_show_notes === 'yes') {
+      labels.push({ innerText: 'Field Notes' });
+   }
+
+   // Observation fields
+   const obsFieldIds = p_obs_fields
+      ? p_obs_fields.split(',').map(id => id.trim()).filter(Boolean)
+      : [];
+   const obsFieldNames = getObsFieldNameMap(results, obsFieldIds);
+   const activeFieldNames = getFieldNames(appState);
+   const activeFieldValues = getFieldValues(appState);
+
+   obsFieldIds.forEach(fid => {
+      const headerLabel = obsFieldNames[fid] || ('Field #' + fid);
+      const matchIdx = activeFieldNames.findIndex(n => n.toLowerCase() === headerLabel.toLowerCase());
+      const hasFieldValueFilter = matchIdx >= 0 && Boolean(activeFieldValues[matchIdx]);
+
+      let resetFieldLink = '';
+      if (hasFieldValueFilter) {
+         let resetState = setFieldFilter(appState, headerLabel, '');
+         resetState = setPage(resetState, '1');
+         let resetUrl = window.location.pathname + buildParameterList(resetState);
+         resetFieldLink = ' ' + furlHtml(resetUrl, iconHtml);
+      }
+
+      labels.push({
+         innerHTML: '<span class="filterable-header">' + headerLabel + resetFieldLink + '</span>'
+      });
+   });
+
+   // Observer column
+   let obsState = setUser(appState, '');
+   obsState = setPage(obsState, '1');
+   let obsUrl = window.location.pathname + buildParameterList(obsState);
+   let hasUserFilter = Boolean(searchParams.get('user'));
+   let resetUserLink = hasUserFilter ? ' ' + furlHtml(obsUrl, iconHtml) : '';
+   labels.push({ innerHTML: '<span class="filterable-header">Observer' + resetUserLink + '</span>' });
+
+   // Build table
+   let table = faddelem('table', container, { id: 'main' });
+   let thead = faddelem('thead', table);
+   let hrow = faddelem('tr', thead);
+   faddelems('th', hrow, labels);
+
+   let tbody = faddelem('tbody', table);
+   let startIndex = ((page_curr - 1) * per_page) + 1;
+
+   for (let q = 0; q < results.length; q++) {
+      let brow = faddelem('tr', tbody);
+      let rowCells = buildRowCells(results[q], startIndex + q, obsFieldIds);
+      faddelems('td', brow, rowCells);
+   }
+
+   const gridLink = document.getElementById('open-grid-link');
+   const hasAnyPhotos = results.some(obs => Array.isArray(obs.photos) && obs.photos.length > 0);
+
+   if (gridLink) {
+      gridLink.style.display = hasAnyPhotos ? '' : 'none';
+   }
+   if (hasAnyPhotos) {
+      populateObsGridModal(results);
+   }
+
+   // listen for a click of the field notes
+   tbody.addEventListener('click', (e) => {
+      const target = e.target.closest('.notes-truncated');
+      if (!target) return;
+      const obsId = Number(target.getAttribute('data-obs-id'));
+      const matchedObs = results.find(item => item.id === obsId);
+      if (matchedObs && matchedObs.description) {
+         openNotesModal(matchedObs.description.trim());
+      }
+   });
+
+   // Pagination controls
+   let nav = faddelem('div', container, { id: 'nav' });
+   (page_curr <= 1)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo;' })
+      : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, 1) });
+   (page_prev === null)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '‹' })
+      : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '‹', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_prev) });
+   (page_next === null)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '›' })
+      : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '›', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_next) });
+   (page_curr >= page_max)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo;' })
+      : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_max) });
+}
+
+function renderErrorCard(innerHtml) {
+   const backdrop = faddelem('div', document.body, { id: 'error-backdrop' });
+   return faddelem('div', backdrop, {
+      id: 'error',
+      innerHTML: innerHtml
+   });
+}
+   
+function renderEmptyResults() {
+   const baseState = Object.assign({}, appState, {
+      page: '1',
+      taxonid: '',
+      taxonname: '',
+      menuid: '',
+      placemenuid: '',
+      user: '',
+      on: '',
+      month: '',
+      lifestage: '',
+      sx: '',
+      evidence: '',
+      activityfilter: '',
+      fieldvalues: getFieldNames(appState).map(() => '')
+   });
+
+   const resetUrl = window.location.pathname + buildParameterList(baseState);
+   const errCard = renderErrorCard('⚠️<br><br>No observations found.<br><br>');
+
+   faddelem('a', errCard, {
+      href: resetUrl,
+      textContent: 'Clear all filters'
+   });
+
+   if (window.history.length > 1) {
+      faddelem('span', errCard, { innerHTML: ' &nbsp;|&nbsp; ' });
+      const backLink = faddelem('a', errCard, {
+         href: '#',
+         textContent: 'Go back'
+      });
+      backLink.addEventListener('click', (e) => {
+         e.preventDefault();
+         window.history.back();
+      });
+   }
+}
+
+function buildPage(xobj) {
+   let results = xobj.results;
+
+   if (results && results.length > 0) {
+      let total_results = xobj.total_results;
+      let per_page = xobj.per_page;
+      let page_curr = xobj.page;
+      let api_page_limit = Math.floor(10000 / per_page);
+      let page_max = Math.min(Math.ceil(total_results / per_page), api_page_limit);
+
+      buildMenu();
+
+      if (!xobj || !xobj.results || xobj.results.length === 0) {
+         renderEmptyResults();
+         return;
+      }
+
+      // Two boxes between navbar and table (left & right justified)
+      let infoRow = faddelem('div', document.body, { className: 'info-boxes' });
+
+      // Left group: info box + "clear all filters" link outside to the right (bottom-aligned)
+      let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
+
+      let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
+      faddelem('span', leftBox, { innerText: 'observations:' });
+      faddelem('span', leftBox, { innerText: total_results.toLocaleString() });
+      faddelem('span', leftBox, { innerText: 'per page:' });
+      faddelem('span', leftBox, { innerText: per_page });
+      faddelem('span', leftBox, { innerText: 'page:' });
+      faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
+
+      const lockedTaxonId  = String(getLockShow(appState) || p_lockshow || '').trim();
+      const currentTaxonId = String(getTaxonId(appState) || '').trim();
+      const hasTaxonChange = lockedTaxonId
+         ? (currentTaxonId !== lockedTaxonId)
+         : Boolean(currentTaxonId);
+
+      const isAnnotValLocked = (getLockAnnotVal(appState) === 'yes');
+      const hasAnnotFilter   = !isAnnotValLocked && Boolean(
+         getLifeStage(appState) ||
+         getSex(appState) ||
+         getEvidence(appState)
+      );
+
+      const hasAnyFilter = Boolean(
+         hasTaxonChange ||
+         getUser(appState) ||
+         hasAnnotFilter ||
+         getMonth(appState) ||
+         getObsDate(appState) ||
+         getActivityFilter(appState) ||
+         getFieldValues(appState).some(v => Boolean(v))
+      );
+
+      if (hasAnyFilter) {
+         let clearedState = Object.assign({}, appState, {
+            page: '1',
+            taxonid: lockedTaxonId || '',
+            taxonname: '',
+            menuid: '',
+            placemenuid: '',
+            user: '',
+            on: '',
+            month: '',
+            lifestage: isAnnotValLocked ? appState.lifestage : '',
+            sx:        isAnnotValLocked ? appState.sx        : '',
+            evidence:  isAnnotValLocked ? appState.evidence  : '',
+            activityfilter: '',
+            fieldvalues: getFieldNames(appState).map(() => '')
+         });
+         let clearUrl = window.location.pathname + buildParameterList(clearedState);
+         if (lockedTaxonId && !clearUrl.includes('lockshow=')) {
+            clearUrl += (clearUrl.includes('?') ? '&' : '?') + 'lockshow=' + encodeURIComponent(lockedTaxonId);
+         }
+         faddelem('a', leftGroup, {
+            className: 'clear-filters-link',
+            href: clearUrl,
+            innerText: 'clear all filters'
+         });
+      }
+
+      // right box
+      if (getLockAnnot(appState) !== 'yes') {
+         let rightBox = faddelem('div', infoRow, { className: 'info-box info-box-right radio-group' });
+         const radioOptions = [
+            { param: 'show_ls',       text: 'life stage' },
+            { param: 'show_evidence', text: 'evidence' },
+            { param: 'show_sex',      text: 'sex' }
+         ];
+         
+         let lastCheckedRadio = null;
+
+         radioOptions.forEach(opt => {
+            let lbl = faddelem('label', rightBox);
+            let isChecked = (opt.param === activeToggleParam);
+            let radio = faddelem('input', lbl, {
+               type: 'radio',
+               name: 'col_toggle',
+               value: opt.param,
+               checked: isChecked
+            });
+            if (isChecked) {
+               lastCheckedRadio = radio;
+            }
+            faddelem('span', lbl, { innerText: opt.text });
+
+            radio.addEventListener('click', function () {
+               const hadAnnotationFilter = Boolean(
+                  winurlparams.get('lifestage') ||
+                  winurlparams.get('sx') ||
+                  winurlparams.get('evidence')
+               );
+
+               toggleParams.forEach(param => winurlparams.delete(param));
+
+               if (lastCheckedRadio === this) {
+                  this.checked = false;
+                  lastCheckedRadio = null;
+                  activeToggleParam = '';
+               } else {
+                  lastCheckedRadio = this;
+                  activeToggleParam = opt.param;
+                  winurlparams.set(opt.param, 'yes');
+               }
+
+               if (hadAnnotationFilter) {
+                  winurlparams.delete('lifestage');
+                  winurlparams.delete('sx');
+                  winurlparams.delete('evidence');
+                  winurlparams.set('page', '1');
+                  const qs = winurlparams.toString();
+                  window.location.href = winurlexsearchstr + (qs ? '?' + qs : '');
+                  return;
+               }
+
+               p_show_ls       = (activeToggleParam === 'show_ls')       ? 'yes' : 'no';
+               p_show_evidence = (activeToggleParam === 'show_evidence') ? 'yes' : 'no';
+               p_show_sex      = (activeToggleParam === 'show_sex')      ? 'yes' : 'no';
+
+               winurlsearchstr = winurlparams.toString() ? '?' + winurlparams.toString() : '';
+               window.history.replaceState(null, '', winurlexsearchstr + winurlsearchstr);
+
+               renderTable(xobj);
+            });
+         });
+      }
+
+      // Render table & pagination without re-fetching on radio toggle
+      renderTable(xobj);
+   } else {
+      buildMenu();
+      renderEmptyResults();
+   }
+}
+
+function setupAPIParams( config ) {
+   let api_params = '';
+
+   api_params += '&project_id=' + config.project;
+
+   // --- Consolidated iNat Multi-Field API Builder ---
+   const fieldNames = winurlparams.getAll('fieldname');
+   const fieldValues = winurlparams.getAll('fieldvalue');
+
+   fieldNames.forEach((rawName, index) => {
+      const name = rawName.trim();
+      const value = (fieldValues[index] || '').trim();
+      if (name) {
+         api_params += '&field:' + encodeURIComponent(name);
+         if (value) {
+            api_params += '=' + encodeURIComponent(value);
+         }
+      }
+   });
+
+   // Require all observation fields passed via ?req_field=...&req_field=...
+   const reqFields = winurlparams.getAll('req_field');
+   reqFields.forEach(name => {
+      const trimmed = name.trim();
+      if (trimmed) {
+         api_params += '&field:' + encodeURIComponent(trimmed);
+      }
+   });
+
+   if( getTaxonId(appState) ) { api_params += '&taxon_id=' + getTaxonId(appState); }
+   if( getUser(appState) )    { api_params += '&user_id='  + getUser(appState); }
+   
+   // Filter for life stage annotation
+   if (getLifeStage(appState)) {
+      if (getLifeStage(appState) === 'null') {
+         api_params += '&without_term_id=1';
+      } else {
+         api_params += '&term_id=1&term_value_id=' + getLifeStage(appState);
+      }
+   }
+
+   // Filter for sex annotation
+   if (getSex(appState)) {
+      if (getSex(appState) === 'null') {
+         api_params += '&without_term_id=9';
+      } else {
+         api_params += '&term_id=9&term_value_id=' + getSex(appState);
+      }
+   }
+
+   // Filter for evidence annotation
+   if (getEvidence(appState)) {
+      if (getEvidence(appState) === 'null') {
+         api_params += '&without_term_id=22';
+      } else {
+         api_params += '&term_id=22&term_value_id=' + getEvidence(appState);
+      }
+   }
+
+   if (typeof p_without_term_id !== 'undefined' && p_without_term_id) { api_params += '&without_term_id=' + p_without_term_id; }
+   if (typeof p_not_user_id !== 'undefined' && p_not_user_id) { api_params += '&not_user_id=' + p_not_user_id; }
+
+   api_params += '&page=' + p_page;
+   api_params += '&per_page=' + CONST_OBSERVATIONS_PER_PAGE;
+
+   api_params = api_params.replace(/%2522/g, '%22').replace(/%252F/g, '%2F');
+
+   return api_params;
+}
+
+</script>
+
+<script type="text/javascript"   src="../core/js/api_fetch.js">         </script>
+<script type="text/javascript"   src="../core/js/config_manager.js">    </script>
+  
+<script>
+   
+async function gatherResources() {
+   const configManager = new ConfigManager();
+
+   let api_base = 'https://' + 'api.inaturalist.org/v2/observations?fields=all';
+   const cleanParam = getParams(appState).replace(/^\/+/, '');
+   if (!cleanParam) {
+      renderErrorCard('⚠️<br><br>Project url param missing.');
+      throw new Error('Project url param missing.');
+   }
+
+   const json_path = `${json_root}${cleanParam}.json`;
+
+   try {
+      const config = await configManager.load(json_path);
+
+      const api_params = setupAPIParams(config);
+      const api_url = api_base + api_params;
+      console.log('api url: ' + api_url);
+      const obs_data = await apiFetch(api_url);
+
+      buildPage(obs_data);
+   } catch (error) {
+      console.error('An error occurred:', error);
+      renderErrorCard('⚠️<br><br>Unable to load project configuration or observations.');
+      throw error;
+   }
+}
+
+initAppWithSplash(winurlparams, gatherResources);
+</script>
+</body>
+
+</html>
