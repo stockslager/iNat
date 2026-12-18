@@ -1,0 +1,139 @@
+/* Modal Backdrop & Open State via :target */
+.obs-grid-modal {
+   display: none;
+   position: fixed;
+   inset: 0;
+   z-index: 1000;
+   background-color: rgba(0, 0, 0, 0.85);
+   align-items: center;
+   justify-content: center;
+   padding: 20px;
+}
+
+.obs-grid-modal:target {
+   display: flex;
+}
+
+/* Invisible full-screen link behind the box so clicking outside closes it */
+.obs-grid-backdrop-close {
+   position: fixed;
+   inset: 0;
+   z-index: 1;
+}
+
+/* Modal Box */
+.obs-grid-modal-content {
+   position: relative;
+   z-index: 2;
+   background-color: #1e1e1e;
+   color: #f0f0f0;
+   border: 1px solid #444;
+   border-radius: 12px;
+   width: 100%;
+   max-width: 960px;
+   max-height: 85vh;
+   display: flex;
+   flex-direction: column;
+   overflow: hidden;
+}
+
+.obs-grid-modal-header {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   padding: 12px 18px;
+   border-bottom: 1px solid #333;
+}
+
+.obs-grid-modal-title {
+   margin: 0;
+   font-size: 16px;
+   font-weight: bold;
+}
+
+.obs-grid-close {
+   color: #ccc;
+   text-decoration: none;
+   font-size: 26px;
+   line-height: 1;
+   padding: 0 4px;
+}
+
+.obs-grid-close:hover {
+   color: #fff;
+}
+
+/* Responsive Rounded Image Grid */
+.obs-grid-container {
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+   gap: 14px;
+   padding: 18px;
+   overflow-y: auto;
+}
+
+.obs-grid-tile {
+   display: flex;
+   flex-direction: column;
+   text-decoration: none;
+   color: #ddd;
+   font-size: 12px;
+}
+
+.obs-grid-img {
+   width: 100%;
+   aspect-ratio: 1 / 1;
+   object-fit: cover;
+   border-radius: 15px;
+   background-color: #2a2a2a;
+   border: 1px solid #333;
+   transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.obs-grid-tile:hover .obs-grid-img {
+   transform: scale(1.03);
+   border-color: #66aaff;
+}
+
+.obs-grid-caption {
+   margin-top: 6px;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+
+.obs-grid-backdrop-close,
+.obs-grid-backdrop-close:hover,
+.obs-grid-backdrop-close:focus,
+.obs-grid-backdrop-close:active {
+   background-color: transparent;
+   background: none;
+   color: transparent;
+   outline: none;
+   text-decoration: none;
+}
+
+.obs-grid-close:hover,
+.obs-grid-close:focus {
+   background-color: transparent;
+   background: none;
+   color: #fff;
+}
+
+.obs-grid-tile,
+.obs-grid-tile:hover,
+.obs-grid-tile:focus,
+.obs-grid-tile:active {
+   display: flex;
+   flex-direction: column;
+   text-decoration: none;
+   background-color: transparent;
+   background: none;
+   color: #ddd;
+   font-size: 12px;
+   outline: none;
+}
+
+.obs-grid-tile:hover .obs-grid-caption {
+   color: #fff;
+}
