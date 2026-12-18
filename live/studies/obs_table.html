@@ -11,6 +11,7 @@
 <link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
 <link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
 <link rel="stylesheet" type="text/css"       href="../core/css/obs_table.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/modal.css" />
 <meta name="apple-mobile-web-app-title" content="Observations Data Table" />
 <title>Observations Data Table</title>
 </head>
@@ -56,6 +57,81 @@ if (p_theme) {
   link.rel = 'stylesheet';
   link.href = '../core/css/themes/' + p_theme + '.css';
   document.head.appendChild(link);
+}
+
+function populateObsGridModal(results) {
+   let modal = document.getElementById('obs-grid-modal');
+
+   // Create the modal structure once if it doesn't exist yet
+   if (!modal) {
+      modal = faddelem('div', document.body, {
+         id: 'obs-grid-modal',
+         className: 'obs-grid-modal'
+      });
+
+      // Clicking outside the box navigates to #_ and closes the modal
+      faddelem('a', modal, {
+         href: '#_',
+         className: 'obs-grid-backdrop-close',
+         ariaLabel: 'Close modal'
+      });
+
+      const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
+      const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
+
+      faddelem('h3', header, {
+         id: 'obs-grid-modal-title',
+         className: 'obs-grid-modal-title'
+      });
+
+      // Clicking X navigates to #_ and closes the modal
+      faddelem('a', header, {
+         href: '#_',
+         className: 'obs-grid-close',
+         innerHTML: '&times;',
+         title: 'Close'
+      });
+
+      faddelem('div', content, {
+         id: 'obs-grid-container',
+         className: 'obs-grid-container'
+      });
+   }
+
+   const titleEl = document.getElementById('obs-grid-modal-title');
+   const gridContainer = document.getElementById('obs-grid-container');
+   gridContainer.innerHTML = '';
+
+   const photoResults = (results || []).filter(
+      obs => Array.isArray(obs.photos) && obs.photos.length > 0
+   );
+
+   titleEl.textContent = 'Observation Photos (' + photoResults.length + ')';
+
+   photoResults.forEach(obs => {
+      const obsUri = obs.uri || ('https://inaturalist.org' + obs.id);
+      const thumbUrl = obs.photos[0].url.replace('square', 'medium');
+      const label = (obs.taxon && (obs.taxon.preferred_common_name || obs.taxon.name)) || 'Unknown';
+
+      const tile = faddelem('a', gridContainer, {
+         className: 'obs-grid-tile',
+         href: obsUri,
+         target: '_blank',
+         rel: 'noopener noreferrer'
+      });
+
+      faddelem('img', tile, {
+         className: 'obs-grid-img',
+         src: thumbUrl,
+         alt: label,
+         loading: 'lazy'
+      });
+
+      faddelem('span', tile, {
+         className: 'obs-grid-caption',
+         textContent: label
+      });
+   });
 }
 
 function parseShowMenu(showParam) {
@@ -165,6 +241,14 @@ function buildMenu() {
       buildNavTitle(navbar, defaultTitle);
    }
 
+   // Pure CSS target link (hidden until renderTable sees photos)
+   const gridLink = faddelem('a', navbar, {
+      id: 'open-grid-link',
+      href: '#obs-grid-modal',
+      textContent: 'Photo Grid'
+   });
+   gridLink.style.display = 'none';
+
    if (appState.hide_dash === 'no') {
       const hLink = faddelem('a', faddelem('div', navbar, { id: 'home' }), 
                     { href: '../admin/umbrella.html' + '?umbrella=' + encodeURIComponent(getUmbrella(appState)) });
@@ -173,7 +257,7 @@ function buildMenu() {
 
    faddelem('p', document.body).appendChild(navbar);
 }
-
+  
 function openNotesModal(notesText) {
    let existing = document.getElementById('notes-modal');
    if (existing) existing.remove();
@@ -513,6 +597,16 @@ function renderTable(xobj) {
       let brow = faddelem('tr', tbody);
       let rowCells = buildRowCells(results[q], startIndex + q, obsFieldIds);
       faddelems('td', brow, rowCells);
+   }
+
+   const gridLink = document.getElementById('open-grid-link');
+   const hasAnyPhotos = results.some(obs => Array.isArray(obs.photos) && obs.photos.length > 0);
+
+   if (gridLink) {
+      gridLink.style.display = hasAnyPhotos ? '' : 'none';
+   }
+   if (hasAnyPhotos) {
+      populateObsGridModal(results);
    }
 
    // listen for a click of the field notes
