@@ -182,7 +182,10 @@ function renderTiles(umbrellaProject, memberProjects) {
         paramsPath = jsonFolder + String(cfg.project || proj.id);
       } catch (err) {
         if (umbrellaParam) {
-          const fallbackJsonUrl = '../core/json/' + umbrellaParam + '.json';
+          // some umbrella projects have a default .json for all the member projects meaning
+          // they all use the same observation field to track wildlife / plant interactions
+          // and all their data tables will have the same obs field columns.
+          const fallbackJsonUrl = '../core/json/' + jsonFolder + umbrellaParam + '.json';
           try {
             const fallbackCfg = await configManager.load(fallbackJsonUrl);
             cfg = Object.assign({}, fallbackCfg, { project: proj.id });
