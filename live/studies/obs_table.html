@@ -914,6 +914,15 @@ function setupAPIParams( config ) {
   
 <script>
    
+function isAllowedMemberProject(umbrellaCfg, childId) {
+   if (!umbrellaCfg || !umbrellaCfg.member_projects || !childId) return false;
+   const raw = Array.isArray(umbrellaCfg.member_projects)
+      ? umbrellaCfg.member_projects.join(',')
+      : String(umbrellaCfg.member_projects);
+   const allowedIds = raw.split(',').map(id => id.trim()).filter(Boolean);
+   return allowedIds.includes(String(childId).trim());
+}
+
 async function gatherResources() {
    const configManager = new ConfigManager();
 
@@ -924,10 +933,28 @@ async function gatherResources() {
       throw new Error('Project url param missing.');
    }
 
-   const json_path = `${json_root}${cleanParam}.json`;
+   const json_path = json_root + cleanParam + '.json';
+   const checkedPaths = [json_path];
 
    try {
-      const config = await configManager.load(json_path);
+      let config = await configManager.load(json_path).catch(async err => {
+         const umbrella = (new URLSearchParams(window.location.search).get('umbrella') || '').trim();
+         if (!umbrella) throw err;
+
+         const folder = typeof getJsonFolder === 'function' ? getJsonFolder(umbrella) : '';
+         const fallback_path = json_root + folder + umbrella + '.json';
+         checkedPaths.push(fallback_path);
+
+         const fallbackConfig = await configManager.load(fallback_path);
+         const childProjectId = cleanParam.split('/').pop();
+
+         if (!isAllowedMemberProject(fallbackConfig, childProjectId)) {
+            throw new Error('Project ' + childProjectId + ' is not listed in member_projects for ' + umbrella);
+         }
+
+         fallbackConfig.project = childProjectId;
+         return fallbackConfig;
+      });
 
       const api_params = setupAPIParams(config);
       const api_url = api_base + api_params;
@@ -936,7 +963,7 @@ async function gatherResources() {
 
       buildPage(obs_data);
    } catch (error) {
-      console.error('An error occurred:', error);
+      console.error('Config not found or project not allowed. Checked:', checkedPaths.join(' and '), error);
       renderErrorCard('⚠️<br><br>Unable to load project configuration or observations.');
       throw error;
    }
