@@ -914,6 +914,15 @@ function setupAPIParams( config ) {
   
 <script>
    
+function isAllowedMemberProject(umbrellaCfg, childId) {
+   if (!umbrellaCfg || !umbrellaCfg.member_projects || !childId) return false;
+   const raw = Array.isArray(umbrellaCfg.member_projects)
+      ? umbrellaCfg.member_projects.join(',')
+      : String(umbrellaCfg.member_projects);
+   const allowedIds = raw.split(',').map(id => id.trim()).filter(Boolean);
+   return allowedIds.includes(String(childId).trim());
+}
+
 async function gatherResources() {
    const configManager = new ConfigManager();
 
@@ -937,7 +946,13 @@ async function gatherResources() {
          checkedPaths.push(fallback_path);
 
          const fallbackConfig = await configManager.load(fallback_path);
-         fallbackConfig.project = cleanParam.split('/').pop() || fallbackConfig.project;
+         const childProjectId = cleanParam.split('/').pop();
+
+         if (!isAllowedMemberProject(fallbackConfig, childProjectId)) {
+            throw new Error('Project ' + childProjectId + ' is not listed in member_projects for ' + umbrella);
+         }
+
+         fallbackConfig.project = childProjectId;
          return fallbackConfig;
       });
 
@@ -948,7 +963,7 @@ async function gatherResources() {
 
       buildPage(obs_data);
    } catch (error) {
-      console.error('Config not found. Checked:', checkedPaths.join(' and '), error);
+      console.error('Config not found or project not allowed. Checked:', checkedPaths.join(' and '), error);
       renderErrorCard('⚠️<br><br>Unable to load project configuration or observations.');
       throw error;
    }
