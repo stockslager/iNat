@@ -796,6 +796,16 @@ function initAppWithSplash(winurlparams, startCallback) {
         return;
     }
 
+    // Skip splash screen when embedded on any same-origin parent page (such as configurators)
+    try {
+        if (window.top.location.origin === window.location.origin) {
+            startCallback();
+            return;
+        }
+    } catch (e) {
+        // Cross-origin parent (like iNaturalist) throws SecurityError; continue to splash checks
+    }
+
     // Skip splash screen when navigating between pages inside an already-active iframe
     if (document.referrer && document.referrer.startsWith(window.location.origin)) {
         startCallback();
