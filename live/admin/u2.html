@@ -103,8 +103,9 @@ function showUnavailableBanner(proj) {
   banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
-function buildObsTableUrl(cfg, proj, paramsPath) {
-  let qs = '?params=' + encodeURIComponent(paramsPath);
+function buildObsTableUrl(cfg, proj, jsonFolder) {
+  const projectId = String(cfg.project || proj.id);
+  let qs = '?params=' + encodeURIComponent(jsonFolder + projectId);
   qs += '&umbrella=' + encodeURIComponent(umbrellaParam);
   qs += '&component=studies';
 
@@ -175,21 +176,15 @@ function renderTiles(umbrellaProject, memberProjects) {
       const newTab = openInNewTab ? window.open('', '_blank') : null;
 
       let cfg = null;
-      let paramsPath = '';
 
       try {
         cfg = await configManager.load(jsonCheckUrl);
-        paramsPath = jsonFolder + String(cfg.project || proj.id);
       } catch (err) {
         if (umbrellaParam) {
-          // some umbrella projects have a default .json for all the member projects meaning
-          // they all use the same observation field to track wildlife / plant interactions
-          // and all their data tables will have the same obs field columns.
           const fallbackJsonUrl = '../core/json/' + jsonFolder + umbrellaParam + '.json';
           try {
             const fallbackCfg = await configManager.load(fallbackJsonUrl);
             cfg = Object.assign({}, fallbackCfg, { project: proj.id });
-            paramsPath = umbrellaParam;
           } catch (fallbackErr) {
             console.log('Custom table not configured yet: ' + jsonCheckUrl + ' or ' + fallbackJsonUrl);
           }
@@ -197,7 +192,7 @@ function renderTiles(umbrellaProject, memberProjects) {
       }
 
       if (cfg) {
-        const targetUrl = buildObsTableUrl(cfg, proj, paramsPath);
+        const targetUrl = buildObsTableUrl(cfg, proj, jsonFolder);
 
         if (newTab) {
           newTab.opener = null;
