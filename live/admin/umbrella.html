@@ -175,8 +175,23 @@ function renderTiles(umbrellaProject, memberProjects) {
       // Open window synchronously before await so browsers don't block it as a popup
       const newTab = openInNewTab ? window.open('', '_blank') : null;
 
+      let cfg = null;
+
       try {
-        const cfg = await configManager.load(jsonCheckUrl);
+        cfg = await configManager.load(jsonCheckUrl);
+      } catch (err) {
+        if (umbrellaParam) {
+          const fallbackJsonUrl = '../core/json/' + jsonFolder + umbrellaParam + '.json';
+          try {
+            const fallbackCfg = await configManager.load(fallbackJsonUrl);
+            cfg = Object.assign({}, fallbackCfg, { project: proj.id });
+          } catch (fallbackErr) {
+            console.log('Custom table not configured yet: ' + jsonCheckUrl + ' or ' + fallbackJsonUrl);
+          }
+        }
+      }
+
+      if (cfg) {
         const targetUrl = buildObsTableUrl(cfg, proj, jsonFolder);
 
         if (newTab) {
@@ -190,11 +205,10 @@ function renderTiles(umbrellaProject, memberProjects) {
         } else {
           window.location.href = targetUrl;
         }
-      } catch (err) {
+      } else {
         if (newTab) {
           newTab.close();
         }
-        console.log('Custom table not configured yet:' + jsonCheckUrl);
         showUnavailableBanner(proj);
       }
     });
