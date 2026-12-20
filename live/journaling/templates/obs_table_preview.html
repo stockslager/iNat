@@ -63,14 +63,27 @@ const projectName = (winurlparams.get('project_name') || '').trim();
 const studyTitle  = (winurlparams.get('study_title') || '').trim();
 
 function buildSavedFilterParams() {
-  const filterKeys = ['taxonid', 'taxonname', 'lockshow', 'lockannot', 'lockannotval', 'show_ls', 'lifestage', 'show_evidence', 'evidence', 'show_sex', 'sx', 'umbrella', 'theme' ];
+  const filterKeys = ['taxonid', 'taxonname', 'lockshow', 'lockannot', 'lockannotval', 'show_ls', 'lifestage', 'show_evidence', 'evidence', 'show_sex', 'sx', 'umbrella', 'theme'];
   let extra = '';
+  let hasUmbrella = false;
+
   filterKeys.forEach(function(key) {
     const val = (winurlparams.get(key) || '').trim();
     if (val) {
+      if (key === 'umbrella') hasUmbrella = true;
       extra += '&' + key + '=' + encodeURIComponent(val);
     }
   });
+
+  // Auto-infer umbrella ID from paramConfig folder (e.g. "rewild/133007" -> "152539") if missing
+  if (!hasUmbrella && paramConfig.includes('/') && typeof UMBRELLA_PATHS !== 'undefined') {
+    const paramFolder = paramConfig.replace(/^\/+/, '').split('/')[0] + '/';
+    const inferredUmbrella = Object.keys(UMBRELLA_PATHS).find(k => /^\d+$/.test(k) && UMBRELLA_PATHS[k] === paramFolder);
+    if (inferredUmbrella) {
+      extra += '&umbrella=' + encodeURIComponent(inferredUmbrella);
+    }
+  }
+
   return extra;
 }
 
