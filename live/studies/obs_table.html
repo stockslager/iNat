@@ -558,14 +558,16 @@ function renderTable(xobj) {
    const activeFieldNames = getFieldNames(appState);
    const activeFieldValues = getFieldValues(appState);
 
-   obsFieldIds.forEach(fid => {
+   obsFieldIds.forEach((fid, idx) => {
       const headerLabel = obsFieldNames[fid] || ('Field #' + fid);
       const matchIdx = activeFieldNames.findIndex(n => n.toLowerCase() === headerLabel.toLowerCase());
       const hasFieldValueFilter = matchIdx >= 0 && Boolean(activeFieldValues[matchIdx]);
 
       let resetFieldLink = '';
       if (hasFieldValueFilter) {
-         let resetState = setFieldFilter(appState, headerLabel, '');
+         let resetState = (idx === 0)
+            ? setFieldFilter(appState, headerLabel, '')
+            : removeFieldFilter(appState, headerLabel);
          resetState = setPage(resetState, '1');
          let resetUrl = window.location.pathname + buildParameterList(resetState);
          resetFieldLink = ' ' + furlHtml(resetUrl, iconHtml);
