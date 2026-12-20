@@ -354,6 +354,12 @@ function buildPage( config ) {
       ? '&taxonid=' + encodeURIComponent(selectedTaxon) + '&lockshow=' + encodeURIComponent(selectedTaxon)
       : '';
 
+    const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
+    // inside updatePreview():
+    if (umbrellaParam) {
+        extraParams += '&umbrella=' + encodeURIComponent(umbrellaParam);
+    }
+
     if (activeParam && ANNOTATION_CONFIG[activeParam]) {
       extraParams += '&' + activeParam + '=yes&lockannot=yes';
       if (selectedVal) {
