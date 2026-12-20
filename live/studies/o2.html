@@ -826,53 +826,6 @@ function buildPage(xobj) {
          });
       }
 
-      // Master page lock/unlock toggle
-      const pageLockLink = faddelem('a', leftGroup, {
-         id: 'page-lock-link',
-         className: 'page-lock-link',
-         style: 'display: none;'
-      });
-
-      function updatePageLockLink() {
-         const liveState = readAppState();
-         const liveTaxonId = String(getTaxonId(liveState) || '').trim();
-         const liveAnnotVal = Boolean(getLifeStage(liveState) || getSex(liveState) || getEvidence(liveState));
-
-         const hasAnyLock = Boolean(
-            getLockShow(liveState) ||
-            getLockAnnot(liveState) === 'yes' ||
-            getLockAnnotVal(liveState) === 'yes'
-         );
-
-         const hasLockableCriteria = Boolean(
-            liveTaxonId ||
-            activeToggleParam ||
-            liveAnnotVal
-         );
-
-         if (!hasAnyLock && !hasLockableCriteria) {
-            pageLockLink.style.display = 'none';
-            return;
-         }
-
-         const lockState = Object.assign({}, liveState, hasAnyLock ? {
-            lockshow:     '',
-            lockannot:    '',
-            lockannotval: ''
-         } : {
-            lockshow:     liveTaxonId || '',
-            lockannot:    activeToggleParam ? 'yes' : '',
-            lockannotval: liveAnnotVal ? 'yes' : ''
-         });
-
-         pageLockLink.href = window.location.pathname + buildParameterList(lockState);
-         pageLockLink.innerText = hasAnyLock ? '🔒' : '🔓';
-         pageLockLink.title = hasAnyLock ? 'Filters locked (click to unlock)' : 'Lock current filters';
-         pageLockLink.style.display = '';
-      }
-
-      updatePageLockLink();
-
       // right box
       if (getLockAnnot(appState) !== 'yes') {
          let rightBox = faddelem('div', infoRow, { className: 'info-box info-box-right radio-group' });
