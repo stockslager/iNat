@@ -114,7 +114,12 @@ function buildPage( config ) {
       'style="display: inline-block; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: \'Helvetica Neue\', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Full Screen \u2197</a>\n' +
       '</p>';
 
-    const mobileIframe = document.getElementById('preview-mobile');
+    const previewIframe = document.getElementById('preview-mobile');
+    if (previewIframe.contentWindow && previewIframe.src) {
+      previewIframe.contentWindow.location.replace(mobileUrl);
+    } else {
+      previewIframe.src = mobileUrl;
+    }
 
     mobileIframe.src = mobileUrl;
     document.getElementById('preview-fullscreen-wrap').innerHTML = fullScreenBtnHtml;
