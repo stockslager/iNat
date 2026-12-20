@@ -160,19 +160,38 @@ async function gatherResources() {
   const json_path = cleanParam.endsWith('.json')
     ? '../../core/json/' + cleanParam
     : '../../core/json/' + cleanParam + '.json';
+  const checkedPaths = [json_path];
 
   try {
-    const config = await configManager.load(json_path);
+    const config = await configManager.load(json_path).catch(async err => {
+      const umbrella = (winurlparams.get('umbrella') || '').trim();
+      if (!umbrella) throw err;
+
+      const folder = typeof getJsonFolder === 'function' ? getJsonFolder(umbrella) : '';
+      const cleanUmbrella = umbrella.replace(/^\/+/, '').replace(/\.json$/i, '');
+      const fallback_path = '../../core/json/' + folder + cleanUmbrella + '.json';
+      checkedPaths.push(fallback_path);
+
+      const fallbackConfig = await configManager.load(fallback_path);
+      const childProjectId = cleanParam.replace(/\.json$/i, '').split('/').pop();
+
+      if (typeof isAllowedMemberProject === 'function' && !isAllowedMemberProject(fallbackConfig, childProjectId)) {
+        throw new Error('Project ' + childProjectId + ' is not listed in member_projects for ' + umbrella);
+      }
+
+      fallbackConfig.project = childProjectId;
+      return fallbackConfig;
+    });
 
     console.log(' config ' + JSON.stringify(config));
     buildPage(config);
 
   } catch (error) {
-    console.error("An error occurred:", error);
+    console.error('Config not found or project not allowed. Checked:', checkedPaths.join(' and '), error);
 
     let displayMsg = error.message;
     if (error.status === 404 || (error.message && (error.message.includes('404') || error.message.includes('Unexpected token')))) {
-      displayMsg = 'Could not find configuration file: ' + json_path;
+      displayMsg = 'Could not find configuration file: ' + checkedPaths.join(' or ');
     }
 
     faddelem('p', document.body, {
@@ -180,6 +199,7 @@ async function gatherResources() {
     });
   }
 }
+
 
 gatherResources();
 </script>
