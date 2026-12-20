@@ -55,12 +55,13 @@
       </label>
     </div>
 
-        <!-- Row 3: Extra Observation Fields (Conditional Multi-Select) -->
-    <label for="obs-fields-select" id="obs-fields-label" style="display: none; font-weight: bold; white-space: nowrap;">Extra Columns:</label>
-    <div id="obs-fields-wrap" style="display: none; align-items: center; gap: 8px;">
-      <select id="obs-fields-select" multiple size="3" style="padding: 4px 8px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333; min-width: 220px;"></select>
+    <!-- Row 3: Extra Observation Fields (Single-Select + Reset) -->
+    <label for="obs-fields-select" id="obs-fields-label" style="display: none; font-weight: bold; white-space: nowrap;">Additional Obs Fields:</label>
+    <div id="obs-fields-wrap" style="display: none; align-items: center; gap: 10px;">
+      <select id="obs-fields-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+      <button type="button" id="obs-fields-reset" style="display: none; border: none; background: none; color: #337ab7; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0;">Reset</button>
     </div>
-
+    
     <!-- Row 3: Annotation Value Dropdown (Conditional) & Save Button (Always Bottom Right) -->
     <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
     <div style="grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
@@ -111,53 +112,67 @@ function getExtraObsFields(config) {
     .filter(id => id && id !== mainFieldId);
 }
 
-function populateObsFieldsDropdown(config) {
+let selectedObsFieldsList = [];
+
+function getObsFieldLabel(config, id) {
+  const allIds   = String((config && config.obs_fields) || '').split(',').map(s => s.trim());
+  const allNames = String((config && (config.field_name || config.fieldname)) || '').split(',').map(s => s.trim());
+  const idx = allIds.indexOf(String(id));
+  return (idx > -1 && allNames[idx]) ? allNames[idx] + ' (' + id + ')' : 'Field #' + id;
+}
+
+function renderObsFieldsUI(config) {
   const labelEl  = document.getElementById('obs-fields-label');
   const wrapEl   = document.getElementById('obs-fields-wrap');
   const selectEl = document.getElementById('obs-fields-select');
+  const resetBtn = document.getElementById('obs-fields-reset');
   if (!labelEl || !wrapEl || !selectEl) return;
 
   const extraIds = getExtraObsFields(config);
-  selectEl.innerHTML = '';
-
   if (extraIds.length === 0) {
     labelEl.style.display = 'none';
     wrapEl.style.display  = 'none';
     return;
   }
 
-  const preselected = (winurlparams.get('obs_fields') || '')
-    .split(',')
-    .map(id => id.trim())
-    .filter(Boolean);
+  selectedObsFieldsList = selectedObsFieldsList.filter(id => extraIds.includes(id));
 
-  // Build optional label lookup if field_name / fieldname is comma-aligned with obs_fields
-  const allIds = String(config.obs_fields || '').split(',').map(s => s.trim());
-  const allNames = String(config.field_name || config.fieldname || '').split(',').map(s => s.trim());
+  selectEl.innerHTML = '';
+  const remainingIds = extraIds.filter(id => !selectedObsFieldsList.includes(id));
 
-  extraIds.forEach(function(id) {
+  const placeholderOpt = document.createElement('option');
+  placeholderOpt.value = '';
+  placeholderOpt.textContent = remainingIds.length > 0 ? '+ Add column...' : 'All columns added';
+  selectEl.appendChild(placeholderOpt);
+
+  remainingIds.forEach(function(id) {
     const opt = document.createElement('option');
     opt.value = id;
-
-    const idx = allIds.indexOf(id);
-    const labelName = (idx > -1 && allNames[idx]) ? allNames[idx] + ' (' + id + ')' : 'Field #' + id;
-    opt.textContent = labelName;
-
-    if (preselected.includes(id)) {
-      opt.selected = true;
-    }
+    opt.textContent = getObsFieldLabel(config, id);
     selectEl.appendChild(opt);
   });
 
-  selectEl.size = Math.min(Math.max(extraIds.length, 2), 5);
+  selectEl.disabled = (remainingIds.length === 0);
+  if (resetBtn) {
+    resetBtn.style.display = selectedObsFieldsList.length > 0 ? 'inline-block' : 'none';
+  }
+
   labelEl.style.display = 'inline-block';
   wrapEl.style.display  = 'flex';
 }
 
+function populateObsFieldsDropdown(config) {
+  const extraIds = getExtraObsFields(config);
+  selectedObsFieldsList = (winurlparams.get('obs_fields') || '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(id => id && extraIds.includes(id));
+
+  renderObsFieldsUI(config);
+}
+
 function getSelectedObsFields() {
-  const selectEl = document.getElementById('obs-fields-select');
-  if (!selectEl) return [];
-  return Array.from(selectEl.selectedOptions).map(opt => opt.value).filter(Boolean);
+  return selectedObsFieldsList.slice();
 }
 
 function populateTaxonDropdown(config, defaultSubIcons = []) {
@@ -358,7 +373,23 @@ function buildPage( config ) {
 
   const obsFieldsSelect = document.getElementById('obs-fields-select');
   if (obsFieldsSelect) {
-    obsFieldsSelect.addEventListener('change', updatePreview);
+    obsFieldsSelect.addEventListener('change', function() {
+      const pickedId = this.value;
+      if (pickedId && !selectedObsFieldsList.includes(pickedId)) {
+        selectedObsFieldsList.push(pickedId);
+        renderObsFieldsUI(config);
+        updatePreview();
+      }
+    });
+  }
+
+  const obsFieldsReset = document.getElementById('obs-fields-reset');
+  if (obsFieldsReset) {
+    obsFieldsReset.addEventListener('click', function() {
+      selectedObsFieldsList = [];
+      renderObsFieldsUI(config);
+      updatePreview();
+    });
   }
 
   document.getElementById('taxon-select').addEventListener('change', updatePreview);
