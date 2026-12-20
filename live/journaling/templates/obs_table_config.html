@@ -70,7 +70,10 @@
       </div>
     </div>
 
-    <a id="save-config-btn" href="#" style="display: inline-block; margin-left: auto; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Save Configuration</a>
+    <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+      <a id="build-journal-btn" href="#" style="display: inline-block; background-color: #ffffff; color: #337ab7; border: 1px solid #337ab7; padding: 7px 16px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px;">Build Journal Post</a>
+      <a id="done-fullscreen-btn" href="#" style="display: inline-block; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Open Full Screen</a>
+    </div>
   </div>
 
   <!-- 3. Divider Line -->
@@ -319,7 +322,8 @@ function buildPage( config ) {
     populateAnnotationValues(initParam, initVal);
   }
 
-  const baseTableUrl = '../../studies/obs_table.html';
+  const baseTableUrl  = '../../studies/obs_table.html';
+  const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
 
   function updatePreview() {
     const selectedTaxon     = document.getElementById('taxon-select').value;
@@ -351,14 +355,24 @@ function buildPage( config ) {
       extraParams += '&theme=' + encodeURIComponent(selectedTheme);
     }
 
+    if (umbrellaParam) {
+      extraParams += '&umbrella=' + encodeURIComponent(umbrellaParam);
+    }
+
     const mobileUrl = baseTableUrl + '?params=' + encodeURIComponent(paramConfig) +
       '&component=studies&studytitle=' + encodeURIComponent(studyTitle) +
       activeConfigParams + extraParams + '&outlinks=off&blanktargs=yes&hide_dash=yes';
 
     document.getElementById('preview-mobile').src = mobileUrl;
 
-    const returnPage = 'plant_monitoring_table.html';
-    document.getElementById('save-config-btn').href = returnPage + window.location.search;
+    const fullScreenUrl = baseTableUrl + '?params=' + encodeURIComponent(paramConfig) +
+      '&component=studies&studytitle=' + encodeURIComponent(studyTitle) +
+      activeConfigParams + extraParams;
+
+    const buildJournalBtn   = document.getElementById('build-journal-btn');
+    const doneFullScreenBtn = document.getElementById('done-fullscreen-btn');
+    if (buildJournalBtn)   { buildJournalBtn.href   = 'plant_monitoring_table.html' + window.location.search; }
+    if (doneFullScreenBtn) { doneFullScreenBtn.href = fullScreenUrl; }
   }
 
   document.querySelectorAll('.annotation-toggle').forEach(cb => {
