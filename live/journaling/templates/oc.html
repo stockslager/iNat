@@ -304,21 +304,22 @@ function buildPage( config ) {
     populateAnnotationValues(initParam, initVal);
   }
 
-  const configParams = buildObsTableParams(config, [], selectedObsFields.join(','));
   const baseTableUrl = '../../studies/obs_table.html';
 
   function updatePreview() {
-    const selectedTaxon = document.getElementById('taxon-select').value;
-    const activeParam   = getActiveAnnotationParam();
-    const selectedVal   = document.getElementById('annotation-value-select').value;
-    const selectedTheme = themeSelect ? themeSelect.value.trim().toLowerCase() : '';
+    const selectedTaxon     = document.getElementById('taxon-select').value;
+    const activeParam       = getActiveAnnotationParam();
+    const selectedVal       = document.getElementById('annotation-value-select').value;
+    const selectedTheme     = themeSelect ? themeSelect.value.trim().toLowerCase() : '';
     const selectedObsFields = getSelectedObsFields();
 
     if (typeof setTheme === 'function') {
       appState = setTheme(appState, selectedTheme);
     }
 
-    syncPageUrlParams(selectedTaxon, activeParam, selectedVal, selectedTheme);
+    syncPageUrlParams(selectedTaxon, activeParam, selectedVal, selectedTheme, selectedObsFields);
+
+    const activeConfigParams = buildObsTableParams(config, [], selectedObsFields.join(','));
 
     let extraParams = selectedTaxon
       ? '&taxonid=' + encodeURIComponent(selectedTaxon) + '&lockshow=' + encodeURIComponent(selectedTaxon)
@@ -335,18 +336,9 @@ function buildPage( config ) {
       extraParams += '&theme=' + encodeURIComponent(selectedTheme);
     }
 
-    let activeConfigParams = configParams;
-    if (selectedObsFields.length > 0) {
-      const combinedFields = config.field_id
-        ? [String(config.field_id).trim()].concat(selectedObsFields)
-        : selectedObsFields;
-      activeConfigParams = activeConfigParams.replace(/(&|\?)obs_fields=[^&]*/g, '');
-      extraParams += '&obs_fields=' + encodeURIComponent(combinedFields.join(','));
-    }
-    
     const mobileUrl = baseTableUrl + '?params=' + encodeURIComponent(paramConfig) +
       '&component=studies&studytitle=' + encodeURIComponent(studyTitle) +
-      configParams + extraParams + '&outlinks=off&blanktargs=yes&hide_dash=yes';
+      activeConfigParams + extraParams + '&outlinks=off&blanktargs=yes&hide_dash=yes';
 
     document.getElementById('preview-mobile').src = mobileUrl;
 
