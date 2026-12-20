@@ -101,8 +101,6 @@ function buildPage( config ) {
     const savedFilters   = buildSavedFilterParams();
 
     const journalTitle = '<h3>Interactions Data Table</h3>\n';
-    const introHtml =
-      '<p>The interactions data table allows searching and filtering by flora or fauna.  You can access \"<strong>Full Screen</strong>\" mode by clicking the blue button below and to the right of the embedded table.  This table displays a specific <em>type</em> of observation. An observation where the observer records the plant species that an insect is visiting. We love seeing this data because it justifies the lengths we\'ve gone to in caring for this space. The plant species needs to be recorded in the "<strong>Plant that the organism was found on</strong>" observation field for an insect observation to be counted. If you forget, the ' + projectName + ' data curator will add the information for you provided the curator is to able discern the plant information via your photos.</p>';
 
     const baseTableUrl = 'https://' + 'stockslager.github.io/iNat/live/studies/obs_table.html';
     const mobileUrl = baseTableUrl + '?params=' +
@@ -116,10 +114,8 @@ function buildPage( config ) {
       'style="display: inline-block; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: \'Helvetica Neue\', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Full Screen \u2197</a>\n' +
       '</p>';
 
-    const introEl = document.getElementById('preview-intro');
     const mobileIframe = document.getElementById('preview-mobile');
 
-    introEl.innerHTML = journalTitle + introHtml;
     mobileIframe.src = mobileUrl;
     document.getElementById('preview-fullscreen-wrap').innerHTML = fullScreenBtnHtml;
 
@@ -127,9 +123,6 @@ function buildPage( config ) {
 
     function buildEmbedSnippet() {
       return (
-        '<div style="width: 100%; margin: 0 0 16px 0; box-sizing: border-box;">\n' +  
-        introHtml + '\n' +
-        '</div>\n\n' +
         '<iframe src="' + mobileUrl + '" width="100%" height="' + TABLE_HEIGHT + '" style="border-radius:12px; width: 100%; border: none; display: block; margin: 0; padding: 0;" title="Field Study Table"></iframe>\n\n' +
         fullScreenBtnHtml + '\n'
       );
