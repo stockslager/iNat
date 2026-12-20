@@ -435,6 +435,15 @@ function buildPage( config ) {
   updatePreview();
 }
 
+function isAllowedMemberProject(umbrellaCfg, childId) {
+  if (!umbrellaCfg || !umbrellaCfg.member_projects || !childId) return false;
+  const raw = Array.isArray(umbrellaCfg.member_projects)
+    ? umbrellaCfg.member_projects.join(',')
+    : String(umbrellaCfg.member_projects);
+  const allowedIds = raw.split(',').map(id => id.trim()).filter(Boolean);
+  return allowedIds.includes(String(childId).trim());
+}
+
 async function gatherResources() {
   if (!paramConfig || !projectName) {
     buildPage(null);
@@ -442,15 +451,20 @@ async function gatherResources() {
   }
 
   const configManager = new ConfigManager();
-  const cleanParam = paramConfig.replace(/^\/+/, '');
-  const json_path = cleanParam.endsWith('.json')
-    ? '../../core/json/' + cleanParam
-    : '../../core/json/' + cleanParam + '.json';
+  const cleanParam = paramConfig.replace(/^\/+/, '').replace(/\.json$/i, '');
+  const json_path = '../../core/json/' + cleanParam + '.json';
   const checkedPaths = [json_path];
 
   try {
     const config = await configManager.load(json_path).catch(async err => {
-      const umbrella = (winurlparams.get('umbrella') || '').trim();
+      let umbrella = (winurlparams.get('umbrella') || '').trim();
+
+      // Auto-infer umbrella ID from folder prefix (e.g. "rewild/133007" -> "152539") if &umbrella= wasn't passed
+      if (!umbrella && cleanParam.includes('/') && typeof UMBRELLA_PATHS !== 'undefined') {
+        const paramFolder = cleanParam.split('/')[0] + '/';
+        umbrella = Object.keys(UMBRELLA_PATHS).find(k => /^\d+$/.test(k) && UMBRELLA_PATHS[k] === paramFolder) || '';
+      }
+
       if (!umbrella) throw err;
 
       const folder = typeof getJsonFolder === 'function' ? getJsonFolder(umbrella) : '';
@@ -459,9 +473,9 @@ async function gatherResources() {
       checkedPaths.push(fallback_path);
 
       const fallbackConfig = await configManager.load(fallback_path);
-      const childProjectId = cleanParam.replace(/\.json$/i, '').split('/').pop();
+      const childProjectId = cleanParam.split('/').pop();
 
-      if (typeof isAllowedMemberProject === 'function' && !isAllowedMemberProject(fallbackConfig, childProjectId)) {
+      if (!isAllowedMemberProject(fallbackConfig, childProjectId)) {
         throw new Error('Project ' + childProjectId + ' is not listed in member_projects for ' + umbrella);
       }
 
