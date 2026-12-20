@@ -739,6 +739,7 @@ function buildPage(xobj) {
       );
 
       if (hasAnyFilter) {
+         const existingFieldNames = getFieldNames(appState);
          let clearedState = Object.assign({}, appState, {
             page: '1',
             taxonid: lockedTaxonId || '',
@@ -752,7 +753,8 @@ function buildPage(xobj) {
             sx:        isAnnotValLocked ? appState.sx        : '',
             evidence:  isAnnotValLocked ? appState.evidence  : '',
             activityfilter: '',
-            fieldvalues: getFieldNames(appState).map(() => '')
+            fieldnames:  existingFieldNames.length > 0 ? [existingFieldNames[0]] : [],
+            fieldvalues: existingFieldNames.length > 0 ? [''] : []
          });
          let clearUrl = window.location.pathname + buildParameterList(clearedState);
          if (lockedTaxonId && !clearUrl.includes('lockshow=')) {
