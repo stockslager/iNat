@@ -33,45 +33,44 @@
     </ol>
   </details>
 
-  <!-- 2. Configuration Controls (2-Column Aligned Grid) -->
-  <div id="config-controls" style="margin: 16px 0 0 0; display: grid; grid-template-columns: max-content 1fr; row-gap: 12px; column-gap: 14px; align-items: center; font-size: 14px; color: #333333;">
-    <!-- Row 1: Taxon Dropdown -->
-    <label for="taxon-select" style="font-weight: bold; white-space: nowrap;">Initial Filter (Show):</label>
-    <div>
-      <select id="taxon-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+  <!-- 2. Configuration Controls + Bottom-Right Save Button -->
+  <div style="margin: 16px 0 0 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;">
+    <div id="config-controls" style="display: grid; grid-template-columns: max-content 1fr; row-gap: 12px; column-gap: 14px; align-items: center; font-size: 14px; color: #333333;">
+      <!-- Row 1: Taxon Dropdown -->
+      <label for="taxon-select" style="font-weight: bold; white-space: nowrap;">Initial Filter (Show):</label>
+      <div>
+        <select id="taxon-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+      </div>
+
+      <!-- Row 2: Annotation Checkboxes -->
+      <strong style="font-weight: bold; white-space: nowrap;">Annotations:</strong>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" class="annotation-toggle" data-param="show_ls" /> Life Stage
+        </label>
+        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" class="annotation-toggle" data-param="show_evidence" /> Evidence
+        </label>
+        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" class="annotation-toggle" data-param="show_sex" /> Sex
+        </label>
+      </div>
+
+      <!-- Row 3: Annotation Value Dropdown (Collapses completely when hidden) -->
+      <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
+      <div id="annotation-value-wrap" style="display: none; align-items: center;">
+        <select id="annotation-value-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+      </div>
+
+      <!-- Row 4: Extra Observation Fields (Single-Select + Reset) -->
+      <label for="obs-fields-select" id="obs-fields-label" style="display: none; font-weight: bold; white-space: nowrap;">Additional Obs Fields:</label>
+      <div id="obs-fields-wrap" style="display: none; align-items: center; gap: 10px;">
+        <select id="obs-fields-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+        <button type="button" id="obs-fields-reset" style="display: none; border: none; background: none; color: #337ab7; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0;">Reset</button>
+      </div>
     </div>
 
-    <!-- Row 2: Annotation Checkboxes -->
-    <strong style="font-weight: bold; white-space: nowrap;">Annotations:</strong>
-    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
-      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-        <input type="checkbox" class="annotation-toggle" data-param="show_ls" /> Life Stage
-      </label>
-      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-        <input type="checkbox" class="annotation-toggle" data-param="show_evidence" /> Evidence
-      </label>
-      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-        <input type="checkbox" class="annotation-toggle" data-param="show_sex" /> Sex
-      </label>
-    </div>
-
-    <!-- Row 3: Annotation Value Dropdown (Collapses completely when hidden) -->
-    <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
-    <div id="annotation-value-wrap" style="display: none; align-items: center;">
-      <select id="annotation-value-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
-    </div>
-
-    <!-- Row 4: Extra Observation Fields (Single-Select + Reset) -->
-    <label for="obs-fields-select" id="obs-fields-label" style="display: none; font-weight: bold; white-space: nowrap;">Additional Obs Fields:</label>
-    <div id="obs-fields-wrap" style="display: none; align-items: center; gap: 10px;">
-      <select id="obs-fields-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
-      <button type="button" id="obs-fields-reset" style="display: none; border: none; background: none; color: #337ab7; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0;">Reset</button>
-    </div>
-
-    <!-- Row 5: Save Button (Always at the bottom right) -->
-    <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: 4px;">
-      <a id="save-config-btn" href="#" style="display: inline-block; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Save Configuration</a>
-    </div>
+    <a id="save-config-btn" href="#" style="display: inline-block; margin-left: auto; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Save Configuration</a>
   </div>
 
   <!-- 3. Divider Line -->
