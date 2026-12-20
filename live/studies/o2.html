@@ -767,41 +767,52 @@ function buildPage(xobj) {
          });
       }
 
-      const hasAnyLock = Boolean(
-         getLockShow(appState) ||
-         getLockAnnot(appState) === 'yes' ||
-         getLockAnnotVal(appState) === 'yes'
-      );
+      // Master page lock/unlock toggle
+      const pageLockLink = faddelem('a', leftGroup, {
+         id: 'page-lock-link',
+         className: 'page-lock-link',
+         style: 'display: none;'
+      });
 
-      const hasLockableCriteria = Boolean(
-         currentTaxonId ||
-         activeToggleParam ||
-         getLifeStage(appState) ||
-         getSex(appState) ||
-         getEvidence(appState)
-      );
+      function updatePageLockLink() {
+         const liveState = readAppState();
+         const liveTaxonId = String(getTaxonId(liveState) || '').trim();
+         const liveAnnotVal = Boolean(getLifeStage(liveState) || getSex(liveState) || getEvidence(liveState));
 
-      if (hasAnyLock || hasLockableCriteria) {
-         const hasAnnotVal = Boolean(getLifeStage(appState) || getSex(appState) || getEvidence(appState));
+         const hasAnyLock = Boolean(
+            getLockShow(liveState) ||
+            getLockAnnot(liveState) === 'yes' ||
+            getLockAnnotVal(liveState) === 'yes'
+         );
 
-         const lockState = Object.assign({}, appState, hasAnyLock ? {
+         const hasLockableCriteria = Boolean(
+            liveTaxonId ||
+            activeToggleParam ||
+            liveAnnotVal
+         );
+
+         if (!hasAnyLock && !hasLockableCriteria) {
+            pageLockLink.style.display = 'none';
+            return;
+         }
+
+         const lockState = Object.assign({}, liveState, hasAnyLock ? {
             lockshow:     '',
             lockannot:    '',
             lockannotval: ''
          } : {
-            lockshow:     currentTaxonId || '',
+            lockshow:     liveTaxonId || '',
             lockannot:    activeToggleParam ? 'yes' : '',
-            lockannotval: hasAnnotVal ? 'yes' : ''
+            lockannotval: liveAnnotVal ? 'yes' : ''
          });
 
-         const lockUrl = window.location.pathname + buildParameterList(lockState);
-         faddelem('a', leftGroup, {
-            className: 'page-lock-link',
-            href: lockUrl,
-            innerText: hasAnyLock ? '🔒' : '🔓',
-            title: hasAnyLock ? 'Filters locked (click to unlock)' : 'Lock current filters'
-         });
+         pageLockLink.href = window.location.pathname + buildParameterList(lockState);
+         pageLockLink.innerText = hasAnyLock ? '🔒' : '🔓';
+         pageLockLink.title = hasAnyLock ? 'Filters locked (click to unlock)' : 'Lock current filters';
+         pageLockLink.style.display = '';
       }
+
+      updatePageLockLink();
 
       // right box
       if (getLockAnnot(appState) !== 'yes') {
@@ -864,6 +875,7 @@ function buildPage(xobj) {
                winurlsearchstr = winurlparams.toString() ? '?' + winurlparams.toString() : '';
                window.history.replaceState(null, '', winurlexsearchstr + winurlsearchstr);
 
+               updatePageLockLink();
                renderTable(xobj);
             });
          });
