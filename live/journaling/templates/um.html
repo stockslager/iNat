@@ -36,16 +36,17 @@
     flex-direction: column;
     border: 1px solid #d0d7de;
     border-radius: 8px;
-    background-color: #ffffff;
+    background-color: #f4f9fd;
     overflow: hidden;
     text-decoration: none;
     color: #222222;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
   }
   a.project-tile:hover {
     transform: translateY(-2px);
     border-color: #337ab7;
+    background-color: #eaf3fb;
     box-shadow: 0 4px 10px rgba(51, 122, 183, 0.16);
     text-decoration: none;
     color: #337ab7;
@@ -261,10 +262,14 @@ async function buildPage(umbrellaProject, memberProjects) {
     }
 
     // Status pill in top-right corner of tile
-    faddelem('span', thumbWrap, {
-      className: 'tile-badge',
-      textContent: !activeCfg ? 'Unconfigured' : (usesFallback ? 'Default' : 'Custom')
-    });
+    // Only show status pill on unconfigured tiles
+    // Show status pill for Unconfigured and Custom tiles (omit for Default)
+    if (!activeCfg || !usesFallback) {
+      faddelem('span', thumbWrap, {
+        className: 'tile-badge',
+        textContent: !activeCfg ? 'Unconfigured' : 'Custom'
+      });
+    }
 
     // Tile Text Body
     const bodyEl = faddelem('div', tileEl, { className: 'tile-body' });
