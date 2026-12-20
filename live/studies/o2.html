@@ -558,14 +558,16 @@ function renderTable(xobj) {
    const activeFieldNames = getFieldNames(appState);
    const activeFieldValues = getFieldValues(appState);
 
-   obsFieldIds.forEach(fid => {
+   obsFieldIds.forEach((fid, idx) => {
       const headerLabel = obsFieldNames[fid] || ('Field #' + fid);
       const matchIdx = activeFieldNames.findIndex(n => n.toLowerCase() === headerLabel.toLowerCase());
       const hasFieldValueFilter = matchIdx >= 0 && Boolean(activeFieldValues[matchIdx]);
 
       let resetFieldLink = '';
       if (hasFieldValueFilter) {
-         let resetState = setFieldFilter(appState, headerLabel, '');
+         let resetState = (idx === 0)
+            ? setFieldFilter(appState, headerLabel, '')
+            : removeFieldFilter(appState, headerLabel);
          resetState = setPage(resetState, '1');
          let resetUrl = window.location.pathname + buildParameterList(resetState);
          resetFieldLink = ' ' + furlHtml(resetUrl, iconHtml);
@@ -737,6 +739,7 @@ function buildPage(xobj) {
       );
 
       if (hasAnyFilter) {
+         const existingFieldNames = getFieldNames(appState);
          let clearedState = Object.assign({}, appState, {
             page: '1',
             taxonid: lockedTaxonId || '',
@@ -750,7 +753,8 @@ function buildPage(xobj) {
             sx:        isAnnotValLocked ? appState.sx        : '',
             evidence:  isAnnotValLocked ? appState.evidence  : '',
             activityfilter: '',
-            fieldvalues: getFieldNames(appState).map(() => '')
+            fieldnames:  existingFieldNames.length > 0 ? [existingFieldNames[0]] : [],
+            fieldvalues: existingFieldNames.length > 0 ? [''] : []
          });
          let clearUrl = window.location.pathname + buildParameterList(clearedState);
          if (lockedTaxonId && !clearUrl.includes('lockshow=')) {
@@ -760,6 +764,42 @@ function buildPage(xobj) {
             className: 'clear-filters-link',
             href: clearUrl,
             innerText: 'clear all filters'
+         });
+      }
+
+      const hasAnyLock = Boolean(
+         getLockShow(appState) ||
+         getLockAnnot(appState) === 'yes' ||
+         getLockAnnotVal(appState) === 'yes'
+      );
+
+      const hasLockableCriteria = Boolean(
+         currentTaxonId ||
+         activeToggleParam ||
+         getLifeStage(appState) ||
+         getSex(appState) ||
+         getEvidence(appState)
+      );
+
+      if (hasAnyLock || hasLockableCriteria) {
+         const hasAnnotVal = Boolean(getLifeStage(appState) || getSex(appState) || getEvidence(appState));
+
+         const lockState = Object.assign({}, appState, hasAnyLock ? {
+            lockshow:     '',
+            lockannot:    '',
+            lockannotval: ''
+         } : {
+            lockshow:     currentTaxonId || '',
+            lockannot:    activeToggleParam ? 'yes' : '',
+            lockannotval: hasAnnotVal ? 'yes' : ''
+         });
+
+         const lockUrl = window.location.pathname + buildParameterList(lockState);
+         faddelem('a', leftGroup, {
+            className: 'page-lock-link',
+            href: lockUrl,
+            innerText: hasAnyLock ? '🔒' : '🔓',
+            title: hasAnyLock ? 'Filters locked (click to unlock)' : 'Lock current filters'
          });
       }
 
