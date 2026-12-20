@@ -373,7 +373,12 @@ function buildPage( config ) {
       '&component=studies&studytitle=' + encodeURIComponent(studyTitle) +
       activeConfigParams + extraParams + '&outlinks=off&blanktargs=yes&hide_dash=yes';
 
-    document.getElementById('preview-mobile').src = mobileUrl;
+    const previewIframe = document.getElementById('preview-mobile');
+    if (previewIframe.contentWindow && previewIframe.src) {
+      previewIframe.contentWindow.location.replace(mobileUrl);
+    } else {
+      previewIframe.src = mobileUrl;
+    }
 
     const fullScreenUrl = baseTableUrl + '?params=' + encodeURIComponent(paramConfig) +
       '&component=studies&studytitle=' + encodeURIComponent(studyTitle) +
