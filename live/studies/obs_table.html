@@ -932,7 +932,7 @@ async function gatherResources() {
    const configManager = new ConfigManager();
 
    let api_base = 'https://' + 'api.inaturalist.org/v2/observations?fields=all';
-   const cleanParam = getParams(appState).replace(/^\/+/, '');
+   const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
    if (!cleanParam) {
       renderErrorCard('⚠️<br><br>Project url param missing.');
       throw new Error('Project url param missing.');
@@ -947,7 +947,8 @@ async function gatherResources() {
          if (!umbrella) throw err;
 
          const folder = typeof getJsonFolder === 'function' ? getJsonFolder(umbrella) : '';
-         const fallback_path = json_root + folder + umbrella + '.json';
+         const cleanUmbrella = umbrella.replace(/^\/+/, '').replace(/\.json$/i, '');
+         const fallback_path = json_root + folder + cleanUmbrella + '.json';
          checkedPaths.push(fallback_path);
 
          const fallbackConfig = await configManager.load(fallback_path);
