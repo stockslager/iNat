@@ -692,13 +692,22 @@ function sortWithNull(arr, ascending = true) {
   return arr;
 }
 
-function buildObsTableParams(config, defaultSubIcons = []) {
+function buildObsTableParams(config, defaultSubIcons = [], overrideObsFields = '' ) {
     if (!config) {
         console.log('No config passed to buildObsTableParams');
         return '';
     }
 
-    const obsFields = config.obs_fields || config.field_id || '';
+    let obsFields = config.field_id || '';
+    if (overrideObsFields) {
+        const mainFieldId = String(config.field_id || '').trim();
+        const selectedList = String(overrideObsFields).split(',').map(s => s.trim()).filter(Boolean);
+        const combined = mainFieldId
+            ? [mainFieldId].concat(selectedList.filter(id => id !== mainFieldId))
+            : selectedList;
+        obsFields = combined.join(',');
+    }
+
     const fieldName = config.field_name || '';
 
     let configParams  = obsFields          ? '&obs_fields='  + encodeURIComponent(obsFields) : '';
