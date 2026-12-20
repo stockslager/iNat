@@ -14,19 +14,19 @@
 <link rel="stylesheet" type="text/css"       href="../../core/css/journal.css" />
 <title>iNat Umbrella Manager</title>
 <style>
-  ul.umbrella-list {
+  ul.member-list {
     list-style: none;
     padding: 0;
     margin: 16px 0;
   }
-  ul.umbrella-list li {
+  ul.member-list li {
     margin: 10px 0;
     border: 1px solid #dddddd;
     border-radius: 6px;
     background-color: #f9f9f9;
     overflow: hidden;
   }
-  ul.umbrella-list li a {
+  ul.member-list li a {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -36,14 +36,23 @@
     color: #222222;
     text-decoration: none;
   }
-  ul.umbrella-list li a:hover {
+  ul.member-list li a:hover {
     background-color: #f2f2f2;
     color: #337ab7;
   }
-  ul.umbrella-list li span.umbrella-meta {
+  ul.member-list li span.member-meta {
     font-size: 13px;
     font-weight: normal;
     color: #666666;
+  }
+  ul.member-list li.unconfigured {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    font-size: 15px;
+    color: #777777;
+    background-color: #fcfcfc;
   }
 </style>
 </head>
@@ -53,69 +62,96 @@
 <script type="text/javascript" src="../../core/js/api_fetch.js"></script>
 
 <script>
-const INAT_API_V2 = 'https://' + 'api.inaturalist.org/v2';
+const winurlparams  = new URLSearchParams(window.location.search);
+const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
+const INAT_API_V2   = 'https://' + 'api.inaturalist.org/v2';
 
-function getUniqueUmbrellas() {
-  if (typeof UMBRELLA_PATHS === 'undefined' || !UMBRELLA_PATHS) {
-    return [];
-  }
+function getMemberProjectIds(umbrellaProject) {
+  const rules = Array.isArray(umbrellaProject.project_observation_rules)
+    ? umbrellaProject.project_observation_rules
+    : [];
 
-  const byFolder = {};
-  Object.keys(UMBRELLA_PATHS).forEach(function(key) {
-    const folder = UMBRELLA_PATHS[key];
-    if (!byFolder[folder]) {
-      byFolder[folder] = { folder: folder, id: '', slug: '' };
-    }
-    if (/^\d+$/.test(key)) {
-      byFolder[folder].id = key;
-    } else {
-      byFolder[folder].slug = key;
-    }
-  });
+  const ids = rules
+    .filter(r => r && r.operand_type === 'Project' && r.operand_id)
+    .map(r => r.operand_id);
 
-  return Object.values(byFolder);
+  return Array.from(new Set(ids));
 }
 
-async function buildPage(umbrellas, projectMap) {
-  faddelem('h2', document.body, { textContent: 'iNaturalist Umbrella Projects' });
-  faddelem('p', document.body, { textContent: 'Select an umbrella project below to configure its observation table:' });
+function isAllowedMemberProject(umbrellaCfg, childId) {
+  if (!umbrellaCfg || !umbrellaCfg.member_projects || !childId) return false;
+  const raw = Array.isArray(umbrellaCfg.member_projects)
+    ? umbrellaCfg.member_projects.join(',')
+    : String(umbrellaCfg.member_projects);
+  const allowedIds = raw.split(',').map(id => id.trim()).filter(Boolean);
+  return allowedIds.includes(String(childId).trim());
+}
 
-  if (!umbrellas || umbrellas.length === 0) {
-    faddelem('p', document.body, { textContent: 'No umbrella projects found in UMBRELLA_PATHS.' });
+async function fetchJsonSafe(url) {
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+async function buildPage(umbrellaProject, memberProjects) {
+  const umbrellaTitle = umbrellaProject.title || ('Umbrella #' + umbrellaProject.id);
+  document.title = umbrellaTitle + ' - Manager';
+
+  faddelem('h2', document.body, { textContent: umbrellaTitle });
+  faddelem('p', document.body, { textContent: 'Select a member project below to configure its observation table:' });
+
+  if (!memberProjects || memberProjects.length === 0) {
+    faddelem('p', document.body, { textContent: 'No member projects found for this umbrella.' });
     return;
   }
 
-  const sorted = umbrellas.slice().sort(function(a, b) {
-    const titleA = (projectMap[a.id] && projectMap[a.id].title) || a.slug || a.id;
-    const titleB = (projectMap[b.id] && projectMap[b.id].title) || b.slug || b.id;
-    return titleA.localeCompare(titleB);
+  const jsonFolder = typeof getJsonFolder === 'function'
+    ? (getJsonFolder(umbrellaParam) || getJsonFolder(String(umbrellaProject.id)))
+    : '';
+
+  // Load umbrella fallback config if one exists
+  const umbrellaJsonKey  = umbrellaParam || String(umbrellaProject.id);
+  const umbrellaFallback = await fetchJsonSafe('../../core/json/' + jsonFolder + umbrellaJsonKey + '.json');
+
+  const sorted = memberProjects.slice().sort(function(a, b) {
+    return (a.title || '').localeCompare(b.title || '');
   });
 
-  const listEl = faddelem('ul', document.body, { className: 'umbrella-list' });
+  const listEl = faddelem('ul', document.body, { className: 'member-list' });
 
-  for (const item of sorted) {
-    const proj = projectMap[item.id] || {};
-    const projectTitle = (proj.title || item.slug || ('Project #' + item.id)).trim();
-    const configKey = item.id || item.slug;
-    const paramsVal = item.folder + configKey;
+  for (const proj of sorted) {
+    const projId    = String(proj.id);
+    const projTitle = (proj.title || ('Project #' + projId)).trim();
+    const paramsVal = jsonFolder + projId;
 
-    let studyTitle = 'Interactions';
-    try {
-      const cfgResp = await fetch('../../core/json/' + paramsVal + '.json');
-      if (cfgResp.ok) {
-        const rawCfg = await cfgResp.json();
-        if (rawCfg && rawCfg.study_title) {
-          studyTitle = rawCfg.study_title.trim();
-        }
-      }
-    } catch (e) {
-      // Fall back to default studyTitle if .json isn't present yet
+    // Check for dedicated child .json first, then umbrella default fallback
+    const childCfg = await fetchJsonSafe('../../core/json/' + paramsVal + '.json');
+    const usesFallback = !childCfg && umbrellaFallback && isAllowedMemberProject(umbrellaFallback, projId);
+    const activeCfg = childCfg || (usesFallback ? umbrellaFallback : null);
+
+    if (!activeCfg) {
+      const li = faddelem('li', listEl, { className: 'unconfigured' });
+      faddelem('span', li, { textContent: projTitle });
+      faddelem('span', li, {
+        className: 'member-meta',
+        textContent: 'Not configured (' + paramsVal + '.json)'
+      });
+      continue;
     }
 
-    const configUrl = './obs_table_config.html'
+    const studyTitle = (activeCfg.study_title || 'Interactions').trim();
+    let configUrl = './obs_table_config.html'
       + '?params=' + encodeURIComponent(paramsVal)
-      + '&project_name=' + encodeURIComponent(projectTitle)
+      + '&project_name=' + encodeURIComponent(projTitle)
       + '&study_title=' + encodeURIComponent(studyTitle);
+
+    if (usesFallback) {
+      configUrl += '&umbrella=' + encodeURIComponent(umbrellaJsonKey);
+    }
 
     const li = faddelem('li', listEl);
     const link = faddelem('a', li, {
@@ -124,36 +160,57 @@ async function buildPage(umbrellas, projectMap) {
       rel: 'noopener noreferrer'
     });
 
-    faddelem('span', link, { textContent: projectTitle + ' ↗' });
+    faddelem('span', link, { textContent: projTitle + ' ↗' });
     faddelem('span', link, {
-      className: 'umbrella-meta',
-      textContent: paramsVal + '.json'
+      className: 'member-meta',
+      textContent: usesFallback ? ('Default (' + umbrellaJsonKey + '.json)') : (paramsVal + '.json')
     });
   }
 }
 
 async function gatherResources() {
-  const umbrellas = getUniqueUmbrellas();
-  const numericIds = umbrellas.map(u => u.id).filter(Boolean);
-  const projectMap = {};
-
-  if (numericIds.length > 0) {
-    const url = INAT_API_V2 + '/projects?id=' + numericIds.join(',') + '&per_page=100&fields=(id:!t,title:!t,slug:!t)';
-    try {
-      const resp = (typeof apiFetch === 'function')
-        ? await apiFetch(url)
-        : await (await fetch(url)).json();
-
-      const results = (resp && resp.results) || [];
-      results.forEach(function(p) {
-        projectMap[String(p.id)] = p;
-      });
-    } catch (err) {
-      console.error('Failed to fetch umbrella titles from iNaturalist:', err);
-    }
+  if (!umbrellaParam) {
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>Missing required URL parameter: <strong>umbrella</strong><br><br>Example: ?umbrella=152539</span>'
+    });
+    return;
   }
 
-  await buildPage(umbrellas, projectMap);
+  try {
+    const umbrellaUrl = INAT_API_V2 + '/projects/' + encodeURIComponent(umbrellaParam)
+      + '?fields=(id:!t,title:!t,slug:!t,project_observation_rules:(operand_id:!t,operand_type:!t))';
+    const umbrellaResp = (typeof apiFetch === 'function')
+      ? await apiFetch(umbrellaUrl)
+      : await (await fetch(umbrellaUrl)).json();
+
+    const umbrellaProject = umbrellaResp && umbrellaResp.results && umbrellaResp.results[0];
+    if (!umbrellaProject) {
+      faddelem('p', document.body, {
+        innerHTML: '<span id="error">⚠️<br><br>Umbrella project not found: ' + umbrellaParam + '</span>'
+      });
+      return;
+    }
+
+    const memberIds = getMemberProjectIds(umbrellaProject);
+    let memberProjects = [];
+
+    if (memberIds.length > 0) {
+      const membersUrl = INAT_API_V2 + '/projects?id=' + memberIds.join(',')
+        + '&per_page=200&fields=(id:!t,title:!t,slug:!t)';
+      const membersResp = (typeof apiFetch === 'function')
+        ? await apiFetch(membersUrl)
+        : await (await fetch(membersUrl)).json();
+
+      memberProjects = (membersResp && membersResp.results) || [];
+    }
+
+    await buildPage(umbrellaProject, memberProjects);
+  } catch (error) {
+    console.error('An error occurred:', error);
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>Error loading umbrella project data: ' + error.message + '</span>'
+    });
+  }
 }
 
 gatherResources();
@@ -161,3 +218,4 @@ gatherResources();
 </body>
 
 </html>
+
