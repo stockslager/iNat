@@ -34,54 +34,54 @@
   </details>
 
   <!-- 2. Configuration Controls + Bottom-Right Action Buttons -->
-  <div style="margin: 16px 0 0 0; width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;">
-    <div id="config-controls" style="flex: 1 1 auto; display: grid; grid-template-columns: max-content 1fr; row-gap: 12px; column-gap: 14px; align-items: center; font-size: 14px; color: #333333;">
-      <!-- Row 1: Taxon Dropdown (Left) & Theme Dropdown (Right-Justified) -->
-      <label for="taxon-select" style="font-weight: bold; white-space: nowrap;">Initial Filter (Show):</label>
-      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%;">
-        <select id="taxon-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+  <div id="config-controls" style="margin: 16px 0 0 0; width: 100%; display: grid; grid-template-columns: max-content 1fr; row-gap: 12px; column-gap: 14px; align-items: center; font-size: 14px; color: #333333;">
+    <!-- Row 1: Taxon Dropdown (Left) & Theme Dropdown (Right-Justified) -->
+    <label for="taxon-select" style="font-weight: bold; white-space: nowrap;">Initial Filter (Show):</label>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; width: 100%;">
+      <select id="taxon-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
 
-        <div id="theme-select-wrap" style="display: none; align-items: center; gap: 8px; margin-left: auto;">
-          <label for="theme-select" style="font-weight: bold; white-space: nowrap;">Theme:</label>
-          <select id="theme-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;">
-            <option value="">default</option>
-            <option value="inat">inat</option>
-            <option value="cnc">forest</option>
-          </select>
-        </div>
+      <div id="theme-select-wrap" style="display: none; align-items: center; gap: 8px; margin-left: auto;">
+        <label for="theme-select" style="font-weight: bold; white-space: nowrap;">Theme:</label>
+        <select id="theme-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;">
+          <option value="">default</option>
+          <option value="inat">inat</option>
+          <option value="cnc">forest</option>
+        </select>
       </div>
+    </div>
 
-      <!-- Row 2: Annotation Checkboxes -->
-      <strong style="font-weight: bold; white-space: nowrap;">Annotations:</strong>
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
-        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-          <input type="checkbox" class="annotation-toggle" data-param="show_ls" /> Life Stage
-        </label>
-        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-          <input type="checkbox" class="annotation-toggle" data-param="show_evidence" /> Evidence
-        </label>
-        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-          <input type="checkbox" class="annotation-toggle" data-param="show_sex" /> Sex
-        </label>
-      </div>
+    <!-- Row 2: Annotation Checkboxes -->
+    <strong style="font-weight: bold; white-space: nowrap;">Annotations:</strong>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+        <input type="checkbox" class="annotation-toggle" data-param="show_ls" /> Life Stage
+      </label>
+      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+        <input type="checkbox" class="annotation-toggle" data-param="show_evidence" /> Evidence
+      </label>
+      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+        <input type="checkbox" class="annotation-toggle" data-param="show_sex" /> Sex
+      </label>
+    </div>
 
-      <!-- Row 3: Annotation Value Dropdown (Collapses completely when hidden) -->
-      <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
-      <div id="annotation-value-wrap" style="display: none; align-items: center;">
-        <select id="annotation-value-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
-      </div>
+    <!-- Row 3: Annotation Value Dropdown (Collapses completely when hidden) -->
+    <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
+    <div id="annotation-value-wrap" style="display: none; align-items: center;">
+      <select id="annotation-value-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+    </div>
 
-      <!-- Row 4: Extra Observation Fields (Single-Select + Reset) -->
-      <label for="obs-fields-select" id="obs-fields-label" style="display: none; font-weight: bold; white-space: nowrap;">Additional Obs Fields:</label>
+    <!-- Row 4: Extra Observation Fields + Bottom-Right Action Buttons -->
+    <label for="obs-fields-select" id="obs-fields-label" style="display: none; font-weight: bold; white-space: nowrap;">Additional Obs Fields:</label>
+    <div style="grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; width: 100%;">
       <div id="obs-fields-wrap" style="display: none; align-items: center; gap: 10px;">
         <select id="obs-fields-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
         <button type="button" id="obs-fields-reset" style="display: none; border: none; background: none; color: #337ab7; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0;">Reset</button>
       </div>
-    </div>
 
-    <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
-      <a id="build-journal-btn" class="action-btn" href="#">Build Journal Post</a>
-      <a id="done-fullscreen-btn" class="action-btn" href="#">Open Full Screen</a>
+      <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+        <a id="build-journal-btn" class="action-btn" href="#">Build Journal Post</a>
+        <a id="done-fullscreen-btn" class="action-btn" href="#">Open Full Screen</a>
+      </div>
     </div>
   </div>
 
