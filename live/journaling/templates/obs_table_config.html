@@ -33,37 +33,44 @@
     </ol>
   </details>
 
-  <!-- 2. Configuration Controls (2-Column Aligned Grid) -->
-  <div id="config-controls" style="margin: 16px 0 0 0; display: grid; grid-template-columns: max-content 1fr; row-gap: 12px; column-gap: 14px; align-items: center; font-size: 14px; color: #333333;">
-    <!-- Row 1: Taxon Dropdown -->
-    <label for="taxon-select" style="font-weight: bold; white-space: nowrap;">Initial Filter (Show):</label>
-    <div>
-      <select id="taxon-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
-    </div>
+  <!-- 2. Configuration Controls + Bottom-Right Save Button -->
+  <div style="margin: 16px 0 0 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px;">
+    <div id="config-controls" style="display: grid; grid-template-columns: max-content 1fr; row-gap: 12px; column-gap: 14px; align-items: center; font-size: 14px; color: #333333;">
+      <!-- Row 1: Taxon Dropdown -->
+      <label for="taxon-select" style="font-weight: bold; white-space: nowrap;">Initial Filter (Show):</label>
+      <div>
+        <select id="taxon-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+      </div>
 
-    <!-- Row 2: Annotation Checkboxes -->
-    <strong style="font-weight: bold; white-space: nowrap;">Annotations:</strong>
-    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
-      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-        <input type="checkbox" class="annotation-toggle" data-param="show_ls" /> Life Stage
-      </label>
-      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-        <input type="checkbox" class="annotation-toggle" data-param="show_evidence" /> Evidence
-      </label>
-      <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-        <input type="checkbox" class="annotation-toggle" data-param="show_sex" /> Sex
-      </label>
-    </div>
+      <!-- Row 2: Annotation Checkboxes -->
+      <strong style="font-weight: bold; white-space: nowrap;">Annotations:</strong>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" class="annotation-toggle" data-param="show_ls" /> Life Stage
+        </label>
+        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" class="annotation-toggle" data-param="show_evidence" /> Evidence
+        </label>
+        <label style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+          <input type="checkbox" class="annotation-toggle" data-param="show_sex" /> Sex
+        </label>
+      </div>
 
-    <!-- Row 3: Annotation Value Dropdown (Conditional) & Save Button (Always Bottom Right) -->
-    <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
-    <div style="grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+      <!-- Row 3: Annotation Value Dropdown (Collapses completely when hidden) -->
+      <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
       <div id="annotation-value-wrap" style="display: none; align-items: center;">
         <select id="annotation-value-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
       </div>
 
-      <a id="save-config-btn" href="#" style="display: inline-block; margin-left: auto; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Save Configuration</a>
+      <!-- Row 4: Extra Observation Fields (Single-Select + Reset) -->
+      <label for="obs-fields-select" id="obs-fields-label" style="display: none; font-weight: bold; white-space: nowrap;">Additional Obs Fields:</label>
+      <div id="obs-fields-wrap" style="display: none; align-items: center; gap: 10px;">
+        <select id="obs-fields-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
+        <button type="button" id="obs-fields-reset" style="display: none; border: none; background: none; color: #337ab7; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0;">Reset</button>
+      </div>
     </div>
+
+    <a id="save-config-btn" href="#" style="display: inline-block; margin-left: auto; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Save Configuration</a>
   </div>
 
   <!-- 3. Divider Line -->
@@ -92,6 +99,81 @@ const ANNOTATION_CONFIG = {
   show_evidence: { label: 'Evidence:',   valParam: 'evidence',  mapRef: () => (typeof EVIDENCE_MAP   !== 'undefined' ? EVIDENCE_MAP   : {}) },
   show_sex:      { label: 'Sex:',        valParam: 'sx',        mapRef: () => (typeof SEX_MAP        !== 'undefined' ? SEX_MAP        : {}) }
 };
+
+function getExtraObsFields(config) {
+  if (!config || !config.obs_fields) return [];
+  const mainFieldId = String(config.field_id || '').trim();
+  const rawList = Array.isArray(config.obs_fields)
+    ? config.obs_fields.map(String)
+    : String(config.obs_fields).split(',');
+
+  return rawList
+    .map(id => id.trim())
+    .filter(id => id && id !== mainFieldId);
+}
+
+let selectedObsFieldsList = [];
+
+function getObsFieldLabel(config, id) {
+  const allIds   = String((config && config.obs_fields) || '').split(',').map(s => s.trim());
+  const allNames = String((config && (config.field_name || config.fieldname)) || '').split(',').map(s => s.trim());
+  const idx = allIds.indexOf(String(id));
+  return (idx > -1 && allNames[idx]) ? allNames[idx] + ' (' + id + ')' : 'Field #' + id;
+}
+
+function renderObsFieldsUI(config) {
+  const labelEl  = document.getElementById('obs-fields-label');
+  const wrapEl   = document.getElementById('obs-fields-wrap');
+  const selectEl = document.getElementById('obs-fields-select');
+  const resetBtn = document.getElementById('obs-fields-reset');
+  if (!labelEl || !wrapEl || !selectEl) return;
+
+  const extraIds = getExtraObsFields(config);
+  if (extraIds.length === 0) {
+    labelEl.style.display = 'none';
+    wrapEl.style.display  = 'none';
+    return;
+  }
+
+  selectedObsFieldsList = selectedObsFieldsList.filter(id => extraIds.includes(id));
+
+  selectEl.innerHTML = '';
+  const remainingIds = extraIds.filter(id => !selectedObsFieldsList.includes(id));
+
+  const placeholderOpt = document.createElement('option');
+  placeholderOpt.value = '';
+  placeholderOpt.textContent = remainingIds.length > 0 ? '+ Add column...' : 'All columns added';
+  selectEl.appendChild(placeholderOpt);
+
+  remainingIds.forEach(function(id) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = getObsFieldLabel(config, id);
+    selectEl.appendChild(opt);
+  });
+
+  selectEl.disabled = (remainingIds.length === 0);
+  if (resetBtn) {
+    resetBtn.style.display = selectedObsFieldsList.length > 0 ? 'inline-block' : 'none';
+  }
+
+  labelEl.style.display = 'inline-block';
+  wrapEl.style.display  = 'flex';
+}
+
+function populateObsFieldsDropdown(config) {
+  const extraIds = getExtraObsFields(config);
+  selectedObsFieldsList = (winurlparams.get('obs_fields') || '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(id => id && extraIds.includes(id));
+
+  renderObsFieldsUI(config);
+}
+
+function getSelectedObsFields() {
+  return selectedObsFieldsList.slice();
+}
 
 function populateTaxonDropdown(config, defaultSubIcons = []) {
   const selectEl = document.getElementById('taxon-select');
@@ -162,7 +244,7 @@ function populateAnnotationValues(activeParam, preselectVal = '') {
   wrapEl.style.display = 'flex';
 }
 
-function syncPageUrlParams(taxonId, activeParam, selectedVal, selectedTheme) {
+function syncPageUrlParams(taxonId, activeParam, selectedVal, selectedTheme, selectedObsFields = []) {
   const p = new URLSearchParams(window.location.search);
   if (taxonId) {
     p.set('taxonid', taxonId);
@@ -189,6 +271,12 @@ function syncPageUrlParams(taxonId, activeParam, selectedVal, selectedTheme) {
     p.delete('theme');
   }
 
+  if (selectedObsFields && selectedObsFields.length > 0) {
+    p.set('obs_fields', selectedObsFields.join(','));
+  } else {
+    p.delete('obs_fields');
+  }
+
   const q = p.toString();
   window.history.replaceState({}, '', winurlexsearchstr + (q ? '?' + q : ''));
 }
@@ -206,6 +294,7 @@ function buildPage( config ) {
 
   document.getElementById('embed-workspace').style.display = 'block';
   populateTaxonDropdown(config);
+  populateObsFieldsDropdown(config);
 
   // Show and initialize Theme dropdown
   const themeWrap   = document.getElementById('theme-select-wrap');
@@ -230,20 +319,22 @@ function buildPage( config ) {
     populateAnnotationValues(initParam, initVal);
   }
 
-  const configParams = buildObsTableParams(config);
   const baseTableUrl = '../../studies/obs_table.html';
 
   function updatePreview() {
-    const selectedTaxon = document.getElementById('taxon-select').value;
-    const activeParam   = getActiveAnnotationParam();
-    const selectedVal   = document.getElementById('annotation-value-select').value;
-    const selectedTheme = themeSelect ? themeSelect.value.trim().toLowerCase() : '';
+    const selectedTaxon     = document.getElementById('taxon-select').value;
+    const activeParam       = getActiveAnnotationParam();
+    const selectedVal       = document.getElementById('annotation-value-select').value;
+    const selectedTheme     = themeSelect ? themeSelect.value.trim().toLowerCase() : '';
+    const selectedObsFields = getSelectedObsFields();
 
     if (typeof setTheme === 'function') {
       appState = setTheme(appState, selectedTheme);
     }
 
-    syncPageUrlParams(selectedTaxon, activeParam, selectedVal, selectedTheme);
+    syncPageUrlParams(selectedTaxon, activeParam, selectedVal, selectedTheme, selectedObsFields);
+
+    const activeConfigParams = buildObsTableParams(config, [], selectedObsFields.join(','));
 
     let extraParams = selectedTaxon
       ? '&taxonid=' + encodeURIComponent(selectedTaxon) + '&lockshow=' + encodeURIComponent(selectedTaxon)
@@ -262,7 +353,7 @@ function buildPage( config ) {
 
     const mobileUrl = baseTableUrl + '?params=' + encodeURIComponent(paramConfig) +
       '&component=studies&studytitle=' + encodeURIComponent(studyTitle) +
-      configParams + extraParams + '&outlinks=off&blanktargs=yes&hide_dash=yes';
+      activeConfigParams + extraParams + '&outlinks=off&blanktargs=yes&hide_dash=yes';
 
     document.getElementById('preview-mobile').src = mobileUrl;
 
@@ -279,6 +370,27 @@ function buildPage( config ) {
       updatePreview();
     });
   });
+
+  const obsFieldsSelect = document.getElementById('obs-fields-select');
+  if (obsFieldsSelect) {
+    obsFieldsSelect.addEventListener('change', function() {
+      const pickedId = this.value;
+      if (pickedId && !selectedObsFieldsList.includes(pickedId)) {
+        selectedObsFieldsList.push(pickedId);
+        renderObsFieldsUI(config);
+        updatePreview();
+      }
+    });
+  }
+
+  const obsFieldsReset = document.getElementById('obs-fields-reset');
+  if (obsFieldsReset) {
+    obsFieldsReset.addEventListener('click', function() {
+      selectedObsFieldsList = [];
+      renderObsFieldsUI(config);
+      updatePreview();
+    });
+  }
 
   document.getElementById('taxon-select').addEventListener('change', updatePreview);
   document.getElementById('annotation-value-select').addEventListener('change', updatePreview);
