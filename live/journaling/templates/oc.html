@@ -20,19 +20,6 @@
 <script type="text/javascript" src="../../core/js/obs_store.js"></script>
 <script type="text/javascript" src="../../core/js/config_manager.js"></script>
 
-<div id="embed-workspace" style="display: none;">
-  <!-- 1. Collapsible Instructions for Journal Authors -->
-  <details open style="width: 100%; margin: 0 0 12px 0; padding: 10px 16px; border: 1px solid #bce8f1; border-radius: 6px; background-color: #f4f9fd; color: #31708f; box-sizing: border-box;">
-    <summary style="cursor: pointer; font-weight: bold; font-size: 14px; outline: none;">
-      How to lock filters for your iNaturalist journal post:
-    </summary>
-    <ol style="margin: 8px 0 2px 0; padding-left: 20px; line-height: 1.6;">
-      <li>Select the filters below that you want <strong>locked</strong> when readers view your journal post (any filter left unselected remains open for readers to change).</li>
-      <li>Check the preview table to confirm it shows the exact observations you want.</li>
-      <li>Click <strong>Save Configuration</strong> to return to the embed code generator.</li>
-    </ol>
-  </details>
-
   <!-- 2. Configuration Controls (2-Column Aligned Grid) -->
   <div id="config-controls" style="margin: 16px 0 0 0; display: grid; grid-template-columns: max-content 1fr; row-gap: 12px; column-gap: 14px; align-items: center; font-size: 14px; color: #333333;">
     <!-- Row 1: Taxon Dropdown -->
@@ -54,35 +41,25 @@
         <input type="checkbox" class="annotation-toggle" data-param="show_sex" /> Sex
       </label>
     </div>
-    
-    <!-- Row 3: Annotation Value Dropdown (Conditional) & Save Button (Always Bottom Right) -->
-    <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
-    <div style="grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
-      <div id="annotation-value-wrap" style="display: none; align-items: center;">
-        <select id="annotation-value-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
-      </div>
 
-      <a id="save-config-btn" href="#" style="display: inline-block; margin-left: auto; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Save Configuration</a>
+    <!-- Row 3: Annotation Value Dropdown (Collapses completely when hidden) -->
+    <label for="annotation-value-select" id="annotation-value-label" style="display: none; font-weight: bold; white-space: nowrap;">Value:</label>
+    <div id="annotation-value-wrap" style="display: none; align-items: center;">
+      <select id="annotation-value-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
     </div>
 
-    <!-- Row 3: Extra Observation Fields (Single-Select + Reset) -->
+    <!-- Row 4: Extra Observation Fields (Single-Select + Reset) -->
     <label for="obs-fields-select" id="obs-fields-label" style="display: none; font-weight: bold; white-space: nowrap;">Additional Obs Fields:</label>
     <div id="obs-fields-wrap" style="display: none; align-items: center; gap: 10px;">
       <select id="obs-fields-select" style="padding: 6px 10px; font-size: 14px; border: 1px solid #cccccc; border-radius: 4px; background-color: #ffffff; color: #333333;"></select>
       <button type="button" id="obs-fields-reset" style="display: none; border: none; background: none; color: #337ab7; text-decoration: underline; font-size: 13px; cursor: pointer; padding: 0;">Reset</button>
     </div>
-    
-  </div>
 
-  <!-- 3. Divider Line -->
-  <hr style="border: 0; border-top: 1px solid #dddddd; margin: 16px 0 16px 0;" />
-
-  <!-- 4. Display-Only Scrollable Table Wrapper -->
-  <div style="position: relative; width: 100%; height: 450px; border-radius: 12px; overflow: hidden;">
-    <iframe id="preview-mobile" width="100%" height="450" style="width: 100%; height: 100%; border: none; display: block; margin: 0; padding: 0;" title="Field Study Table"></iframe>
-    <div title="Preview only — use the controls above to configure" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; cursor: default;"></div>
+    <!-- Row 5: Save Button (Always at the bottom right) -->
+    <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: 4px;">
+      <a id="save-config-btn" href="#" style="display: inline-block; background-color: #337ab7; color: #ffffff; padding: 8px 18px; text-decoration: none; border-radius: 4px; font-weight: 600; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; letter-spacing: 0.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.15);">Save Configuration</a>
+    </div>
   </div>
-</div>
 
 <script>
 let winurlstr         = window.location.href;
