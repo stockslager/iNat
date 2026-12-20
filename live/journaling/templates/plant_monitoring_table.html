@@ -100,8 +100,9 @@ function buildPage( config ) {
       });
     }
 
-    const configParams = buildObsTableParams(config);
-    const savedFilters = buildSavedFilterParams();
+    const savedObsFields = (winurlparams.get('obs_fields') || '').trim();
+    const configParams   = buildObsTableParams(config, [], savedObsFields);
+    const savedFilters   = buildSavedFilterParams();
 
     const journalTitle = '<h3>Interactions Data Table</h3>\n';
     const introHtml =
