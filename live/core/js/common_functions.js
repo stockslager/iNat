@@ -13,6 +13,11 @@ const json_root = '../core/json/';
 // JavaScript root dir 
 const js_root = '../core/js/';
 
+// the path to wherever common_functions lives.  allows relative paths within common_functions
+const CORE_BASE_URL = (document.currentScript && document.currentScript.src)
+    ? new URL('..', document.currentScript.src).href
+    : '../core/';
+
 // outlinks used in cncnpc_seeds_fields.html
 // usda outlink 
 // missour botanical garden outlink 
@@ -875,7 +880,8 @@ function initAppWithSplash(winurlparams, startCallback) {
         style: 'width: 100%; max-width: 700px; margin: 0; padding: 32px 20px; text-align: center; border: 1px solid var(--color-border); border-radius: 5px; background-color: var(--color-alt); color: var(--color-text); box-sizing: border-box;'
     });
 
-    const inat_title = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />' + 
+    const logoUrl = CORE_BASE_URL + 'assets/inat_logo_vector.svg';
+    const inat_title = '<img src="' + logoUrl + '" alt="iNaturalist" class="inat-badge" />' + 
                        'iNaturalist Plant Monitoring';
 
     const titleText = (typeof getPlantName === 'function' && getPlantName(appState))
