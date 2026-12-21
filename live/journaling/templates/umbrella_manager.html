@@ -25,7 +25,9 @@ const winurlparams    = new URLSearchParams(window.location.search);
 const umbrellaParam   = (winurlparams.get('umbrella') || '').trim();
 const blankTargsParam = (winurlparams.get('blanktargs') || '').trim().toLowerCase();
 const isEmbedded      = (window.self !== window.top);
-const openInNewTab    = (blankTargsParam === 'yes' || blankTargsParam === 'true' || blankTargsParam === '1');
+const openInNewTab    = blankTargsParam
+  ? (blankTargsParam === 'yes' || blankTargsParam === 'true' || blankTargsParam === '1')
+  : isEmbedded;
 const INAT_API_V2     = 'https://' + 'api.inaturalist.org/v2';
 const INAT_WEB_BASE   = 'https://' + 'www.inaturalist.org/projects/';
 
@@ -230,3 +232,4 @@ gatherResources();
 </script>
 </body>
 </html>
+
