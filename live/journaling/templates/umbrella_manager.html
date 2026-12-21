@@ -21,10 +21,13 @@
 <script type="text/javascript" src="../../core/js/api_fetch.js"></script>
 
 <script>
-const winurlparams  = new URLSearchParams(window.location.search);
-const umbrellaParam = (winurlparams.get('umbrella') || '').trim();
-const INAT_API_V2   = 'https://' + 'api.inaturalist.org/v2';
-const INAT_WEB_BASE = 'https://' + 'www.inaturalist.org/projects/';
+const winurlparams    = new URLSearchParams(window.location.search);
+const umbrellaParam   = (winurlparams.get('umbrella') || '').trim();
+const blankTargsParam = (winurlparams.get('blanktargs') || '').trim().toLowerCase();
+const isEmbedded      = (window.self !== window.top);
+const openInNewTab    = (blankTargsParam === 'yes' || blankTargsParam === 'true' || blankTargsParam === '1');
+const INAT_API_V2     = 'https://' + 'api.inaturalist.org/v2';
+const INAT_WEB_BASE   = 'https://' + 'www.inaturalist.org/projects/';
 
 function getMemberProjectIds(umbrellaProject) {
   const rules = Array.isArray(umbrellaProject.project_observation_rules)
@@ -116,11 +119,17 @@ async function buildPage(umbrellaProject, memberProjects) {
         configUrl += '&umbrella=' + encodeURIComponent(umbrellaJsonKey);
       }
 
-      tileEl = faddelem('a', gridEl, {
+      const tileProps = {
         className: 'project-tile',
         href: configUrl,
         title: 'Configure ' + projTitle
-      });
+      };
+      if (openInNewTab) {
+        tileProps.target = '_blank';
+        tileProps.rel = 'noopener noreferrer';
+      }
+
+      tileEl = faddelem('a', gridEl, tileProps);
     } else {
       tileEl = faddelem('div', gridEl, {
         className: 'project-tile unconfigured',
@@ -202,23 +211,22 @@ async function gatherResources() {
     const memberIds = getMemberProjectIds(umbrellaProject);
     let memberProjects = [];
 
-      if (memberIds.length > 0) {
-        const membersUrl = INAT_API_V2 + '/projects?id=' + memberIds.join(',')
-                   + '&per_page=200&fields=(id:!t,title:!t,slug:!t,icon:!t,header_image_url:!t,place_guess:!t)';
-        const membersResp = (typeof apiFetch === 'function') ? await apiFetch(membersUrl) : await (await fetch(membersUrl)).json();
-        memberProjects = (membersResp && membersResp.results) || []; 
-      }
-    
-       await buildPage(umbrellaProject, memberProjects);
-    } catch (error) {
-      console.error('An error occurred:', error);
-      faddelem('h2', document.body, { textContent: 'iNaturalist Umbrella Manager' });
-      faddelem('p', document.body, { innerHTML: '⚠️ Error loading umbrella project data: ' + error.message + '' });
-    }  
+    if (memberIds.length > 0) {
+      const membersUrl = INAT_API_V2 + '/projects?id=' + memberIds.join(',')
+        + '&per_page=200&fields=(id:!t,title:!t,slug:!t,icon:!t,header_image_url:!t,place_guess:!t)';
+      const membersResp = (typeof apiFetch === 'function') ? await apiFetch(membersUrl) : await (await fetch(membersUrl)).json();
+      memberProjects = (membersResp && membersResp.results) || [];
+    }
+
+    await buildPage(umbrellaProject, memberProjects);
+  } catch (error) {
+    console.error('An error occurred:', error);
+    faddelem('h2', document.body, { textContent: 'iNaturalist Umbrella Manager' });
+    faddelem('p', document.body, { innerHTML: '⚠️ Error loading umbrella project data: ' + error.message + '' });
   }
-  
-  gatherResources();
+}
+
+gatherResources();
 </script>
 </body>
 </html>
-
