@@ -160,13 +160,18 @@
       display: block;
    }
 
-   /* 3. TABLE & STICKY HEADERS */
+   /* 3. TABLE & STICKY HEADERS */  
    #main { width: 100%; min-width: 375px; }
    table, td, th { border-collapse: collapse; margin: 0; padding: 10px; }
-   th { position: -webkit-sticky; position: sticky; top: 0; z-index: 10; font-weight: 400; font-size: 14px; background: var(--color-brand); color: var(--color-text-invert); text-align: left; vertical-align: bottom; }
-   th:first-child { border: 0px solid #333; border-radius: 5px 0px 0px 0px; }
-   th:last-child { border: 0px solid #333; border-radius: 0px 5px 0px 0px; }
+   th, th * { font-weight: 400; }
+   th { position: -webkit-sticky; position: sticky; top: 0; z-index: 10; font-size: 14px; background: var(--color-brand); color: var(--color-text-invert); text-align: left; vertical-align: bottom; white-space: nowrap; }
+   th:first-child { border: 0px solid var(--color-brand); border-radius: 5px 0px 0px 0px; }
+   th:last-child { border: 0px solid var(--color-brand); border-radius: 0px 5px 0px 0px; }
+   th a, th a:visited { color: var(--color-text-invert); text-decoration: none; line-height: 1; }
+   th a:hover { background: rgba(255, 255, 255, 0.2); color: var(--color-text-invert); }
    tbody > tr { border-width: 1px 0px; border-style: solid; border-color: var(--color-border); background: var(--color-alt); }
+   tbody > tr:nth-child(even) { background: #f9f9f9; }
+   tbody > tr:hover { background: var(--color-hover); }
 
    /* 4. IMAGES */
    img { margin: 0px; padding: 0px; border: 0px; display: block; object-fit: cover; object-position: center; }
