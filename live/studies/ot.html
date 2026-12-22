@@ -76,10 +76,16 @@ function ensureSpeciesCountsModal() {
       const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
       const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
 
-      faddelem('h3', header, {
-         id: 'species-counts-modal-title',
-         className: 'obs-grid-modal-title',
-         textContent: 'Species Counts'
+      const titleWrap = faddelem('div', header);
+
+      faddelem('h3', titleWrap, {
+        id: 'species-counts-modal-title',
+        className: 'obs-grid-modal-title'
+      });
+
+      faddelem('div', titleWrap, {
+        id: 'species-counts-description',
+        style: 'font-size: 12px; opacity: 0.75; margin-top: 4px;'
       });
 
       faddelem('a', header, {
@@ -94,6 +100,45 @@ function ensureSpeciesCountsModal() {
          className: 'obs-grid-container'
       });
    }
+}
+
+function buildSpeciesCountsDescription() {
+   const qualifiers = [];
+
+   const lsVal = typeof getLifeStage === 'function' ? String(getLifeStage(appState) || '').trim() : '';
+   if (lsVal) {
+      const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
+      qualifiers.push('life stage of ' + label);
+   }
+
+   const evVal = typeof getEvidence === 'function' ? String(getEvidence(appState) || '').trim() : '';
+   if (evVal) {
+      const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
+      qualifiers.push('evidence of ' + label);
+   }
+
+   const sxVal = typeof getSex === 'function' ? String(getSex(appState) || '').trim() : '';
+   if (sxVal) {
+      const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
+      qualifiers.push('sex of ' + label);
+   }
+
+   let plantPhrase = 'all plants';
+   const fieldNames = typeof getFieldNames === 'function' ? getFieldNames(appState) : [];
+   const fieldValues = typeof getFieldValues === 'function' ? getFieldValues(appState) : [];
+
+   const plantIdx = fieldNames.findIndex(n => /plant/i.test(n));
+   if (plantIdx >= 0 && fieldValues[plantIdx]) {
+      plantPhrase = fieldValues[plantIdx].trim();
+   } else if (fieldValues.length > 0 && fieldValues[0]) {
+      plantPhrase = fieldValues[0].trim();
+   }
+
+   const qualifierText = qualifiers.length > 0
+      ? ' with a ' + qualifiers.join(', ')
+      : '';
+
+   return 'Species counts for wildlife' + qualifierText + ' visiting ' + plantPhrase + '.';
 }
 
 async function populateSpeciesCountsModal(config) {
@@ -124,6 +169,7 @@ async function populateSpeciesCountsModal(config) {
       const items = data.results || [];
 
       titleEl.textContent = 'Species (' + items.length + ')';
+      document.getElementById('species-counts-description').textContent = buildSpeciesCountsDescription();
 
       const table = faddelem('table', gridContainer, {
          id: 'species-counts-table',
