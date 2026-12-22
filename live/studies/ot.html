@@ -509,7 +509,7 @@ function renderTable(xobj) {
    nameState = setTaxonName(nameState, '');
    nameState = setPage(nameState, '1');
    let taxonUrl = window.location.pathname + buildParameterList(nameState);
-   let resetTaxonLink = hasTaxonFilter ? ' ' + furlHtml(taxonUrl, iconHtml) : '';
+   let resetTaxonLink = hasTaxonFilter ? ' ' + furl(taxonUrl, iconHtml) : '';
    labels.push({ innerHTML: '<span class="filterable-header">Name' + resetTaxonLink + '</span>' });
 
    labels.push({ innerText: 'Obs Photo' });
@@ -522,7 +522,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('lifestage'));
-      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      let resetLink = hasFilter ? ' ' + furl(resetUrl, iconHtml) : '';
       labels.push({ innerHTML: '<span class="filterable-header">Life Stage' + resetLink + '</span>' });
    }
 
@@ -532,7 +532,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('sx'));
-      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      let resetLink = hasFilter ? ' ' + furl(resetUrl, iconHtml) : '';
       labels.push({ innerHTML: '<span class="filterable-header">M/F' + resetLink + '</span>' });
    }
 
@@ -542,7 +542,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('evidence'));
-      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      let resetLink = hasFilter ? ' ' + furl(resetUrl, iconHtml) : '';
       labels.push({ innerHTML: '<span class="filterable-header">Evidence' + resetLink + '</span>' });
    }
    
@@ -571,7 +571,7 @@ function renderTable(xobj) {
             : removeFieldFilter(appState, headerLabel);
          resetState = setPage(resetState, '1');
          let resetUrl = window.location.pathname + buildParameterList(resetState);
-         resetFieldLink = ' ' + furlHtml(resetUrl, iconHtml);
+         resetFieldLink = ' ' + furl(resetUrl, iconHtml);
       }
 
       labels.push({
@@ -584,7 +584,7 @@ function renderTable(xobj) {
    obsState = setPage(obsState, '1');
    let obsUrl = window.location.pathname + buildParameterList(obsState);
    let hasUserFilter = Boolean(searchParams.get('user'));
-   let resetUserLink = hasUserFilter ? ' ' + furlHtml(obsUrl, iconHtml) : '';
+   let resetUserLink = hasUserFilter ? ' ' + furl(obsUrl, iconHtml) : '';
    labels.push({ innerHTML: '<span class="filterable-header">Observer' + resetUserLink + '</span>' });
 
    // Build table
