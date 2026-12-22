@@ -59,9 +59,8 @@ if (p_theme) {
   document.head.appendChild(link);
 }
 
-async function populateSpeciesCountsModal(config) {
+function ensureSpeciesCountsModal() {
    let modal = document.getElementById('species-counts-modal');
-
    if (!modal) {
       modal = faddelem('div', document.body, {
          id: 'species-counts-modal',
@@ -79,7 +78,8 @@ async function populateSpeciesCountsModal(config) {
 
       faddelem('h3', header, {
          id: 'species-counts-modal-title',
-         className: 'obs-grid-modal-title'
+         className: 'obs-grid-modal-title',
+         textContent: 'Species Counts'
       });
 
       faddelem('a', header, {
@@ -94,6 +94,10 @@ async function populateSpeciesCountsModal(config) {
          className: 'obs-grid-container'
       });
    }
+}
+
+async function populateSpeciesCountsModal(config) {
+   ensureSpeciesCountsModal();
 
    const titleEl = document.getElementById('species-counts-modal-title');
    const gridContainer = document.getElementById('species-counts-container');
@@ -695,6 +699,8 @@ function renderTable(xobj,config) {
    let hrow = faddelem('tr', thead);
    faddelems('th', hrow, labels);
 
+   ensureSpeciesCountsModal();
+   
    const speciesSearchBtn = document.getElementById('open-species-search');
    if (speciesSearchBtn) {
       speciesSearchBtn.addEventListener('click', (e) => {
