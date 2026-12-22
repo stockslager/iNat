@@ -296,12 +296,12 @@ function updateSpeciesCountsHeaderInfo(results, count) {
 
    const plantInfo = rawPlantVal
       ? resolvePlantTaxonInfo(rawPlantVal, results)
-      : { label: 'all plants', photoUrl: '' };
+      : { label: 'All Plants', photoUrl: '' };
 
    const titleEl = document.getElementById('species-counts-modal-title');
    if (titleEl && typeof count === 'number') {
-      const titlePlant = rawPlantVal ? plantInfo.label : 'All Plants';
-      titleEl.textContent = 'Visiting ' + titlePlant + ' (' + count + ')';
+      const titlePrefix = rawPlantVal ? '' : 'Visiting ';
+      titleEl.textContent = titlePrefix + plantInfo.label + ' (' + count + ')';
    }
 
    const qualifierText = qualifiers.length > 0
