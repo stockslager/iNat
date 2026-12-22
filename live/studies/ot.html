@@ -236,6 +236,47 @@ function ensureSpeciesCountsModal() {
    return modal;
 }
 
+function resolveTargetTaxonLabel(taxonIdStr, results) {
+   const targetId = String(taxonIdStr || '').trim();
+   if (!targetId) return 'Wildlife';
+
+   // 1. Check the "show" parameter/config menu items (format: "icon:label:taxonid,...")
+   const rawShow = (appState && appState.show)
+      || new URLSearchParams(window.location.search).get('show')
+      || '';
+   if (rawShow) {
+      const entries = rawShow.split(',');
+      for (const entry of entries) {
+         const parts = entry.split(':');
+         if (parts.length >= 3 && parts[2].trim() === targetId) {
+            const menuLabel = parts[1].trim();
+            if (menuLabel) return menuLabel;
+         }
+      }
+   }
+
+   // 2. Fallback: check loaded observations & ancestors in results
+   const numId = Number(targetId);
+   if (numId && Array.isArray(results)) {
+      for (const obs of results) {
+         const t = obs && obs.taxon;
+         if (!t) continue;
+         if (t.id === numId) {
+            return t.preferred_common_name || t.name || 'Wildlife';
+         }
+         if (Array.isArray(t.ancestors)) {
+            const anc = t.ancestors.find(a => a && a.id === numId);
+            if (anc) {
+               return anc.preferred_common_name || anc.name || 'Wildlife';
+            }
+         }
+      }
+   }
+
+   const fallbackName = typeof getTaxonName === 'function' ? String(getTaxonName(appState) || '').trim() : '';
+   return fallbackName || 'Wildlife';
+}
+   
 function resolvePlantTaxonInfo(plantVal, results) {
    const trimmed = String(plantVal || '').trim();
    if (!trimmed) return { label: 'all plants', photoUrl: '' };
@@ -304,9 +345,17 @@ function updateSpeciesCountsHeaderInfo(results, count) {
       titleEl.textContent = titlePrefix + plantInfo.label + ' (' + count + ')';
    }
 
+   const activeTaxonId = typeof getTaxonId === 'function' ? String(getTaxonId(appState) || '').trim() : '';
+   const subjectLabel = activeTaxonId
+      ? resolveTargetTaxonLabel(activeTaxonId, results)
+      : 'wildlife';
+
+   const capSubject = subjectLabel.charAt(0).toUpperCase() + subjectLabel.slice(1);
+   const lowerSubject = subjectLabel.toLowerCase();
+
    const qualifierText = qualifiers.length > 0
-      ? 'Wildlife with a ' + qualifiers.join(', ')
-      : 'All wildlife observations';
+      ? capSubject + ' with a ' + qualifiers.join(', ')
+      : (/^all\b/i.test(lowerSubject) ? capSubject + ' observations' : 'All ' + lowerSubject + ' observations');
 
    const descEl = document.getElementById('species-counts-description');
    if (descEl) {
