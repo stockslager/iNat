@@ -93,6 +93,9 @@ if (p_theme) {
   document.head.appendChild(link);
 }
 
+//*****************
+//  modals
+//*****************
 function ensureSpeciesCountsModal() {
    let modal = document.getElementById('species-counts-modal');
    if (!modal) {
@@ -136,7 +139,30 @@ function ensureSpeciesCountsModal() {
    }
 }
 
-function buildSpeciesCountsDescription() {
+async function resolvePlantTaxonLabel(plantVal, results) {
+   const trimmed = String(plantVal || '').trim();
+   if (!trimmed) return 'all plants';
+
+   // If it's already a text name (not a numeric taxon ID), return it as-is
+   if (!/^\d+$/.test(trimmed)) return trimmed;
+
+   // 1. Check already-loaded observations in results first (zero extra API calls)
+   if (Array.isArray(results)) {
+      for (const obs of results) {
+         if (!Array.isArray(obs.ofvs)) continue;
+         const match = obs.ofvs.find(
+            ofv => ofv.datatype === 'taxon' && String(ofv.value) === trimmed && ofv.taxon
+         );
+         if (match && match.taxon) {
+            return match.taxon.preferred_common_name || match.taxon.name || trimmed;
+         }
+      }
+   }
+
+   return '';
+}
+
+function buildSpeciesCountsDescription(results) {
    const qualifiers = [];
 
    const lsVal = typeof getLifeStage === 'function' ? String(getLifeStage(appState) || '').trim() : '';
@@ -157,16 +183,20 @@ function buildSpeciesCountsDescription() {
       qualifiers.push('sex of ' + label);
    }
 
-   let plantPhrase = 'all plants';
+   let rawPlantVal = '';
    const fieldNames = typeof getFieldNames === 'function' ? getFieldNames(appState) : [];
    const fieldValues = typeof getFieldValues === 'function' ? getFieldValues(appState) : [];
 
    const plantIdx = fieldNames.findIndex(n => /plant/i.test(n));
    if (plantIdx >= 0 && fieldValues[plantIdx]) {
-      plantPhrase = fieldValues[plantIdx].trim();
+      rawPlantVal = fieldValues[plantIdx].trim();
    } else if (fieldValues.length > 0 && fieldValues[0]) {
-      plantPhrase = fieldValues[0].trim();
+      rawPlantVal = fieldValues[0].trim();
    }
+
+   const plantPhrase = rawPlantVal
+      ? resolvePlantTaxonLabel(rawPlantVal, results)
+      : 'all plants';
 
    const qualifierText = qualifiers.length > 0
       ? ' with a ' + qualifiers.join(', ')
@@ -175,7 +205,7 @@ function buildSpeciesCountsDescription() {
    return 'Species counts for wildlife' + qualifierText + ' visiting ' + plantPhrase + '.';
 }
 
-async function populateSpeciesCountsModal(config) {
+async function populateSpeciesCountsModal(config,results) {
    ensureSpeciesCountsModal();
 
    const titleEl = document.getElementById('species-counts-modal-title');
@@ -203,7 +233,7 @@ async function populateSpeciesCountsModal(config) {
       const items = data.results || [];
 
       titleEl.textContent = 'Species (' + items.length + ')';
-      document.getElementById('species-counts-description').textContent = buildSpeciesCountsDescription();
+      document.getElementById('species-counts-description').textContent = buildSpeciesCountsDescription(results);
 
       const table = faddelem('table', gridContainer, {
          id: 'species-counts-table',
@@ -244,7 +274,7 @@ async function populateSpeciesCountsModal(config) {
                innerHTML: '<a href="' + filterHref + '">' + nameHtml + '</a>'
             },
             {
-               textContent: item.count,
+               innerText: String(item.count),
                style: 'text-align: right;'
             }
          ]);
@@ -798,7 +828,7 @@ function renderTable(xobj,config) {
    const speciesSearchBtn = document.getElementById('open-species-search');
    if (speciesSearchBtn) {
       speciesSearchBtn.addEventListener('click', () => {
-         populateSpeciesCountsModal(config);
+         populateSpeciesCountsModal(config, results);
       });
    }
 
