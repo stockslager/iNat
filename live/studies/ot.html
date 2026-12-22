@@ -262,7 +262,7 @@ function resolvePlantTaxonInfo(plantVal, results) {
    return { label: 'selected plant', photoUrl: '' };
 }
 
-function updateSpeciesCountsHeaderInfo(results) {
+function updateSpeciesCountsHeaderInfo(results, count) {
    const qualifiers = [];
 
    const lsVal = typeof getLifeStage === 'function' ? String(getLifeStage(appState) || '').trim() : '';
@@ -297,6 +297,12 @@ function updateSpeciesCountsHeaderInfo(results) {
    const plantInfo = rawPlantVal
       ? resolvePlantTaxonInfo(rawPlantVal, results)
       : { label: 'all plants', photoUrl: '' };
+
+   const titleEl = document.getElementById('species-counts-modal-title');
+   if (titleEl && typeof count === 'number') {
+      const titlePlant = rawPlantVal ? plantInfo.label : 'All Plants';
+      titleEl.textContent = count + ' - Species Observed On ' + titlePlant;
+   }
 
    const qualifierText = qualifiers.length > 0
       ? ' with a ' + qualifiers.join(', ')
@@ -344,8 +350,7 @@ async function populateSpeciesCountsModal(config,results) {
       const data = await resp.json();
       const items = data.results || [];
 
-      titleEl.textContent = 'Species (' + items.length + ')';
-      updateSpeciesCountsHeaderInfo(results);
+      updateSpeciesCountsHeaderInfo(results, items.length);
 
       const table = faddelem('table', gridContainer, {
          id: 'species-counts-table'
