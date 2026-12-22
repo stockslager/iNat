@@ -16,6 +16,49 @@
 <title>Observations Data Table</title>
 </head>
 
+<style>
+.obs-card-list {
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+   margin: 10px 0;
+}
+
+.obs-mobile-card {
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   padding: 10px;
+   background-color: var(--color-alt);
+   border: 1px solid var(--color-border);
+   border-radius: 8px;
+}
+
+.obs-card-thumb img {
+   width: 64px;
+   height: 64px;
+   border-radius: 6px;
+   object-fit: cover;
+   display: block;
+}
+
+.obs-card-body {
+   flex: 1;
+   min-width: 0;
+}
+
+.obs-card-title {
+   font-size: 14px;
+   font-weight: 600;
+   margin-bottom: 4px;
+}
+
+.obs-card-meta {
+   font-size: 12px;
+   opacity: 0.8;
+}
+</style>
+
 <body>
 <script type="text/javascript"   src='../core/js/common_functions.js'> </script>
 <script type="text/javascript"   src='../core/js/obs_store.js'> </script>
@@ -773,6 +816,55 @@ function buildRowCells(obs, rowIndex, obsFieldIds) {
    return cells;
 }
 
+function renderMobileCards(obs_data, config) {
+   const main = document.getElementById('main') || faddelem('div', document.body, { id: 'main' });
+   main.innerHTML = '';
+
+   const results = obs_data.results || [];
+   const cardList = faddelem('div', main, { className: 'obs-card-list' });
+
+   results.forEach(obs => {
+      const taxon = obs.taxon || {};
+      const photoUrl = (obs.photos && obs.photos[0] && obs.photos[0].url)
+         ? obs.photos[0].url.replace('square', 'small')
+         : (taxon.default_photo ? taxon.default_photo.square_url : '');
+
+      const card = faddelem('div', cardList, { className: 'obs-mobile-card' });
+
+      // Left: Photo linking to iNaturalist observation
+      const thumbWrap = faddelem('a', card, {
+         href: obs.uri || ('https://inaturalist.org' + obs.id),
+         className: 'obs-card-thumb'
+      });
+      if (photoUrl) {
+         faddelem('img', thumbWrap, {
+            src: photoUrl,
+            alt: '',
+            loading: 'lazy'
+         });
+      }
+
+      // Right: Stacked metadata
+      const body = faddelem('div', card, { className: 'obs-card-body' });
+
+      const nameHtml = typeof formatTaxonNameHtml === 'function'
+         ? formatTaxonNameHtml(taxon)
+         : (taxon.preferred_common_name || taxon.name || 'Unknown');
+
+      faddelem('div', body, {
+         className: 'obs-card-title',
+         innerHTML: nameHtml
+      });
+
+      const userLogin = obs.user ? obs.user.login : '';
+      const dateStr = obs.observed_on || '';
+      faddelem('div', body, {
+         className: 'obs-card-meta',
+         textContent: [userLogin, dateStr].filter(Boolean).join(' • ')
+      });
+   });
+}
+
 function renderTable(xobj,config) {
    let container = document.getElementById('table-container');
    if (!container) {
@@ -995,6 +1087,16 @@ function renderEmptyResults() {
    }
 }
 
+const mobileMediaQuery = window.matchMedia('(max-width: 700px)');
+
+function renderMainView(xobj, config) {
+   if (mobileMediaQuery.matches) {
+      renderMobileCards(xobj, config);
+   } else {
+      renderTable(xobj, config);
+   }
+}
+
 function buildPage(xobj,config) {
    let results = xobj.results;
 
@@ -1140,13 +1242,13 @@ function buildPage(xobj,config) {
                window.history.replaceState(null, '', winurlexsearchstr + winurlsearchstr);
 
                appState = readAppState(winurlparams);
-               renderTable(xobj,config);
+               renderMainView(xobj, config);
             });
          });
       }
 
       // Render table & pagination without re-fetching on radio toggle
-      renderTable(xobj,config);
+      renderMainView(xobj, config);
    } else {
       buildMenu();
       renderEmptyResults();
