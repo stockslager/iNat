@@ -90,6 +90,12 @@
    object-fit: cover;
    display: block;
 }
+
+#species-counts-modal .image-modal-close {
+   position: static;
+   flex-shrink: 0;
+}
+
 </style>
 
 
@@ -148,12 +154,6 @@ function ensureSpeciesCountsModal() {
          className: 'obs-grid-modal'
       });
 
-      faddelem('a', modal, {
-         href: '#_',
-         className: 'obs-grid-backdrop-close',
-         ariaLabel: 'Close modal'
-      });
-
       const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
       const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
 
@@ -193,9 +193,9 @@ function ensureSpeciesCountsModal() {
          }
       });
 
-      faddelem('a', header, {
-         href: '#_',
-         className: 'obs-grid-close',
+      const closeBtn = faddelem('button', header, {
+         type: 'button',
+         className: 'image-modal-close',
          innerHTML: '&times;',
          title: 'Close'
       });
@@ -204,7 +204,19 @@ function ensureSpeciesCountsModal() {
          id: 'species-counts-container',
          className: 'obs-grid-container'
       });
+
+      const closeModal = () => {
+         modal.style.display = 'none';
+      };
+
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+         if (e.target === modal) closeModal();
+      });
    }
+
+   modal.style.display = 'flex';
+   return modal;
 }
 
 function resolvePlantTaxonInfo(plantVal, results) {
@@ -905,10 +917,11 @@ function renderTable(xobj,config) {
    faddelems('th', hrow, labels);
 
    ensureSpeciesCountsModal();
-   
+
    const speciesSearchBtn = document.getElementById('open-species-search');
    if (speciesSearchBtn) {
-      speciesSearchBtn.addEventListener('click', () => {
+      speciesSearchBtn.addEventListener('click', (e) => {
+         e.preventDefault();
          populateSpeciesCountsModal(config, results);
       });
    }
