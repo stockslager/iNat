@@ -160,6 +160,71 @@
 
 
 
+   
+/* FIELD NOTES TRUNCATION & MODAL */
+.notes-truncated {
+   max-width: 240px;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+   color: var(--color-text-link);
+   cursor: pointer;
+}
+
+.notes-truncated:hover {
+   background: var(--color-hover);
+}
+
+.notes-modal-backdrop {
+   position: fixed;
+   inset: 0;
+   background-color: rgba(0, 0, 0, 0.85);
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   z-index: 1000;
+   padding: 20px;
+   box-sizing: border-box;
+}
+
+.notes-modal-box {
+   position: relative;
+   background-color: var(--color-hover);
+   color: var(--color-text);
+   border: 1px solid var(--color-border);
+   border-radius: 12px;
+   max-width: 500px;
+   width: 100%;
+   max-height: 85vh;
+   display: flex;
+   flex-direction: column;
+   overflow: visible;
+   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.notes-modal-header {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   padding: 12px 24px 12px 18px;
+   border-bottom: 1px solid var(--color-border);
+   font-size: 16px;
+   font-weight: bold;
+   color: var(--color-text);
+}
+
+.notes-modal-body {
+   padding: 18px;
+   background-color: var(--color-alt);
+   color: var(--color-text);
+   border-radius: 0 0 12px 12px;
+   overflow-y: auto;
+   white-space: pre-wrap;
+   line-height: 1.45;
+}
+
+
+   
 
    
 #species-counts-modal .obs-grid-modal-content {
@@ -809,8 +874,9 @@ function openNotesModal(notesText) {
    let box = faddelem('div', backdrop, { className: 'notes-modal-box' });
    let header = faddelem('div', box, { className: 'notes-modal-header' });
    faddelem('span', header, { innerText: 'Field Notes' });
-   let closeBtn = faddelem('span', header, {
-      className: 'notes-modal-close',
+   const closeBtn = faddelem('button', box, {
+      type: 'button',
+      className: 'image-modal-close',
       innerHTML: '&times;',
       title: 'Close'
    });
