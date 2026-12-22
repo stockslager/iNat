@@ -103,6 +103,7 @@ async function populateSpeciesCountsModal(config) {
    const gridContainer = document.getElementById('species-counts-container');
    titleEl.textContent = 'Species Counts (Loading...)';
    gridContainer.innerHTML = '';
+   gridContainer.style.display = 'block';
 
    const rawParams = setupAPIParams(config);
    const params = new URLSearchParams(rawParams.replace(/^&/, ''));
@@ -111,7 +112,7 @@ async function populateSpeciesCountsModal(config) {
    params.set('per_page', '500');
    params.set(
       'fields',
-      '(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,default_photo:(medium_url:!t,square_url:!t)))'
+      '(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t)))'
    );
 
    const apiUrl = 'https://api.inaturalist.org/v2/observations/species_counts?' + params.toString();
@@ -124,36 +125,49 @@ async function populateSpeciesCountsModal(config) {
 
       titleEl.textContent = 'Species (' + items.length + ')';
 
+      const table = faddelem('table', gridContainer, {
+         id: 'species-counts-table',
+         style: 'width: 100%; border-collapse: collapse;'
+      });
+      const thead = faddelem('thead', table);
+      const hrow = faddelem('tr', thead);
+      faddelems('th', hrow, [
+         { innerText: 'Photo' },
+         { innerText: 'Name' },
+         { innerText: 'Count', style: 'text-align: right;' }
+      ]);
+
+      const tbody = faddelem('tbody', table);
+
       items.forEach(item => {
          const taxon = item.taxon || {};
          const label = taxon.preferred_common_name || taxon.name || 'Unknown';
-         const thumbUrl = taxon.default_photo
-            ? (taxon.default_photo.medium_url || taxon.default_photo.square_url)
-            : '';
+         const photoUrl = taxon.default_photo ? taxon.default_photo.square_url : '';
 
          let nextState = setTaxonId(appState, String(taxon.id || ''));
-         nextState = setTaxonName(nextState, label);
+         nextState = setTaxonName(nextState, taxon.name || '');
          nextState = setPage(nextState, '1');
          const filterHref = window.location.pathname + buildParameterList(nextState);
 
-         const tile = faddelem('a', gridContainer, {
-            className: 'obs-grid-tile',
-            href: filterHref
-         });
+         const nameHtml = typeof formatTaxonNameHtml === 'function'
+            ? formatTaxonNameHtml(taxon)
+            : label;
 
-         if (thumbUrl) {
-            faddelem('img', tile, {
-               className: 'obs-grid-img',
-               src: thumbUrl,
-               alt: label,
-               loading: 'lazy'
-            });
-         }
-
-         faddelem('span', tile, {
-            className: 'obs-grid-caption',
-            textContent: label + ' (' + item.count + ')'
-         });
+         const row = faddelem('tr', tbody);
+         faddelems('td', row, [
+            {
+               innerHTML: photoUrl
+                  ? '<img class="icon" src="' + photoUrl + '" alt="" loading="lazy" />'
+                  : '-'
+            },
+            {
+               innerHTML: '<a href="' + filterHref + '">' + nameHtml + '</a>'
+            },
+            {
+               textContent: item.count,
+               style: 'text-align: right;'
+            }
+         ]);
       });
    } catch (err) {
       titleEl.textContent = 'Species Counts';
