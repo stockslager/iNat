@@ -962,6 +962,14 @@ function renderMobileCards(xobj, config) {
       }
    });
 
+   const hasPhotos = results.some(obs => Array.isArray(obs.photos) && obs.photos.length > 0);
+   const gridLink = document.getElementById('open-grid-link');
+   if (gridLink) {
+      gridLink.style.display = hasPhotos ? 'inline-block' : 'none';
+   }
+   
+   populateObsGridModal(results);
+
    // Pagination controls
    const makePageHref = (targetPage) => {
       let nextState = setPage(appState, String(targetPage));
@@ -985,8 +993,6 @@ function renderMobileCards(xobj, config) {
    (page_curr >= page_max)
       ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo;' })
       : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: makePageHref(page_max) });
-
-   opulateObsGridModal(results);
 
 }
 
