@@ -21,6 +21,7 @@
    width: fit-content;
    min-width: 360px;
    max-width: 650px;
+   overflow: visible;
    background-color: var(--color-hover);
    color: var(--color-text);
    border: 1px solid var(--color-border);
@@ -28,22 +29,16 @@
 
 #species-counts-modal .obs-grid-modal-header {
    border-bottom: 1px solid var(--color-border);
-}
-
-#species-counts-modal .obs-grid-close {
-   color: var(--color-text);
-}
-
-#species-counts-modal .obs-grid-close:hover,
-#species-counts-modal .obs-grid-close:focus {
-   color: var(--color-text-link);
+   padding-right: 44px;
 }
 
 #species-counts-modal #species-counts-container {
    display: block;
    width: 100%;
    box-sizing: border-box;
+   overflow-y: auto;
    overflow-x: auto;
+   border-radius: 0 0 12px 12px;
 }
 
 #species-counts-modal #species-counts-table {
@@ -90,13 +85,8 @@
    object-fit: cover;
    display: block;
 }
-
-#species-counts-modal .image-modal-close {
-   position: static;
-   flex-shrink: 0;
-}
-
 </style>
+
 
 
 
@@ -155,6 +145,14 @@ function ensureSpeciesCountsModal() {
       });
 
       const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
+
+      const closeBtn = faddelem('button', content, {
+         type: 'button',
+         className: 'image-modal-close',
+         innerHTML: '&times;',
+         title: 'Close'
+      });
+
       const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
 
       const headerLeft = faddelem('div', header, {
@@ -191,13 +189,6 @@ function ensureSpeciesCountsModal() {
             opacity: '0.75',
             marginTop: '4px'
          }
-      });
-
-      const closeBtn = faddelem('button', header, {
-         type: 'button',
-         className: 'image-modal-close',
-         innerHTML: '&times;',
-         title: 'Close'
       });
 
       faddelem('div', content, {
