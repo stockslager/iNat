@@ -816,12 +816,29 @@ function buildRowCells(obs, rowIndex, obsFieldIds) {
    return cells;
 }
 
-function renderMobileCards(obs_data, config) {
-   const main = document.getElementById('main') || faddelem('div', document.body, { id: 'main' });
-   main.innerHTML = '';
+function renderMobileCards(xobj, config) {
+   // Remove any existing table/card container and pagination bar
+   const existingMain = document.getElementById('main');
+   if (existingMain) existingMain.remove();
+   const existingNav = document.getElementById('nav');
+   if (existingNav) existingNav.remove();
 
-   const results = obs_data.results || [];
-   const cardList = faddelem('div', main, { className: 'obs-card-list' });
+   const results = xobj.results || [];
+   const total_results = xobj.total_results || 0;
+   const per_page = xobj.per_page || 30;
+   const page_curr = xobj.page || 1;
+   const api_page_limit = Math.floor(10000 / per_page);
+   const page_max = Math.min(Math.ceil(total_results / per_page), api_page_limit);
+   const page_prev = (page_curr > 1) ? (page_curr - 1) : null;
+   const page_next = (page_curr < page_max) ? (page_curr + 1) : null;
+
+   const main = faddelem('div', document.body, {
+      id: 'main',
+      className: 'obs-card-list'
+   });
+
+   const targetFieldName = (getFieldNames(appState)[0] || '').toLowerCase();
+   const targetFieldId = String(getObsFields(appState) || '').split(',')[0].trim();
 
    results.forEach(obs => {
       const taxon = obs.taxon || {};
@@ -829,7 +846,7 @@ function renderMobileCards(obs_data, config) {
          ? obs.photos[0].url.replace('square', 'small')
          : (taxon.default_photo ? taxon.default_photo.square_url : '');
 
-      const card = faddelem('div', cardList, { className: 'obs-mobile-card' });
+      const card = faddelem('div', main, { className: 'obs-mobile-card' });
 
       // Left: Photo linking to iNaturalist observation
       const thumbWrap = faddelem('a', card, {
@@ -844,25 +861,124 @@ function renderMobileCards(obs_data, config) {
          });
       }
 
-      // Right: Stacked metadata
+      // Right: Stacked card details
       const body = faddelem('div', card, { className: 'obs-card-body' });
 
+      // 1. Observed organism name (clickable to filter by taxon)
       const nameHtml = typeof formatTaxonNameHtml === 'function'
          ? formatTaxonNameHtml(taxon)
          : (taxon.preferred_common_name || taxon.name || 'Unknown');
 
-      faddelem('div', body, {
-         className: 'obs-card-title',
+      let taxonState = setTaxonId(appState, String(taxon.id || ''));
+      taxonState = setTaxonName(taxonState, taxon.name || '');
+      taxonState = setPage(taxonState, '1');
+      const taxonHref = window.location.pathname + buildParameterList(taxonState);
+
+      const titleDiv = faddelem('div', body, { className: 'obs-card-title' });
+      faddelem('a', titleDiv, {
+         href: taxonHref,
          innerHTML: nameHtml
       });
 
+      // 2. Host plant / observation field (e.g. "On: Purpletop Vervain")
+      const ofvs = Array.isArray(obs.ofvs) ? obs.ofvs : [];
+      const matchedOfv = ofvs.find(ofv => {
+         if (!ofv) return false;
+         if (targetFieldId && String(ofv.field_id) === targetFieldId) return true;
+         if (targetFieldName && String(ofv.name || '').toLowerCase() === targetFieldName) return true;
+         return false;
+      }) || ofvs.find(ofv => ofv && /plant/i.test(String(ofv.name || '')));
+
+      if (matchedOfv && matchedOfv.value) {
+         let plantLabel = String(matchedOfv.value);
+         let plantHref = '';
+
+         if (matchedOfv.datatype === 'taxon' && matchedOfv.taxon) {
+            plantLabel = matchedOfv.taxon.preferred_common_name || matchedOfv.taxon.name || plantLabel;
+            const fieldKey = matchedOfv.name || getFieldNames(appState)[0] || 'Plant that the organism was found on';
+            let plantState = setFieldFilter(appState, fieldKey, String(matchedOfv.value));
+            plantState = setPage(plantState, '1');
+            plantHref = window.location.pathname + buildParameterList(plantState);
+         }
+
+         const plantRow = faddelem('div', body, { className: 'obs-card-plant' });
+         if (plantHref) {
+            faddelem('span', plantRow, { textContent: 'On: ' });
+            faddelem('a', plantRow, { href: plantHref, textContent: plantLabel });
+         } else {
+            plantRow.textContent = 'On: ' + plantLabel;
+         }
+      }
+
+      // 3. Active annotation value if life stage / evidence / sex radio is active
+      const annotations = Array.isArray(obs.annotations) ? obs.annotations : [];
+      let annotText = '';
+      if (p_show_ls === 'yes') {
+         const ann = annotations.find(a => a && a.controlled_attribute_id === 1);
+         if (ann && typeof LIFE_STAGE_MAP !== 'undefined') {
+            annotText = 'Life stage: ' + (LIFE_STAGE_MAP[ann.controlled_value_id] || ann.controlled_value_id);
+         }
+      } else if (p_show_evidence === 'yes') {
+         const ann = annotations.find(a => a && a.controlled_attribute_id === 22);
+         if (ann && typeof EVIDENCE_MAP !== 'undefined') {
+            annotText = 'Evidence: ' + (EVIDENCE_MAP[ann.controlled_value_id] || ann.controlled_value_id);
+         }
+      } else if (p_show_sex === 'yes') {
+         const ann = annotations.find(a => a && a.controlled_attribute_id === 9);
+         if (ann && typeof SEX_MAP !== 'undefined') {
+            annotText = 'Sex: ' + (SEX_MAP[ann.controlled_value_id] || ann.controlled_value_id);
+         }
+      }
+
+      if (annotText) {
+         faddelem('div', body, {
+            className: 'obs-card-meta',
+            textContent: annotText
+         });
+      }
+
+      // 4. Observer & observation date
       const userLogin = obs.user ? obs.user.login : '';
       const dateStr = obs.observed_on || '';
-      faddelem('div', body, {
-         className: 'obs-card-meta',
-         textContent: [userLogin, dateStr].filter(Boolean).join(' • ')
-      });
+      const metaRow = faddelem('div', body, { className: 'obs-card-meta' });
+
+      if (userLogin) {
+         let userState = setUser(appState, userLogin);
+         userState = setPage(userState, '1');
+         const userHref = window.location.pathname + buildParameterList(userState);
+         faddelem('a', metaRow, { href: userHref, textContent: userLogin });
+      }
+      if (userLogin && dateStr) {
+         faddelem('span', metaRow, { textContent: ' • ' });
+      }
+      if (dateStr) {
+         faddelem('span', metaRow, { textContent: dateStr });
+      }
    });
+
+   // Pagination controls
+   const makePageHref = (targetPage) => {
+      let nextState = setPage(appState, String(targetPage));
+      const initialParams = winurlparams.get('params') || new URLSearchParams(window.location.search).get('params') || '';
+      if (initialParams && !getParams(nextState)) {
+         nextState = setParams(nextState, initialParams);
+      }
+      return window.location.pathname + buildParameterList(nextState);
+   };
+
+   const nav = faddelem('div', document.body, { id: 'nav' });
+   (page_curr <= 1)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo;' })
+      : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo;', href: makePageHref(1) });
+   (page_prev === null)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '‹' })
+      : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '‹', href: makePageHref(page_prev) });
+   (page_next === null)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '›' })
+      : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '›', href: makePageHref(page_next) });
+   (page_curr >= page_max)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo;' })
+      : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: makePageHref(page_max) });
 }
 
 function renderTable(xobj,config) {
