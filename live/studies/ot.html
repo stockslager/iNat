@@ -241,13 +241,11 @@ async function populateSpeciesCountsModal(config,results) {
 
    params.delete('page');
    params.set('per_page', '500');
-   params.set(
-      'fields',
-      '(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t)))'
-   );
 
-   const apiUrl = 'https://api.inaturalist.org/v2/observations/species_counts?' + params.toString();
-
+   const apiUrl = 'https://api.inaturalist.org/v2/observations/species_counts?'
+      + params.toString()
+      + '&fields=(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t)))';
+   
    try {
       const resp = await fetch(apiUrl);
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -296,7 +294,7 @@ async function populateSpeciesCountsModal(config,results) {
                innerHTML: '<a href="' + filterHref + '">' + nameHtml + '</a>'
             },
             {
-               innerText: String(item.count),
+               innerHTML: String(item.count ?? ''),
                style: 'text-align: right;'
             }
          ]);
