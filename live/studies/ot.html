@@ -944,19 +944,25 @@ function renderTable(xobj,config) {
    });
 
    // Pagination controls
+   const makePageHref = (targetPage) => {
+      const nextState = setPage(appState, String(targetPage));
+      return window.location.pathname + buildParameterList(nextState);
+   };
+
    let nav = faddelem('div', container, { id: 'nav' });
    (page_curr <= 1)
       ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo;' })
-      : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, 1) });
+      : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo;', href: makePageHref(1) });
    (page_prev === null)
       ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '‹' })
-      : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '‹', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_prev) });
+      : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '‹', href: makePageHref(page_prev) });
    (page_next === null)
       ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '›' })
-      : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '›', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_next) });
+      : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '›', href: makePageHref(page_next) });
    (page_curr >= page_max)
       ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo;' })
-      : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_max) });
+      : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: makePageHref(page_max) });
+
 }
 
 function renderErrorCard(innerHtml) {
