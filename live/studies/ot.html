@@ -803,8 +803,8 @@ function renderTable(xobj,config) {
    let page_prev = (page_curr > 1) ? page_curr - 1 : null;
    let page_next = (page_curr < page_max) ? page_curr + 1 : null;
 
-   let resetSvg     = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
-   let countsSvg    = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+   let resetSvg     = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="8" cy="8" r="6"></circle><line x1="10" y1="6" x2="6" y2="10"></line><line x1="6" y1="6" x2="10" y2="10"></line></svg>';
+   let countsSvg    = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>';
    let searchParams = new URLSearchParams(window.location.search);
 
    let labels = [{ innerText: '#' }, { innerText: 'Photo' }];
@@ -819,8 +819,8 @@ function renderTable(xobj,config) {
    nameState = setPage(nameState, '1');
    let taxonUrl = window.location.pathname + buildParameterList(nameState);
    let taxonActionLink = hasTaxonFilter
-      ? ' <a href="' + taxonUrl + '">' + resetSvg + '</a>'
-      : ' <a href="#species-counts-modal" id="open-species-search">' + countsSvg + '</a>';
+      ? '  <a href="' + taxonUrl + '">' + resetSvg + '</a>'
+      : '  <a href="#species-counts-modal" id="open-species-search">' + countsSvg + '</a>';
    labels.push({ innerHTML: '<span class="filterable-header">Name' + taxonActionLink + '</span>' });
 
    labels.push({ innerText: 'Obs Photo' });
@@ -833,7 +833,7 @@ function renderTable(xobj,config) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('lifestage'));
-      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
+      let resetLink = hasFilter ? '  <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">Life Stage' + resetLink + '</span>' });
    }
 
@@ -843,7 +843,7 @@ function renderTable(xobj,config) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('sx'));
-      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
+      let resetLink = hasFilter ? '  <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">M/F' + resetLink + '</span>' });
    }
 
@@ -853,7 +853,7 @@ function renderTable(xobj,config) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('evidence'));
-      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
+      let resetLink = hasFilter ? '  <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">Evidence' + resetLink + '</span>' });
    }
    
@@ -882,7 +882,7 @@ function renderTable(xobj,config) {
             : removeFieldFilter(appState, headerLabel);
          resetState = setPage(resetState, '1');
          let resetUrl = window.location.pathname + buildParameterList(resetState);
-         resetFieldLink = ' <a href="' + resetUrl + '">' + resetSvg + '</a>';
+         resetFieldLink = '  <a href="' + resetUrl + '">' + resetSvg + '</a>';
       }
 
       labels.push({
@@ -895,7 +895,7 @@ function renderTable(xobj,config) {
    obsState = setPage(obsState, '1');
    let obsUrl = window.location.pathname + buildParameterList(obsState);
    let hasUserFilter = Boolean(searchParams.get('user'));
-   let resetUserLink = hasUserFilter ? ' <a href="' + obsUrl + '">' + resetSvg + '</a>' : '';
+   let resetUserLink = hasUserFilter ? '  <a href="' + obsUrl + '">' + resetSvg + '</a>' : '';
    labels.push({ innerHTML: '<span class="filterable-header">Observer' + resetUserLink + '</span>' });
 
    // Build table
