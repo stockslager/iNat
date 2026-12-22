@@ -59,10 +59,9 @@ if (p_theme) {
   document.head.appendChild(link);
 }
 
-async function populateSpeciesCountsModal() {
+async function populateSpeciesCountsModal(config) {
    let modal = document.getElementById('species-counts-modal');
 
-   // Create the modal structure once if it doesn't exist yet
    if (!modal) {
       modal = faddelem('div', document.body, {
          id: 'species-counts-modal',
@@ -101,21 +100,17 @@ async function populateSpeciesCountsModal() {
    titleEl.textContent = 'Species Counts (Loading...)';
    gridContainer.innerHTML = '';
 
-   const rawParams = setupAPIParams();
-   const params = new URLSearchParams(
-      typeof rawParams === 'string' ? rawParams.replace(/^\?/, '') : rawParams.toString()
-   );
+   const rawParams = setupAPIParams(config);
+   const params = new URLSearchParams(rawParams.replace(/^&/, ''));
 
    params.delete('page');
-   params.delete('order');
-   params.delete('order_by');
    params.set('per_page', '500');
    params.set(
       'fields',
       '(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,default_photo:(medium_url:!t,square_url:!t)))'
    );
 
-   const apiUrl = 'https://inaturalist.org?' + params.toString();
+   const apiUrl = 'https://api.inaturalist.org/v2/observations/species_counts?' + params.toString();
 
    try {
       const resp = await fetch(apiUrl);
@@ -704,7 +699,7 @@ function renderTable(xobj) {
    if (speciesSearchBtn) {
       speciesSearchBtn.addEventListener('click', (e) => {
          e.preventDefault();
-         populateSpeciesCountsModal();
+         populateSpeciesCountsModal(config);
       });
    }
 
