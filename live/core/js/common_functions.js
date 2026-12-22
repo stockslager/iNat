@@ -48,7 +48,7 @@ const LIFE_STAGE_MAP = {
   '6': 'larva',
   '7': 'egg',
   '8': 'juvenile',
-  '16': 'submiago'
+  '16': 'subimago'
 };
 
 const EVIDENCE_MAP = {
