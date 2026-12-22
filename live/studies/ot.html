@@ -353,13 +353,15 @@ function updateSpeciesCountsHeaderInfo(results, count) {
    const capSubject = subjectLabel.charAt(0).toUpperCase() + subjectLabel.slice(1);
    const lowerSubject = subjectLabel.toLowerCase();
 
-   const qualifierText = qualifiers.length > 0
+   const subjectPhrase = qualifiers.length > 0
       ? capSubject + ' with a ' + qualifiers.join(', ')
-      : (/^all\b/i.test(lowerSubject) ? capSubject + ' observations' : 'All ' + lowerSubject + ' observations');
+      : (/^all\b/i.test(lowerSubject) ? capSubject : 'All ' + lowerSubject);
+
+   const visitingTarget = rawPlantVal ? plantInfo.label : 'all plants';
 
    const descEl = document.getElementById('species-counts-description');
    if (descEl) {
-      descEl.textContent = qualifierText;
+      descEl.textContent = subjectPhrase + ' visiting ' + visitingTarget + '.';
    }
 
    const iconEl = document.getElementById('species-counts-plant-icon');
