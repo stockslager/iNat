@@ -34,6 +34,25 @@
    border-radius: 8px;
 }
 
+.obs-card-left {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   width: 64px;
+   flex-shrink: 0;
+   gap: 4px;
+}
+
+.obs-card-user {
+   display: block;
+   width: 100%;
+   font-size: 11px;
+   text-align: center;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+
 .obs-card-thumb img {
    width: 64px;
    height: 64px;
@@ -854,8 +873,10 @@ function renderMobileCards(xobj, config) {
 
       const card = faddelem('div', main, { className: 'obs-mobile-card' });
 
-      // Left: Photo linking to iNaturalist observation
-      const thumbWrap = faddelem('a', card, {
+      // Left column: Photo + truncated username underneath
+      const leftCol = faddelem('div', card, { className: 'obs-card-left' });
+
+      const thumbWrap = faddelem('a', leftCol, {
          href: obs.uri || ('https://inaturalist.org' + obs.id),
          className: 'obs-card-thumb'
       });
@@ -867,7 +888,22 @@ function renderMobileCards(xobj, config) {
          });
       }
 
-      // Right: Stacked card details
+      const userLogin = obs.user ? obs.user.login : '';
+      if (userLogin) {
+         let userState = setUser(appState, userLogin);
+         userState = setPage(userState, '1');
+         const userHref = window.location.pathname + buildParameterList(userState);
+         const displayLogin = userLogin.length > 11 ? userLogin.slice(0, 11) + '…' : userLogin;
+
+         faddelem('a', leftCol, {
+            href: userHref,
+            className: 'obs-card-user',
+            title: userLogin,
+            textContent: displayLogin
+         });
+      }
+
+      // Right column: Stacked card details
       const body = faddelem('div', card, { className: 'obs-card-body' });
 
       // 1. Observed organism name (clickable to filter by taxon)
@@ -942,24 +978,6 @@ function renderMobileCards(xobj, config) {
             textContent: annotText
          });
       }
-
-      // 4. Observer & observation date
-      const userLogin = obs.user ? obs.user.login : '';
-      const dateStr = obs.observed_on || '';
-      const metaRow = faddelem('div', body, { className: 'obs-card-meta' });
-
-      if (userLogin) {
-         let userState = setUser(appState, userLogin);
-         userState = setPage(userState, '1');
-         const userHref = window.location.pathname + buildParameterList(userState);
-         faddelem('a', metaRow, { href: userHref, textContent: userLogin });
-      }
-      if (userLogin && dateStr) {
-         faddelem('span', metaRow, { textContent: ' • ' });
-      }
-      if (dateStr) {
-         faddelem('span', metaRow, { textContent: dateStr });
-      }
    });
 
    const hasPhotos = results.some(obs => Array.isArray(obs.photos) && obs.photos.length > 0);
@@ -967,7 +985,7 @@ function renderMobileCards(xobj, config) {
    if (gridLink) {
       gridLink.style.display = hasPhotos ? 'inline-block' : 'none';
    }
-   
+
    populateObsGridModal(results);
 
    // Pagination controls
@@ -993,7 +1011,6 @@ function renderMobileCards(xobj, config) {
    (page_curr >= page_max)
       ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo;' })
       : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: makePageHref(page_max) });
-
 }
 
 function renderTable(xobj,config) {
