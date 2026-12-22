@@ -252,7 +252,7 @@ function resolvePlantTaxonInfo(plantVal, results) {
          );
          if (match && match.taxon) {
             return {
-               label: match.taxon.preferred_common_name || match.taxon.name || trimmed,
+               label: capitalizeWords(match.taxon.preferred_common_name) || match.taxon.name || trimmed,
                photoUrl: match.taxon.default_photo ? match.taxon.default_photo.square_url : ''
             };
          }
@@ -300,16 +300,17 @@ function updateSpeciesCountsHeaderInfo(results, count) {
 
    const titleEl = document.getElementById('species-counts-modal-title');
    if (titleEl && typeof count === 'number') {
-      titleEl.textContent = 'Species (' + count + ')';
+      const titlePlant = rawPlantVal ? plantInfo.label : 'All Plants';
+      titleEl.textContent = 'Visiting ' + titlePlant + ' (' + count + ')';
    }
 
    const qualifierText = qualifiers.length > 0
-      ? ' with a ' + qualifiers.join(', ')
-      : '';
+      ? 'Wildlife with a ' + qualifiers.join(', ')
+      : 'All wildlife observations';
 
    const descEl = document.getElementById('species-counts-description');
    if (descEl) {
-      descEl.textContent = 'Species counts for wildlife' + qualifierText + ' visiting ' + plantInfo.label + '.';
+      descEl.textContent = qualifierText;
    }
 
    const iconEl = document.getElementById('species-counts-plant-icon');
