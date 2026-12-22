@@ -578,7 +578,7 @@ function buildRowCells(obs, rowIndex, obsFieldIds) {
    return cells;
 }
 
-function renderTable(xobj) {
+function renderTable(xobj,config) {
    let container = document.getElementById('table-container');
    if (!container) {
       container = faddelem('div', document.body, { id: 'table-container' });
@@ -795,7 +795,7 @@ function renderEmptyResults() {
    }
 }
 
-function buildPage(xobj) {
+function buildPage(xobj,config) {
    let results = xobj.results;
 
    if (results && results.length > 0) {
@@ -940,13 +940,13 @@ function buildPage(xobj) {
                window.history.replaceState(null, '', winurlexsearchstr + winurlsearchstr);
 
                appState = readAppState(winurlparams);
-               renderTable(xobj);
+               renderTable(xobj,config);
             });
          });
       }
 
       // Render table & pagination without re-fetching on radio toggle
-      renderTable(xobj);
+      renderTable(xobj,config);
    } else {
       buildMenu();
       renderEmptyResults();
@@ -1078,7 +1078,7 @@ async function gatherResources() {
       console.log('api url: ' + api_url);
       const obs_data = await apiFetch(api_url);
 
-      buildPage(obs_data);
+      buildPage(obs_data,config);
    } catch (error) {
       console.error('Config not found or project not allowed. Checked:', checkedPaths.join(' and '), error);
       renderErrorCard('⚠️<br><br>Unable to load project configuration or observations.');
