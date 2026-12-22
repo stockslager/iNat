@@ -11,7 +11,7 @@
 <link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
 <link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
 <link rel="stylesheet" type="text/css"       href="../core/css/obs_table.css" />
-<link rel="stylesheet" type="text/css"       href="../core/css/modal.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/modal.css" /> 
 <meta name="apple-mobile-web-app-title" content="Observations Data Table" />
 <title>Observations Data Table</title>
 </head>
@@ -57,6 +57,300 @@ if (p_theme) {
   link.rel = 'stylesheet';
   link.href = '../core/css/themes/' + p_theme + '.css';
   document.head.appendChild(link);
+}
+
+//*****************
+//  modals
+//*****************
+function ensureSpeciesCountsModal() {
+   let modal = document.getElementById('species-counts-modal');
+   if (!modal) {
+      modal = faddelem('div', document.body, {
+         id: 'species-counts-modal',
+         className: 'obs-grid-modal'
+      });
+
+      const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
+
+      const closeBtn = faddelem('button', content, {
+         type: 'button',
+         className: 'image-modal-close',
+         innerHTML: '&times;',
+         title: 'Close'
+      });
+
+      const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
+
+      const headerLeft = faddelem('div', header, {
+         style: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px'
+         }
+      });
+
+      faddelem('img', headerLeft, {
+         id: 'species-counts-plant-icon',
+         className: 'icon',
+         alt: '',
+         style: {
+            display: 'none',
+            width: '44px',
+            height: '44px',
+            flexShrink: '0'
+         }
+      });
+
+      const titleWrap = faddelem('div', headerLeft);
+
+      faddelem('h3', titleWrap, {
+         id: 'species-counts-modal-title',
+         className: 'obs-grid-modal-title'
+      });
+
+      faddelem('div', titleWrap, {
+         id: 'species-counts-description',
+         style: {
+            fontSize: '12px',
+            opacity: '0.75',
+            marginTop: '4px'
+         }
+      });
+
+      faddelem('div', content, {
+         id: 'species-counts-container',
+         className: 'obs-grid-container'
+      });
+
+      const closeModal = () => {
+         modal.style.display = 'none';
+      };
+
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+         if (e.target === modal) closeModal();
+      });
+   }
+
+   modal.style.display = 'flex';
+   return modal;
+}
+
+function resolveTargetTaxonLabel(taxonIdStr, results) {
+   const targetId = String(taxonIdStr || '').trim();
+   if (!targetId) return 'Wildlife';
+
+   // 1. Check the "show" parameter/config menu items (format: "icon:label:taxonid,...")
+   const rawShow = (appState && appState.show)
+      || new URLSearchParams(window.location.search).get('show')
+      || '';
+   if (rawShow) {
+      const entries = rawShow.split(',');
+      for (const entry of entries) {
+         const parts = entry.split(':');
+         if (parts.length >= 3 && parts[2].trim() === targetId) {
+            const menuLabel = parts[1].trim();
+            if (menuLabel) return menuLabel;
+         }
+      }
+   }
+
+   // 2. Fallback: check loaded observations & ancestors in results
+   const numId = Number(targetId);
+   if (numId && Array.isArray(results)) {
+      for (const obs of results) {
+         const t = obs && obs.taxon;
+         if (!t) continue;
+         if (t.id === numId) {
+            return t.preferred_common_name || t.name || 'Wildlife';
+         }
+         if (Array.isArray(t.ancestors)) {
+            const anc = t.ancestors.find(a => a && a.id === numId);
+            if (anc) {
+               return anc.preferred_common_name || anc.name || 'Wildlife';
+            }
+         }
+      }
+   }
+
+   const fallbackName = typeof getTaxonName === 'function' ? String(getTaxonName(appState) || '').trim() : '';
+   return fallbackName || 'Wildlife';
+}
+   
+function resolvePlantTaxonInfo(plantVal, results) {
+   const trimmed = String(plantVal || '').trim();
+   if (!trimmed) return { label: 'all plants', photoUrl: '' };
+
+   // If it's already a text name (not a numeric taxon ID), return it as-is
+   if (!/^\d+$/.test(trimmed)) return { label: trimmed, photoUrl: '' };
+
+   // Check already-loaded observations in results first (zero extra API calls)
+   if (Array.isArray(results)) {
+      for (const obs of results) {
+         if (!Array.isArray(obs.ofvs)) continue;
+         const match = obs.ofvs.find(
+            ofv => ofv.datatype === 'taxon' && String(ofv.value) === trimmed && ofv.taxon
+         );
+         if (match && match.taxon) {
+            return {
+               label: capitalizeWords(match.taxon.preferred_common_name) || match.taxon.name || trimmed,
+               photoUrl: match.taxon.default_photo ? match.taxon.default_photo.square_url : ''
+            };
+         }
+      }
+   }
+
+   return { label: 'selected plant', photoUrl: '' };
+}
+
+function updateSpeciesCountsHeaderInfo(results, count) {
+   const qualifiers = [];
+
+   const lsVal = typeof getLifeStage === 'function' ? String(getLifeStage(appState) || '').trim() : '';
+   if (lsVal) {
+      const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
+      qualifiers.push('life stage of ' + label);
+   }
+
+   const evVal = typeof getEvidence === 'function' ? String(getEvidence(appState) || '').trim() : '';
+   if (evVal) {
+      const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
+      qualifiers.push('evidence of ' + label);
+   }
+
+   const sxVal = typeof getSex === 'function' ? String(getSex(appState) || '').trim() : '';
+   if (sxVal) {
+      const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
+      qualifiers.push('sex of ' + label);
+   }
+
+   let rawPlantVal = '';
+   const fieldNames = typeof getFieldNames === 'function' ? getFieldNames(appState) : [];
+   const fieldValues = typeof getFieldValues === 'function' ? getFieldValues(appState) : [];
+
+   const plantIdx = fieldNames.findIndex(n => /plant/i.test(n));
+   if (plantIdx >= 0 && fieldValues[plantIdx]) {
+      rawPlantVal = fieldValues[plantIdx].trim();
+   } else if (fieldValues.length > 0 && fieldValues[0]) {
+      rawPlantVal = fieldValues[0].trim();
+   }
+
+   const plantInfo = rawPlantVal
+      ? resolvePlantTaxonInfo(rawPlantVal, results)
+      : { label: 'All Plants', photoUrl: '' };
+
+   const titleEl = document.getElementById('species-counts-modal-title');
+   if (titleEl && typeof count === 'number') {
+      const titlePrefix = rawPlantVal ? '' : 'Visiting ';
+      titleEl.textContent = titlePrefix + plantInfo.label + ' (' + count + ')';
+   }
+
+   const activeTaxonId = typeof getTaxonId === 'function' ? String(getTaxonId(appState) || '').trim() : '';
+   const subjectLabel = activeTaxonId
+      ? resolveTargetTaxonLabel(activeTaxonId, results)
+      : 'wildlife';
+
+   const capSubject = subjectLabel.charAt(0).toUpperCase() + subjectLabel.slice(1);
+   const lowerSubject = subjectLabel.toLowerCase();
+
+   const subjectPhrase = qualifiers.length > 0
+      ? capSubject + ' with a ' + qualifiers.join(', ')
+      : (/^all\b/i.test(lowerSubject) ? capSubject : 'All ' + lowerSubject);
+
+   const visitingTarget = rawPlantVal ? plantInfo.label : 'all plants';
+
+   const descEl = document.getElementById('species-counts-description');
+   if (descEl) {
+      descEl.textContent = subjectPhrase + ' visiting ' + visitingTarget + '.';
+   }
+
+   const iconEl = document.getElementById('species-counts-plant-icon');
+   if (iconEl) {
+      if (plantInfo.photoUrl) {
+         iconEl.src = plantInfo.photoUrl;
+         iconEl.style.display = 'block';
+      } else {
+         iconEl.removeAttribute('src');
+         iconEl.style.display = 'none';
+      }
+   }
+}
+
+async function populateSpeciesCountsModal(config,results) {
+   ensureSpeciesCountsModal();
+
+   const titleEl = document.getElementById('species-counts-modal-title');
+   const gridContainer = document.getElementById('species-counts-container');
+   titleEl.textContent = 'Species Counts (Loading...)';
+   gridContainer.innerHTML = '';
+   gridContainer.style.display = 'block';
+
+   const rawParams = setupAPIParams(config);
+   const params = new URLSearchParams(rawParams.replace(/^&/, ''));
+
+   params.delete('page');
+   params.set('per_page', '500');
+
+   const apiUrl = 'https://api.inaturalist.org/v2/observations/species_counts?'
+      + params.toString()
+      + '&fields=(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t)))';
+   
+   try {
+      const resp = await fetch(apiUrl);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      const items = data.results || [];
+
+      updateSpeciesCountsHeaderInfo(results, items.length);
+
+      const table = faddelem('table', gridContainer, {
+         id: 'species-counts-table'
+      });
+      const thead = faddelem('thead', table);
+      const hrow = faddelem('tr', thead);
+      faddelems('th', hrow, [
+         { innerText: 'Photo' },
+         { innerText: 'Name' },
+         { innerText: 'Count' }
+      ]);
+
+      const tbody = faddelem('tbody', table);
+
+      items.forEach(item => {
+         const taxon = item.taxon || {};
+         const label = taxon.preferred_common_name || taxon.name || 'Unknown';
+         const photoUrl = taxon.default_photo ? taxon.default_photo.square_url : '';
+
+         let nextState = setTaxonId(appState, String(taxon.id || ''));
+         nextState = setTaxonName(nextState, taxon.name || '');
+         nextState = setPage(nextState, '1');
+         const filterHref = window.location.pathname + buildParameterList(nextState);
+
+         const nameHtml = typeof formatTaxonNameHtml === 'function'
+            ? formatTaxonNameHtml(taxon)
+            : label;
+
+         const row = faddelem('tr', tbody);
+         faddelems('td', row, [
+            {
+               innerHTML: photoUrl
+                  ? '<img class="icon" src="' + photoUrl + '" alt="" loading="lazy" />'
+                  : '-'
+            },
+            {
+               innerHTML: '<a href="' + filterHref + '">' + nameHtml + '</a>'
+            },
+            {
+               innerHTML: String(item.count ?? '')   
+            }
+         ]);
+      });
+   } catch (err) {
+      titleEl.textContent = 'Species Counts';
+      faddelem('div', gridContainer, {
+         textContent: 'Could not load species counts: ' + err.message
+      });
+   }
 }
 
 function populateObsGridModal(results) {
@@ -270,8 +564,9 @@ function openNotesModal(notesText) {
    let box = faddelem('div', backdrop, { className: 'notes-modal-box' });
    let header = faddelem('div', box, { className: 'notes-modal-header' });
    faddelem('span', header, { innerText: 'Field Notes' });
-   let closeBtn = faddelem('span', header, {
-      className: 'notes-modal-close',
+   const closeBtn = faddelem('button', box, {
+      type: 'button',
+      className: 'image-modal-close',
       innerHTML: '&times;',
       title: 'Close'
    });
@@ -478,7 +773,7 @@ function buildRowCells(obs, rowIndex, obsFieldIds) {
    return cells;
 }
 
-function renderTable(xobj) {
+function renderTable(xobj,config) {
    let container = document.getElementById('table-container');
    if (!container) {
       container = faddelem('div', document.body, { id: 'table-container' });
@@ -494,7 +789,8 @@ function renderTable(xobj) {
    let page_prev = (page_curr > 1) ? page_curr - 1 : null;
    let page_next = (page_curr < page_max) ? page_curr + 1 : null;
 
-   let iconHtml = 'ⓧ';
+   let resetSvg     = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="8" cy="8" r="6"></circle><line x1="10" y1="6" x2="6" y2="10"></line><line x1="6" y1="6" x2="10" y2="10"></line></svg>';
+   let countsSvg    = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>';
    let searchParams = new URLSearchParams(window.location.search);
 
    let labels = [{ innerText: '#' }, { innerText: 'Photo' }];
@@ -508,8 +804,10 @@ function renderTable(xobj) {
    nameState = setTaxonName(nameState, '');
    nameState = setPage(nameState, '1');
    let taxonUrl = window.location.pathname + buildParameterList(nameState);
-   let resetTaxonLink = hasTaxonFilter ? ' ' + furlHtml(taxonUrl, iconHtml) : '';
-   labels.push({ innerHTML: '<span class="filterable-header">Name' + resetTaxonLink + '</span>' });
+   let taxonActionLink = hasTaxonFilter
+      ? '  <a href="' + taxonUrl + '">' + resetSvg + '</a>'
+      : '  <a href="#species-counts-modal" id="open-species-search">' + countsSvg + '</a>';
+   labels.push({ innerHTML: '<span class="filterable-header">Name' + taxonActionLink + '</span>' });
 
    labels.push({ innerText: 'Obs Photo' });
 
@@ -521,7 +819,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('lifestage'));
-      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      let resetLink = hasFilter ? '  <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">Life Stage' + resetLink + '</span>' });
    }
 
@@ -531,7 +829,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('sx'));
-      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      let resetLink = hasFilter ? '  <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">M/F' + resetLink + '</span>' });
    }
 
@@ -541,7 +839,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('evidence'));
-      let resetLink = hasFilter ? ' ' + furlHtml(resetUrl, iconHtml) : '';
+      let resetLink = hasFilter ? '  <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">Evidence' + resetLink + '</span>' });
    }
    
@@ -570,7 +868,7 @@ function renderTable(xobj) {
             : removeFieldFilter(appState, headerLabel);
          resetState = setPage(resetState, '1');
          let resetUrl = window.location.pathname + buildParameterList(resetState);
-         resetFieldLink = ' ' + furlHtml(resetUrl, iconHtml);
+         resetFieldLink = '  <a href="' + resetUrl + '">' + resetSvg + '</a>';
       }
 
       labels.push({
@@ -583,7 +881,7 @@ function renderTable(xobj) {
    obsState = setPage(obsState, '1');
    let obsUrl = window.location.pathname + buildParameterList(obsState);
    let hasUserFilter = Boolean(searchParams.get('user'));
-   let resetUserLink = hasUserFilter ? ' ' + furlHtml(obsUrl, iconHtml) : '';
+   let resetUserLink = hasUserFilter ? '  <a href="' + obsUrl + '">' + resetSvg + '</a>' : '';
    labels.push({ innerHTML: '<span class="filterable-header">Observer' + resetUserLink + '</span>' });
 
    // Build table
@@ -591,6 +889,14 @@ function renderTable(xobj) {
    let thead = faddelem('thead', table);
    let hrow = faddelem('tr', thead);
    faddelems('th', hrow, labels);
+
+   const speciesSearchBtn = document.getElementById('open-species-search');
+   if (speciesSearchBtn) {
+      speciesSearchBtn.addEventListener('click', (e) => {
+         e.preventDefault();
+         populateSpeciesCountsModal(config, results);
+      });
+   }
 
    let tbody = faddelem('tbody', table);
    let startIndex = ((page_curr - 1) * per_page) + 1;
@@ -689,7 +995,7 @@ function renderEmptyResults() {
    }
 }
 
-function buildPage(xobj) {
+function buildPage(xobj,config) {
    let results = xobj.results;
 
    if (results && results.length > 0) {
@@ -834,13 +1140,13 @@ function buildPage(xobj) {
                window.history.replaceState(null, '', winurlexsearchstr + winurlsearchstr);
 
                appState = readAppState(winurlparams);
-               renderTable(xobj);
+               renderTable(xobj,config);
             });
          });
       }
 
       // Render table & pagination without re-fetching on radio toggle
-      renderTable(xobj);
+      renderTable(xobj,config);
    } else {
       buildMenu();
       renderEmptyResults();
@@ -972,7 +1278,7 @@ async function gatherResources() {
       console.log('api url: ' + api_url);
       const obs_data = await apiFetch(api_url);
 
-      buildPage(obs_data);
+      buildPage(obs_data,config);
    } catch (error) {
       console.error('Config not found or project not allowed. Checked:', checkedPaths.join(' and '), error);
       renderErrorCard('⚠️<br><br>Unable to load project configuration or observations.');
