@@ -59,6 +59,111 @@ if (p_theme) {
   document.head.appendChild(link);
 }
 
+async function populateSpeciesCountsModal() {
+   let modal = document.getElementById('species-counts-modal');
+
+   // Create the modal structure once if it doesn't exist yet
+   if (!modal) {
+      modal = faddelem('div', document.body, {
+         id: 'species-counts-modal',
+         className: 'obs-grid-modal'
+      });
+
+      faddelem('a', modal, {
+         href: '#_',
+         className: 'obs-grid-backdrop-close',
+         ariaLabel: 'Close modal'
+      });
+
+      const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
+      const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
+
+      faddelem('h3', header, {
+         id: 'species-counts-modal-title',
+         className: 'obs-grid-modal-title'
+      });
+
+      faddelem('a', header, {
+         href: '#_',
+         className: 'obs-grid-close',
+         innerHTML: '&times;',
+         title: 'Close'
+      });
+
+      faddelem('div', content, {
+         id: 'species-counts-container',
+         className: 'obs-grid-container'
+      });
+   }
+
+   const titleEl = document.getElementById('species-counts-modal-title');
+   const gridContainer = document.getElementById('species-counts-container');
+   titleEl.textContent = 'Species Counts (Loading...)';
+   gridContainer.innerHTML = '';
+
+   const rawParams = setupAPIParams();
+   const params = new URLSearchParams(
+      typeof rawParams === 'string' ? rawParams.replace(/^\?/, '') : rawParams.toString()
+   );
+
+   params.delete('page');
+   params.delete('order');
+   params.delete('order_by');
+   params.set('per_page', '500');
+   params.set(
+      'fields',
+      '(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,default_photo:(medium_url:!t,square_url:!t)))'
+   );
+
+   const apiUrl = 'https://inaturalist.org?' + params.toString();
+
+   try {
+      const resp = await fetch(apiUrl);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      const items = data.results || [];
+
+      titleEl.textContent = 'Species (' + items.length + ')';
+
+      items.forEach(item => {
+         const taxon = item.taxon || {};
+         const label = taxon.preferred_common_name || taxon.name || 'Unknown';
+         const thumbUrl = taxon.default_photo
+            ? (taxon.default_photo.medium_url || taxon.default_photo.square_url)
+            : '';
+
+         let nextState = setTaxonId(appState, String(taxon.id || ''));
+         nextState = setTaxonName(nextState, label);
+         nextState = setPage(nextState, '1');
+         const filterHref = window.location.pathname + buildParameterList(nextState);
+
+         const tile = faddelem('a', gridContainer, {
+            className: 'obs-grid-tile',
+            href: filterHref
+         });
+
+         if (thumbUrl) {
+            faddelem('img', tile, {
+               className: 'obs-grid-img',
+               src: thumbUrl,
+               alt: label,
+               loading: 'lazy'
+            });
+         }
+
+         faddelem('span', tile, {
+            className: 'obs-grid-caption',
+            textContent: label + ' (' + item.count + ')'
+         });
+      });
+   } catch (err) {
+      titleEl.textContent = 'Species Counts';
+      faddelem('div', gridContainer, {
+         textContent: 'Could not load species counts: ' + err.message
+      });
+   }
+}
+
 function populateObsGridModal(results) {
    let modal = document.getElementById('obs-grid-modal');
 
@@ -494,8 +599,8 @@ function renderTable(xobj) {
    let page_prev = (page_curr > 1) ? page_curr - 1 : null;
    let page_next = (page_curr < page_max) ? page_curr + 1 : null;
 
-   let iconHtml     = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
-   let searchSvg    = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+   let resetSvg     = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+   let countsSvg    = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
    let searchParams = new URLSearchParams(window.location.search);
 
    let labels = [{ innerText: '#' }, { innerText: 'Photo' }];
@@ -509,8 +614,10 @@ function renderTable(xobj) {
    nameState = setTaxonName(nameState, '');
    nameState = setPage(nameState, '1');
    let taxonUrl = window.location.pathname + buildParameterList(nameState);
-   let resetTaxonLink = hasTaxonFilter ? ' <a href="' + taxonUrl + '">' + iconHtml + '</a>' : '';
-   labels.push({ innerHTML: '<span class="filterable-header">Name' + resetTaxonLink + '</span>' });
+   let taxonActionLink = hasTaxonFilter
+      ? ' <a href="' + taxonUrl + '" title="Clear Taxon Filter">' + resetSvg + '</a>'
+      : ' <a href="#species-search" id="open-species-search" title="Species Counts">' + searchSvg + '</a>';
+   labels.push({ innerHTML: '<span class="filterable-header">Name' + taxonActionLink + '</span>' });
 
    labels.push({ innerText: 'Obs Photo' });
 
@@ -522,7 +629,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('lifestage'));
-      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + iconHtml + '</a>' : '';
+      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">Life Stage' + resetLink + '</span>' });
    }
 
@@ -532,7 +639,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('sx'));
-      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + iconHtml + '</a>' : '';
+      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">M/F' + resetLink + '</span>' });
    }
 
@@ -542,7 +649,7 @@ function renderTable(xobj) {
       urlState = setPage(urlState, '1');
       let resetUrl = window.location.pathname + buildParameterList(urlState);
       let hasFilter = !isAnnotValLocked && Boolean(searchParams.get('evidence'));
-      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + iconHtml + '</a>' : '';
+      let resetLink = hasFilter ? ' <a href="' + resetUrl + '">' + resetSvg + '</a>' : '';
       labels.push({ innerHTML: '<span class="filterable-header">Evidence' + resetLink + '</span>' });
    }
    
@@ -571,7 +678,7 @@ function renderTable(xobj) {
             : removeFieldFilter(appState, headerLabel);
          resetState = setPage(resetState, '1');
          let resetUrl = window.location.pathname + buildParameterList(resetState);
-         resetFieldLink = ' <a href="' + resetUrl + '">' + iconHtml + '</a>';
+         resetFieldLink = ' <a href="' + resetUrl + '">' + resetSvg + '</a>';
       }
 
       labels.push({
@@ -584,7 +691,7 @@ function renderTable(xobj) {
    obsState = setPage(obsState, '1');
    let obsUrl = window.location.pathname + buildParameterList(obsState);
    let hasUserFilter = Boolean(searchParams.get('user'));
-   let resetUserLink = hasUserFilter ? ' <a href="' + obsUrl + '">' + iconHtml + '</a>' : '';
+   let resetUserLink = hasUserFilter ? ' <a href="' + obsUrl + '">' + resetSvg + '</a>' : '';
    labels.push({ innerHTML: '<span class="filterable-header">Observer' + resetUserLink + '</span>' });
 
    // Build table
@@ -592,6 +699,14 @@ function renderTable(xobj) {
    let thead = faddelem('thead', table);
    let hrow = faddelem('tr', thead);
    faddelems('th', hrow, labels);
+
+   const speciesSearchBtn = document.getElementById('open-species-search');
+   if (speciesSearchBtn) {
+      speciesSearchBtn.addEventListener('click', (e) => {
+         e.preventDefault();
+         populateSpeciesCountsModal();
+      });
+   }
 
    let tbody = faddelem('tbody', table);
    let startIndex = ((page_curr - 1) * per_page) + 1;
