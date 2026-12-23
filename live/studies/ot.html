@@ -1367,28 +1367,32 @@ function buildPage(xobj, config) {
 
       // right box
       if (isMobile) {
+         const formatAnnotList = (rawVal, mapObj) => rawVal
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .map(v => v === 'null' ? 'unannotated' : (mapObj[v] || v))
+            .join(', ');
+
          const mobileNotes = [];
          const lsVal = String(getLifeStage(appState) || '').trim();
          const evVal = String(getEvidence(appState) || '').trim();
          const sxVal = String(getSex(appState) || '').trim();
 
          if (lsVal) {
-            const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
-            mobileNotes.push('life stage: ' + label);
+            mobileNotes.push('life stage: ' + formatAnnotList(lsVal, LIFE_STAGE_MAP));
          } else if (p_show_ls === 'yes') {
             mobileNotes.push('life stage: any');
          }
 
          if (evVal) {
-            const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
-            mobileNotes.push('evidence: ' + label);
+            mobileNotes.push('evidence: ' + formatAnnotList(evVal, EVIDENCE_MAP));
          } else if (p_show_evidence === 'yes') {
             mobileNotes.push('evidence: any');
          }
 
          if (sxVal) {
-            const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
-            mobileNotes.push('sex: ' + label);
+            mobileNotes.push('sex: ' + formatAnnotList(sxVal, SEX_MAP));
          } else if (p_show_sex === 'yes') {
             mobileNotes.push('sex: any');
          }
