@@ -1015,40 +1015,12 @@ function renderMobileCards(xobj, config) {
          }
 
          const plantRow = faddelem('div', body, { className: 'obs-card-plant' });
+         faddelem('strong', plantRow, { textContent: 'On: ' });
          if (plantHref) {
-            faddelem('strong', plantRow, { textContent: 'On: ' });
             faddelem('a', plantRow, { href: plantHref, textContent: plantLabel });
          } else {
-            faddelem('strong', plantRow, { textContent: 'On: ' });
             faddelem('span', plantRow, { textContent: plantLabel });
          }
-      }
-
-      // 3. Active annotation value if life stage / evidence / sex radio is active
-      const annotations = Array.isArray(obs.annotations) ? obs.annotations : [];
-      let annotText = '';
-      if (p_show_ls === 'yes') {
-         const ann = annotations.find(a => a && a.controlled_attribute_id === 1);
-         if (ann && typeof LIFE_STAGE_MAP !== 'undefined') {
-            annotText = 'Life stage: ' + (LIFE_STAGE_MAP[ann.controlled_value_id] || ann.controlled_value_id);
-         }
-      } else if (p_show_evidence === 'yes') {
-         const ann = annotations.find(a => a && a.controlled_attribute_id === 22);
-         if (ann && typeof EVIDENCE_MAP !== 'undefined') {
-            annotText = 'Evidence: ' + (EVIDENCE_MAP[ann.controlled_value_id] || ann.controlled_value_id);
-         }
-      } else if (p_show_sex === 'yes') {
-         const ann = annotations.find(a => a && a.controlled_attribute_id === 9);
-         if (ann && typeof SEX_MAP !== 'undefined') {
-            annotText = 'Sex: ' + (SEX_MAP[ann.controlled_value_id] || ann.controlled_value_id);
-         }
-      }
-
-      if (annotText) {
-         faddelem('div', body, {
-            className: 'obs-card-meta',
-            textContent: annotText
-         });
       }
    });
 
