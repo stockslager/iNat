@@ -17,6 +17,7 @@
 </head>
 
 <style>
+/* Mobile Observation Cards */
 .obs-card-list {
    display: flex;
    flex-direction: column;
@@ -93,9 +94,8 @@
    white-space: nowrap;
 }
 
-/* Info boxes & mobile filter note */
+/* Info boxes & clear-filters pill */
 body .info-boxes {
-   position: relative;
    display: flex;
    justify-content: space-between;
    align-items: stretch;
@@ -110,17 +110,6 @@ body .info-boxes {
    display: inline-flex;
    align-items: flex-end;
    gap: 10px;
-}
-
-.info-boxes .mobile-filter-note {
-   position: absolute;
-   top: 2px;
-   right: 0;
-   font-size: 12.5px;
-   color: var(--color-text);
-   opacity: 0.85;
-   white-space: nowrap;
-   text-align: right;
 }
 
 .info-boxes .clear-filters-link {
@@ -949,7 +938,7 @@ function renderMobileCards(xobj, config) {
    }
 
    if (mobileNotes.length > 0) {
-      faddelem('div', infoRow, {
+      faddelem('div', main, {
          className: 'mobile-filter-note',
          innerText: mobileNotes.join(', ')
       });
@@ -1348,7 +1337,6 @@ function buildPage(xobj, config) {
          return;
       }
 
-      // Two boxes between navbar and table (left & right justified)
       // Two boxes between navbar and table (left & right justified)
       let infoRow = faddelem('div', document.body, { className: 'info-boxes' });
 
