@@ -175,9 +175,9 @@ function buildPage(xobj, config) {
 function setupAPIParams( plantConfig ) {
    let api_params = '';
  
-   api_params += '?project_id='+plantConfig.project;
+   //api_params += '?project_id='+plantConfig.project;
 
-   if( plantConfig.plantIds )          { api_params += '&taxon_id='       + plantConfig.plantIds;  }
+   if( plantConfig.plantIds )          { api_params += '?id='       + plantConfig.plantIds;  }
  
    return api_params;
 }
@@ -194,7 +194,7 @@ async function gatherResources() {
 
       console.log('full config title: ' + plantConfig.getFullTitle());
       const api_params    = setupAPIParams( plantConfig );
-      const api_url       = api_base + api_params  + '&fields=(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,rank:!t,iconic_taxon_name:!t,default_photo:(square_url:!t,medium_url:!t)))';
+      const api_url       = api_base + api_params  + '&fields=all';
       console.log('api url: ' + api_url);
       const obs_data      = await apiFetch( api_url ); 
      
