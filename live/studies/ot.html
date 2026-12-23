@@ -679,9 +679,23 @@ function buildMenu() {
    const gridLink = faddelem('a', navbar, {
       id: 'open-grid-link',
       href: '#obs-grid-modal',
-      textContent: 'Photo Grid'
+      textContent: 'Photos'
    });
    gridLink.style.display = 'none';
+
+   const lockedTaxonId  = String(getLockShow(appState) || p_lockshow || '').trim();
+   const currentTaxonId = String(getTaxonId(appState) || '').trim();
+   const hasTaxonFilter = lockedTaxonId
+      ? (currentTaxonId !== lockedTaxonId)
+      : Boolean(currentTaxonId);
+
+   if (!hasTaxonFilter) {
+      faddelem('a', navbar, {
+         id: 'open-species-search',
+         href: '#species-counts-modal',
+         textContent: 'Counts'
+      });
+   }
 
    if (appState.hide_dash === 'no') {
       const hLink = faddelem('a', faddelem('div', navbar, { id: 'home' }), 
@@ -1075,7 +1089,6 @@ function renderTable(xobj,config) {
    let page_next = (page_curr < page_max) ? page_curr + 1 : null;
 
    let resetSvg     = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="8" cy="8" r="6"></circle><line x1="10" y1="6" x2="6" y2="10"></line><line x1="6" y1="6" x2="10" y2="10"></line></svg>';
-   let countsSvg    = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>';
    let searchParams = new URLSearchParams(window.location.search);
 
    let labels = [{ innerText: '#' }, { innerText: 'Photo' }];
@@ -1091,7 +1104,7 @@ function renderTable(xobj,config) {
    let taxonUrl = window.location.pathname + buildParameterList(nameState);
    let taxonActionLink = hasTaxonFilter
       ? '  <a href="' + taxonUrl + '">' + resetSvg + '</a>'
-      : '  <a href="#species-counts-modal" id="open-species-search">' + countsSvg + '</a>';
+      : '';
    labels.push({ innerHTML: '<span class="filterable-header">Name' + taxonActionLink + '</span>' });
 
    labels.push({ innerText: 'Obs Photo' });
