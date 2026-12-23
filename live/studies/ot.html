@@ -82,6 +82,33 @@
    margin-bottom: 4px;
    color: var(--color-text);
 }
+
+
+
+
+   
+
+.mobile-annot-box {
+   display: flex;
+   flex-direction: column;
+   justify-content: center;
+   gap: 4px;
+}
+
+.mobile-annot-item {
+   display: flex;
+   flex-direction: column;
+   line-height: 1.25;
+}
+
+.mobile-annot-label {
+   opacity: 0.75;
+   font-size: 12px;
+}
+
+.mobile-annot-value {
+   font-weight: 600;
+}
 </style>
 
 <body>
@@ -1237,16 +1264,9 @@ function renderEmptyResults() {
 
 const mobileMediaQuery = window.matchMedia('(max-width: 700px)');
 
-function renderMainView(xobj, config) {
-   if (mobileMediaQuery.matches) {
-      renderMobileCards(xobj, config);
-   } else {
-      renderTable(xobj, config);
-   }
-}
-
-function buildPage(xobj,config) {
+function buildPage(xobj, config) {
    let results = xobj.results;
+   const isMobile = window.matchMedia('(max-width: 700px)').matches;
 
    if (results && results.length > 0) {
       let total_results = xobj.total_results;
@@ -1329,7 +1349,37 @@ function buildPage(xobj,config) {
       }
 
       // right box
-      if (getLockAnnot(appState) !== 'yes') {
+      if (isMobile) {
+         const activeFilters = [];
+         const lsVal = String(getLifeStage(appState) || '').trim();
+         const evVal = String(getEvidence(appState) || '').trim();
+         const sxVal = String(getSex(appState) || '').trim();
+
+         if (lsVal) {
+            const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
+            activeFilters.push({ name: 'life stage:', value: label });
+         }
+         if (evVal) {
+            const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
+            activeFilters.push({ name: 'evidence:', value: label });
+         }
+         if (sxVal) {
+            const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
+            activeFilters.push({ name: 'sex:', value: label });
+         }
+
+         if (activeFilters.length > 0) {
+            let rightBox = faddelem('div', infoRow, {
+               className: 'info-box info-box-right mobile-annot-box'
+            });
+
+            activeFilters.forEach(f => {
+               let item = faddelem('div', rightBox, { className: 'mobile-annot-item' });
+               faddelem('span', item, { className: 'mobile-annot-label', innerText: f.name });
+               faddelem('span', item, { className: 'mobile-annot-value', innerText: f.value });
+            });
+         }
+      } else if (getLockAnnot(appState) !== 'yes') {
          let rightBox = faddelem('div', infoRow, { className: 'info-box info-box-right radio-group' });
          const radioOptions = [
             { param: 'show_ls',       text: 'life stage' },
@@ -1390,13 +1440,16 @@ function buildPage(xobj,config) {
                window.history.replaceState(null, '', winurlexsearchstr + winurlsearchstr);
 
                appState = readAppState(winurlparams);
-               renderMainView(xobj, config);
+               renderTable(xobj, config);
             });
          });
       }
 
-      // Render table & pagination without re-fetching on radio toggle
-      renderMainView(xobj, config);
+      if (isMobile) {
+         renderMobileCards(xobj, config);
+      } else {
+         renderTable(xobj, config);
+      }
    } else {
       buildMenu();
       renderEmptyResults();
