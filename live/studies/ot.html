@@ -87,6 +87,33 @@
 
 
    
+.left-box-group {
+   display: inline-flex;
+   align-items: stretch;
+   gap: 10px;
+}
+
+.left-side-stack {
+   display: flex;
+   flex-direction: column;
+   justify-content: space-between;
+   padding: 2px 0;
+}
+
+.mobile-filter-note {
+   font-size: 12.5px;
+   color: var(--color-text);
+   opacity: 0.85;
+   white-space: nowrap;
+}
+
+
+.clear-filters-link {
+   font-size: 13px;
+   padding-bottom: 2px;
+   white-space: nowrap;
+   margin-top: auto;
+}
 
 </style>
 
@@ -1275,6 +1302,7 @@ function buildPage(xobj, config) {
       faddelem('span', leftBox, { innerText: 'page:' });
       faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
+      const mobileNotes = [];
       if (isMobile) {
          const lsVal = String(getLifeStage(appState) || '').trim();
          const evVal = String(getEvidence(appState) || '').trim();
@@ -1282,71 +1310,56 @@ function buildPage(xobj, config) {
 
          if (lsVal) {
             const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
-            faddelem('span', leftBox, { innerText: 'life stage:' });
-            faddelem('span', leftBox, { innerText: label });
+            mobileNotes.push('life stage: ' + label);
          }
          if (evVal) {
             const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
-            faddelem('span', leftBox, { innerText: 'evidence:' });
-            faddelem('span', leftBox, { innerText: label });
+            mobileNotes.push('evidence: ' + label);
          }
          if (sxVal) {
             const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
-            faddelem('span', leftBox, { innerText: 'sex:' });
-            faddelem('span', leftBox, { innerText: label });
+            mobileNotes.push('sex: ' + label);
          }
       }
 
-      const lockedTaxonId  = String(getLockShow(appState) || p_lockshow || '').trim();
-      const currentTaxonId = String(getTaxonId(appState) || '').trim();
-      const hasTaxonChange = lockedTaxonId
-         ? (currentTaxonId !== lockedTaxonId)
-         : Boolean(currentTaxonId);
+      if (mobileNotes.length > 0 || hasAnyFilter) {
+         let leftSideStack = faddelem('div', leftGroup, { className: 'left-side-stack' });
 
-      const isAnnotValLocked = (getLockAnnotVal(appState) === 'yes');
-      const hasAnnotFilter   = !isAnnotValLocked && Boolean(
-         getLifeStage(appState) ||
-         getSex(appState) ||
-         getEvidence(appState)
-      );
-
-      const hasAnyFilter = Boolean(
-         hasTaxonChange ||
-         getUser(appState) ||
-         hasAnnotFilter ||
-         getMonth(appState) ||
-         getObsDate(appState) ||
-         getActivityFilter(appState) ||
-         getFieldValues(appState).some(v => Boolean(v))
-      );
-
-      if (hasAnyFilter) {
-         const existingFieldNames = getFieldNames(appState);
-         let clearedState = Object.assign({}, appState, {
-            page: '1',
-            taxonid: lockedTaxonId || '',
-            taxonname: '',
-            menuid: '',
-            placemenuid: '',
-            user: '',
-            on: '',
-            month: '',
-            lifestage: isAnnotValLocked ? appState.lifestage : '',
-            sx:        isAnnotValLocked ? appState.sx        : '',
-            evidence:  isAnnotValLocked ? appState.evidence  : '',
-            activityfilter: '',
-            fieldnames:  existingFieldNames.length > 0 ? [existingFieldNames[0]] : [],
-            fieldvalues: existingFieldNames.length > 0 ? [''] : []
-         });
-         let clearUrl = window.location.pathname + buildParameterList(clearedState);
-         if (lockedTaxonId && !clearUrl.includes('lockshow=')) {
-            clearUrl += (clearUrl.includes('?') ? '&' : '?') + 'lockshow=' + encodeURIComponent(lockedTaxonId);
+         if (mobileNotes.length > 0) {
+            faddelem('div', leftSideStack, {
+               className: 'mobile-filter-note',
+               innerText: mobileNotes.join(', ')
+            });
          }
-         faddelem('a', leftGroup, {
-            className: 'clear-filters-link',
-            href: clearUrl,
-            innerText: 'clear all filters'
-         });
+
+         if (hasAnyFilter) {
+            const existingFieldNames = getFieldNames(appState);
+            let clearedState = Object.assign({}, appState, {
+               page: '1',
+               taxonid: lockedTaxonId || '',
+               taxonname: '',
+               menuid: '',
+               placemenuid: '',
+               user: '',
+               on: '',
+               month: '',
+               lifestage: isAnnotValLocked ? appState.lifestage : '',
+               sx:        isAnnotValLocked ? appState.sx        : '',
+               evidence:  isAnnotValLocked ? appState.evidence  : '',
+               activityfilter: '',
+               fieldnames:  existingFieldNames.length > 0 ? [existingFieldNames[0]] : [],
+               fieldvalues: existingFieldNames.length > 0 ? [''] : []
+            });
+            let clearUrl = window.location.pathname + buildParameterList(clearedState);
+            if (lockedTaxonId && !clearUrl.includes('lockshow=')) {
+               clearUrl += (clearUrl.includes('?') ? '&' : '?') + 'lockshow=' + encodeURIComponent(lockedTaxonId);
+            }
+            faddelem('a', leftSideStack, {
+               className: 'clear-filters-link',
+               href: clearUrl,
+               innerText: 'clear all filters'
+            });
+         }
       }
 
       // right box (desktop only)
