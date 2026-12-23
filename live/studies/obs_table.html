@@ -16,6 +16,146 @@
 <title>Observations Data Table</title>
 </head>
 
+<style>
+/* Mobile Observation Cards */
+.obs-card-list {
+   display: flex;
+   flex-direction: column;
+   gap: 10px;
+   margin: 10px 0;
+   width: 100%;
+   box-sizing: border-box;
+}
+
+.obs-mobile-card {
+   display: flex;
+   align-items: flex-start;
+   gap: 12px;
+   padding: 10px;
+   background-color: var(--color-alt);
+   border: 1px solid var(--color-border);
+   border-radius: 8px;
+}
+
+.obs-card-left {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   width: 64px;
+   flex-shrink: 0;
+   gap: 4px;
+}
+
+.obs-card-user {
+   display: block;
+   width: 100%;
+   font-size: 11px;
+   text-align: center;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
+
+.obs-card-thumb img {
+   width: 64px;
+   height: 64px;
+   border-radius: 6px;
+   object-fit: cover;
+   display: block;
+}
+
+.obs-card-body {
+   flex: 1;
+   min-width: 0;
+   padding-top: 2px;
+}
+
+.obs-card-title {
+   font-size: 14px;
+   font-weight: 600;
+   margin-bottom: 12px;
+}
+
+.obs-card-meta {
+   font-size: 12px;
+   opacity: 0.8;
+}
+
+.obs-card-plant {
+   font-size: 12.5px;
+   margin-bottom: 4px;
+   color: var(--color-text);
+}
+
+/* Info boxes & clear-filters pill */
+body .info-boxes {
+   position: relative;
+   display: flex;
+   justify-content: space-between;
+   align-items: stretch;
+   flex-wrap: wrap;
+   width: 100%;
+   box-sizing: border-box;
+   gap: 10px;
+   margin: 0.7em 0;
+}
+
+.info-boxes .left-box-group {
+   display: inline-flex;
+   align-items: flex-end;
+   gap: 10px;
+}
+
+body .info-boxes .mobile-filter-note {
+   position: absolute;
+   top: 2px;
+   right: 0;
+   font-size: 12.5px;
+   color: var(--color-text);
+   opacity: 0.85;
+   white-space: nowrap;
+   text-align: right;
+}
+
+.info-boxes .clear-filters-link {
+   display: inline-block;
+   padding: 4px 10px;
+   font-size: 12px;
+   font-weight: 600;
+   white-space: nowrap;
+   text-decoration: none;
+   color: var(--color-text-link);
+   background-color: var(--color-alt);
+   border: 1px solid var(--color-border);
+   border-radius: 999px;
+}
+
+.info-boxes .clear-filters-link:hover,
+.info-boxes .clear-filters-link:focus {
+   background-color: var(--color-brand);
+   color: var(--color-text-invert);
+   border-color: var(--color-brand);
+}
+
+@media (max-width: 700px) {
+   html {
+      width: 100%;
+      margin: 0;
+      padding: 0;
+   }
+
+   html body {
+      display: block;
+      width: 100%;
+      margin: 0;
+      padding: 8px;
+      box-sizing: border-box;
+   }
+}
+</style>
+
+
+   
 <body>
 <script type="text/javascript"   src='../core/js/common_functions.js'> </script>
 <script type="text/javascript"   src='../core/js/obs_store.js'> </script>
@@ -62,6 +202,167 @@ if (p_theme) {
 //*****************
 //  modals
 //*****************
+function ensureObserversModal() {
+   if (document.getElementById('observers-modal')) return;
+
+   const modal = faddelem('div', document.body, {
+      id: 'observers-modal',
+      className: 'obs-grid-modal'
+   });
+
+   const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
+
+   const closeBtn = faddelem('button', content, {
+      type: 'button',
+      className: 'image-modal-close',
+      innerHTML: '&times;',
+      title: 'Close'
+   });
+
+   const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
+   const headerLeft = faddelem('div', header, {
+      style: { display: 'flex', alignItems: 'center', gap: '12px' }
+   });
+
+   faddelem('img', headerLeft, {
+      id: 'observers-plant-icon',
+      style: {
+         width: '38px',
+         height: '38px',
+         borderRadius: '50%',
+         objectFit: 'cover',
+         display: 'none',
+         flexShrink: '0'
+      }
+   });
+
+   const titleStack = faddelem('div', headerLeft);
+   faddelem('h3', titleStack, {
+      id: 'observers-modal-title',
+      className: 'obs-grid-modal-title',
+      textContent: 'Observers'
+   });
+   faddelem('div', titleStack, {
+      id: 'observers-description',
+      style: { fontSize: '12px', opacity: '0.85', marginTop: '2px' }
+   });
+
+   faddelem('div', content, { id: 'observers-container' });
+
+   const closeModal = () => {
+      modal.style.display = 'none';
+   };
+
+   closeBtn.addEventListener('click', closeModal);
+   modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+   });
+}
+
+async function populateObserversModal(config, results) {
+   ensureObserversModal();
+
+   const modal = document.getElementById('observers-modal');
+   const titleEl = document.getElementById('observers-modal-title');
+   const descEl = document.getElementById('observers-description');
+   const iconEl = document.getElementById('observers-plant-icon');
+   const gridContainer = document.getElementById('observers-container');
+
+   modal.style.display = 'flex';
+   titleEl.textContent = 'Observers (Loading...)';
+   descEl.textContent = '';
+   gridContainer.innerHTML = '';
+   gridContainer.style.display = 'block';
+
+   const rawParams = setupAPIParams(config);
+   const params = new URLSearchParams(rawParams.replace(/^&/, ''));
+
+   params.delete('page');
+   params.set('per_page', '500');
+
+   const apiUrl = 'https://api.inaturalist.org/v2/observations/observers?'
+      + params.toString()
+      + '&fields=(observation_count:!t,species_count:!t,user:(id:!t,login:!t,name:!t,icon:!t))';
+
+   try {
+      const resp = await fetch(apiUrl);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      const items = data.results || [];
+
+      // Reuse your plant & description header formatting
+      let rawPlantVal = '';
+      const fieldNames = typeof getFieldNames === 'function' ? getFieldNames(appState) : [];
+      const fieldValues = typeof getFieldValues === 'function' ? getFieldValues(appState) : [];
+      const plantIdx = fieldNames.findIndex(n => /plant/i.test(n));
+      if (plantIdx >= 0 && fieldValues[plantIdx]) {
+         rawPlantVal = fieldValues[plantIdx].trim();
+      } else if (fieldValues.length > 0 && fieldValues[0]) {
+         rawPlantVal = fieldValues[0].trim();
+      }
+
+      const plantInfo = rawPlantVal
+         ? resolvePlantTaxonInfo(rawPlantVal, results)
+         : { label: 'All Plants', photoUrl: '' };
+
+      titleEl.textContent = 'Observers (' + items.length + ')';
+      descEl.textContent = rawPlantVal ? ('Top observers on ' + plantInfo.label + '.') : 'Top observers across all plants.';
+
+      if (plantInfo.photoUrl) {
+         iconEl.src = plantInfo.photoUrl;
+         iconEl.style.display = 'block';
+      } else {
+         iconEl.removeAttribute('src');
+         iconEl.style.display = 'none';
+      }
+
+      const table = faddelem('table', gridContainer, { id: 'observers-table' });
+      const thead = faddelem('thead', table);
+      const hrow = faddelem('tr', thead);
+      faddelems('th', hrow, [
+         { innerText: 'Avatar' },
+         { innerText: 'Observer' },
+         { innerText: 'Obs' },
+         { innerText: 'Species' }
+      ]);
+
+      const tbody = faddelem('tbody', table);
+
+      items.forEach(item => {
+         const user = item.user || {};
+         const login = user.login || 'Unknown';
+         const avatarUrl = user.icon || '';
+
+         let nextState = setUser(appState, login);
+         nextState = setPage(nextState, '1');
+         const filterHref = window.location.pathname + buildParameterList(nextState);
+
+         const row = faddelem('tr', tbody);
+         faddelems('td', row, [
+            {
+               innerHTML: avatarUrl
+                  ? '<img class="icon" src="' + avatarUrl + '" alt="" loading="lazy" />'
+                  : '-'
+            },
+            {
+               innerHTML: '<a href="' + filterHref + '">' + login + '</a>'
+            },
+            {
+               innerHTML: Number(item.observation_count || 0).toLocaleString()
+            },
+            {
+               innerHTML: Number(item.species_count || 0).toLocaleString()
+            }
+         ]);
+      });
+   } catch (err) {
+      titleEl.textContent = 'Observers';
+      faddelem('div', gridContainer, {
+         textContent: 'Could not load observers: ' + err.message
+      });
+   }
+}
+   
 function ensureSpeciesCountsModal() {
    let modal = document.getElementById('species-counts-modal');
    if (!modal) {
@@ -539,10 +840,27 @@ function buildMenu() {
    const gridLink = faddelem('a', navbar, {
       id: 'open-grid-link',
       href: '#obs-grid-modal',
-      textContent: 'Photo Grid'
+      textContent: 'Photos'
    });
+   // hide it initially in case there are no results.  un-hide if results are found
    gridLink.style.display = 'none';
 
+   const countsLink = faddelem('a', navbar, {
+      id: 'open-species-search',
+      href: '#species-counts-modal',
+      textContent: 'Counts'
+   });
+   // hide it initially in case there are no results.  un-hide if results are found
+   countsLink.style.display = 'none';
+
+   const observersLink = faddelem('a', navbar, {
+      id: 'open-observers-modal',
+      href: '#observers-modal',
+      textContent: 'Observers'
+   });
+   // hide it initially in case there are no results.  un-hide if results are found
+   observersLink.style.display = 'none';
+   
    if (appState.hide_dash === 'no') {
       const hLink = faddelem('a', faddelem('div', navbar, { id: 'home' }), 
                     { href: '../admin/umbrella.html' + '?umbrella=' + encodeURIComponent(getUmbrella(appState)) });
@@ -773,6 +1091,154 @@ function buildRowCells(obs, rowIndex, obsFieldIds) {
    return cells;
 }
 
+function renderMobileCards(xobj, config) {
+   // Remove any existing table/card container and pagination bar
+   const existingMain = document.getElementById('main');
+   if (existingMain) existingMain.remove();
+   const existingNav = document.getElementById('nav');
+   if (existingNav) existingNav.remove();
+
+   const results = xobj.results || [];
+   const total_results = xobj.total_results || 0;
+   const per_page = xobj.per_page || 30;
+   const page_curr = xobj.page || 1;
+   const api_page_limit = Math.floor(10000 / per_page);
+   const page_max = Math.min(Math.ceil(total_results / per_page), api_page_limit);
+   const page_prev = (page_curr > 1) ? (page_curr - 1) : null;
+   const page_next = (page_curr < page_max) ? (page_curr + 1) : null;
+
+   const main = faddelem('div', document.body, {
+      id: 'main',
+      className: 'obs-card-list'
+   });
+
+   const targetFieldName = (getFieldNames(appState)[0] || '').toLowerCase();
+   const targetFieldId = String(getObsFields(appState) || '').split(',')[0].trim();
+
+   results.forEach(obs => {
+      const taxon = obs.taxon || {};
+      const photoUrl = (obs.photos && obs.photos[0] && obs.photos[0].url)
+         ? obs.photos[0].url.replace('square', 'small')
+         : (taxon.default_photo ? taxon.default_photo.square_url : '');
+
+      const card = faddelem('div', main, { className: 'obs-mobile-card' });
+
+      // Left column: Photo + truncated username underneath
+      const leftCol = faddelem('div', card, { className: 'obs-card-left' });
+
+      const thumbWrap = faddelem('a', leftCol, {
+         href: obs.uri || ('https://inaturalist.org' + obs.id),
+         className: 'obs-card-thumb'
+      });
+      if (photoUrl) {
+         faddelem('img', thumbWrap, {
+            src: photoUrl,
+            alt: '',
+            loading: 'lazy'
+         });
+      }
+
+      const userLogin = obs.user ? obs.user.login : '';
+      if (userLogin) {
+         let userState = setUser(appState, userLogin);
+         userState = setPage(userState, '1');
+         const userHref = window.location.pathname + buildParameterList(userState);
+         const displayLogin = userLogin.length > 11 ? userLogin.slice(0, 11) + '…' : userLogin;
+
+         faddelem('a', leftCol, {
+            href: userHref,
+            className: 'obs-card-user',
+            title: userLogin,
+            textContent: displayLogin
+         });
+      }
+
+      // Right column: Stacked card details
+      const body = faddelem('div', card, { className: 'obs-card-body' });
+
+      // 1. Observed organism name (clickable to filter by taxon)
+      const nameHtml = typeof formatTaxonNameHtml === 'function'
+         ? formatTaxonNameHtml(taxon)
+         : (taxon.preferred_common_name || taxon.name || 'Unknown');
+
+      let taxonState = setTaxonId(appState, String(taxon.id || ''));
+      taxonState = setTaxonName(taxonState, taxon.name || '');
+      taxonState = setPage(taxonState, '1');
+      const taxonHref = window.location.pathname + buildParameterList(taxonState);
+
+      const titleDiv = faddelem('div', body, { className: 'obs-card-title' });
+      faddelem('a', titleDiv, {
+         href: taxonHref,
+         innerHTML: nameHtml
+      });
+
+      // 2. Host plant / observation field (e.g. "On: Purpletop Vervain")
+      const ofvs = Array.isArray(obs.ofvs) ? obs.ofvs : [];
+      const matchedOfv = ofvs.find(ofv => {
+         if (!ofv) return false;
+         if (targetFieldId && String(ofv.field_id) === targetFieldId) return true;
+         if (targetFieldName && String(ofv.name || '').toLowerCase() === targetFieldName) return true;
+         return false;
+      }) || ofvs.find(ofv => ofv && /plant/i.test(String(ofv.name || '')));
+
+      if (matchedOfv && matchedOfv.value) {
+         let plantLabel = String(matchedOfv.value);
+         let plantHref = '';
+
+         if (matchedOfv.datatype === 'taxon' && matchedOfv.taxon) {
+            plantLabel = matchedOfv.taxon.preferred_common_name || matchedOfv.taxon.name || plantLabel;
+            const fieldKey = matchedOfv.name || getFieldNames(appState)[0] || 'Plant that the organism was found on';
+            let plantState = setFieldFilter(appState, fieldKey, String(matchedOfv.value));
+            plantState = setPage(plantState, '1');
+            plantHref = window.location.pathname + buildParameterList(plantState);
+         }
+
+         const plantRow = faddelem('div', body, { className: 'obs-card-plant' });
+         faddelem('strong', plantRow, { textContent: 'On: ' });
+         if (plantHref) {
+            faddelem('a', plantRow, { href: plantHref, textContent: plantLabel });
+         } else {
+            faddelem('span', plantRow, { textContent: plantLabel });
+         }
+      }
+   });
+
+   const countsLink = document.getElementById('open-species-search');
+   if (countsLink) countsLink.style.display = 'inline-block';
+
+   const hasPhotos = results.some(obs => Array.isArray(obs.photos) && obs.photos.length > 0);
+   const gridLink = document.getElementById('open-grid-link');
+   if (gridLink) {
+      gridLink.style.display = hasPhotos ? 'inline-block' : 'none';
+   }
+
+   populateObsGridModal(results);
+
+   // Pagination controls
+   const makePageHref = (targetPage) => {
+      let nextState = setPage(appState, String(targetPage));
+      const initialParams = winurlparams.get('params') || new URLSearchParams(window.location.search).get('params') || '';
+      if (initialParams && !getParams(nextState)) {
+         nextState = setParams(nextState, initialParams);
+      }
+      return window.location.pathname + buildParameterList(nextState);
+   };
+
+   const nav = faddelem('div', document.body, { id: 'nav' });
+   (page_curr <= 1)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo;' })
+      : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo;', href: makePageHref(1) });
+   (page_prev === null)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '‹' })
+      : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '‹', href: makePageHref(page_prev) });
+   (page_next === null)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '›' })
+      : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '›', href: makePageHref(page_next) });
+   (page_curr >= page_max)
+      ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo;' })
+      : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: makePageHref(page_max) });
+}
+
 function renderTable(xobj,config) {
    let container = document.getElementById('table-container');
    if (!container) {
@@ -790,7 +1256,6 @@ function renderTable(xobj,config) {
    let page_next = (page_curr < page_max) ? page_curr + 1 : null;
 
    let resetSvg     = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="8" cy="8" r="6"></circle><line x1="10" y1="6" x2="6" y2="10"></line><line x1="6" y1="6" x2="10" y2="10"></line></svg>';
-   let countsSvg    = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px;"><circle cx="7" cy="7" r="4.5"></circle><line x1="10.5" y1="10.5" x2="14" y2="14"></line></svg>';
    let searchParams = new URLSearchParams(window.location.search);
 
    let labels = [{ innerText: '#' }, { innerText: 'Photo' }];
@@ -806,7 +1271,7 @@ function renderTable(xobj,config) {
    let taxonUrl = window.location.pathname + buildParameterList(nameState);
    let taxonActionLink = hasTaxonFilter
       ? '  <a href="' + taxonUrl + '">' + resetSvg + '</a>'
-      : '  <a href="#species-counts-modal" id="open-species-search">' + countsSvg + '</a>';
+      : '';
    labels.push({ innerHTML: '<span class="filterable-header">Name' + taxonActionLink + '</span>' });
 
    labels.push({ innerText: 'Obs Photo' });
@@ -889,14 +1354,6 @@ function renderTable(xobj,config) {
    let thead = faddelem('thead', table);
    let hrow = faddelem('tr', thead);
    faddelems('th', hrow, labels);
-
-   const speciesSearchBtn = document.getElementById('open-species-search');
-   if (speciesSearchBtn) {
-      speciesSearchBtn.addEventListener('click', (e) => {
-         e.preventDefault();
-         populateSpeciesCountsModal(config, results);
-      });
-   }
 
    let tbody = faddelem('tbody', table);
    let startIndex = ((page_curr - 1) * per_page) + 1;
@@ -995,8 +1452,11 @@ function renderEmptyResults() {
    }
 }
 
-function buildPage(xobj,config) {
+const mobileMediaQuery = window.matchMedia('(max-width: 700px)');
+
+function buildPage(xobj, config) {
    let results = xobj.results;
+   const isMobile = window.matchMedia('(max-width: 700px)').matches;
 
    if (results && results.length > 0) {
       let total_results = xobj.total_results;
@@ -1007,6 +1467,25 @@ function buildPage(xobj,config) {
 
       buildMenu();
 
+      // unhide the counts link
+      const countsLink = document.getElementById('open-species-search');
+      if (countsLink) {
+         countsLink.style.display = 'inline-block';
+         countsLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            populateSpeciesCountsModal(config, results);
+         });
+      }
+
+      const observersLink = document.getElementById('open-observers-modal');
+      if (observersLink) {
+         observersLink.style.display = 'inline-block';
+         observersLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            populateObserversModal(config, results);
+         });
+      }
+      
       if (!xobj || !xobj.results || xobj.results.length === 0) {
          renderEmptyResults();
          return;
@@ -1079,7 +1558,46 @@ function buildPage(xobj,config) {
       }
 
       // right box
-      if (getLockAnnot(appState) !== 'yes') {
+      if (isMobile) {
+         const formatAnnotList = (rawVal, mapObj) => rawVal
+            .split(',')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .map(v => v === 'null' ? 'unannotated' : (mapObj[v] || v))
+            .join(', ');
+
+         const mobileNotes = [];
+         const lsVal = String(getLifeStage(appState) || '').trim();
+         const evVal = String(getEvidence(appState) || '').trim();
+         const sxVal = String(getSex(appState) || '').trim();
+
+         if (lsVal) {
+            mobileNotes.push('life stage: ' + formatAnnotList(lsVal, LIFE_STAGE_MAP));
+         } else if (p_show_ls === 'yes') {
+            mobileNotes.push('life stage: any');
+         }
+
+         if (evVal) {
+            mobileNotes.push('evidence: ' + formatAnnotList(evVal, EVIDENCE_MAP));
+         } else if (p_show_evidence === 'yes') {
+            mobileNotes.push('evidence: any');
+         }
+
+         if (sxVal) {
+            mobileNotes.push('sex: ' + formatAnnotList(sxVal, SEX_MAP));
+         } else if (p_show_sex === 'yes') {
+            mobileNotes.push('sex: any');
+         }
+
+         if (mobileNotes.length > 0) {
+            faddelem('div', infoRow, {
+               className: 'mobile-filter-note',
+               innerText: mobileNotes.join(', ')
+            });
+         }
+      }
+      
+      if (!isMobile && getLockAnnot(appState) !== 'yes') {         
          let rightBox = faddelem('div', infoRow, { className: 'info-box info-box-right radio-group' });
          const radioOptions = [
             { param: 'show_ls',       text: 'life stage' },
@@ -1140,13 +1658,16 @@ function buildPage(xobj,config) {
                window.history.replaceState(null, '', winurlexsearchstr + winurlsearchstr);
 
                appState = readAppState(winurlparams);
-               renderTable(xobj,config);
+               renderTable(xobj, config);
             });
          });
       }
 
-      // Render table & pagination without re-fetching on radio toggle
-      renderTable(xobj,config);
+      if (isMobile) {
+         renderMobileCards(xobj, config);
+      } else {
+         renderTable(xobj, config);
+      }
    } else {
       buildMenu();
       renderEmptyResults();
