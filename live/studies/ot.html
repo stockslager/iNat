@@ -1394,6 +1394,7 @@ function buildPage(xobj, config) {
 
       // right box
       if (isMobile) {
+      if (isMobile) {
          const mobileNotes = [];
          const lsVal = String(getLifeStage(appState) || '').trim();
          const evVal = String(getEvidence(appState) || '').trim();
@@ -1402,14 +1403,22 @@ function buildPage(xobj, config) {
          if (lsVal) {
             const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
             mobileNotes.push('life stage: ' + label);
+         } else if (p_show_ls === 'yes') {
+            mobileNotes.push('life stage: any');
          }
+
          if (evVal) {
             const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
             mobileNotes.push('evidence: ' + label);
+         } else if (p_show_evidence === 'yes') {
+            mobileNotes.push('evidence: any');
          }
+
          if (sxVal) {
             const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
             mobileNotes.push('sex: ' + label);
+         } else if (p_show_sex === 'yes') {
+            mobileNotes.push('sex: any');
          }
 
          if (mobileNotes.length > 0) {
