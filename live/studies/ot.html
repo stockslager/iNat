@@ -1291,7 +1291,7 @@ function buildPage(xobj, config) {
       // Two boxes between navbar and table (left & right justified)
       let infoRow = faddelem('div', document.body, { className: 'info-boxes' });
 
-      // Left group: info box + "clear all filters" link outside to the right (bottom-aligned)
+      // Left group: info box + stacked filter note / "clear all filters" link to the right
       let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
 
       let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
@@ -1301,6 +1301,29 @@ function buildPage(xobj, config) {
       faddelem('span', leftBox, { innerText: per_page });
       faddelem('span', leftBox, { innerText: 'page:' });
       faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
+
+      const lockedTaxonId  = String(getLockShow(appState) || p_lockshow || '').trim();
+      const currentTaxonId = String(getTaxonId(appState) || '').trim();
+      const hasTaxonChange = lockedTaxonId
+         ? (currentTaxonId !== lockedTaxonId)
+         : Boolean(currentTaxonId);
+
+      const isAnnotValLocked = (getLockAnnotVal(appState) === 'yes');
+      const hasAnnotFilter   = !isAnnotValLocked && Boolean(
+         getLifeStage(appState) ||
+         getSex(appState) ||
+         getEvidence(appState)
+      );
+
+      const hasAnyFilter = Boolean(
+         hasTaxonChange ||
+         getUser(appState) ||
+         hasAnnotFilter ||
+         getMonth(appState) ||
+         getObsDate(appState) ||
+         getActivityFilter(appState) ||
+         getFieldValues(appState).some(v => Boolean(v))
+      );
 
       const mobileNotes = [];
       if (isMobile) {
