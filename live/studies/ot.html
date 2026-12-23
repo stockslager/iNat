@@ -120,27 +120,23 @@
 /* move to obs_table.css eventually */
 .info-boxes .left-box-group {
    display: inline-flex;
-   align-items: stretch;
+   align-items: flex-end;
    gap: 10px;
 }
 
-.info-boxes .left-side-stack {
-   display: flex;
-   flex-direction: column;
-   justify-content: space-between;
-   padding: 2px 0;
-}
-
 .info-boxes .mobile-filter-note {
+   margin-left: auto;
+   align-self: flex-start;
+   padding-top: 2px;
    font-size: 12.5px;
    color: var(--color-text);
    opacity: 0.85;
    white-space: nowrap;
+   text-align: right;
 }
 
 .info-boxes .clear-filters-link {
    display: inline-block;
-   margin-top: auto;
    padding: 4px 10px;
    font-size: 12px;
    font-weight: 600;
@@ -157,22 +153,6 @@
    background-color: var(--color-brand);
    color: var(--color-text-invert);
    border-color: var(--color-brand);
-}
-
-@media (max-width: 700px) {
-   .info-boxes .left-box-group {
-      display: flex;
-      flex: 1;
-   }
-
-   .info-boxes .left-side-stack {
-      align-items: flex-end;
-      margin-left: auto;
-   }
-
-   .info-boxes .mobile-filter-note {
-      text-align: right;
-   }
 }
 
 </style>
@@ -1349,9 +1329,10 @@ function buildPage(xobj, config) {
       }
 
       // Two boxes between navbar and table (left & right justified)
+      // Two boxes between navbar and table (left & right justified)
       let infoRow = faddelem('div', document.body, { className: 'info-boxes' });
 
-      // Left group: info box + stacked filter note / "clear all filters" link to the right
+      // Left group: info box + "clear all filters" link outside to the right (bottom-aligned)
       let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
 
       let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
@@ -1385,8 +1366,38 @@ function buildPage(xobj, config) {
          getFieldValues(appState).some(v => Boolean(v))
       );
 
-      const mobileNotes = [];
+      if (hasAnyFilter) {
+         const existingFieldNames = getFieldNames(appState);
+         let clearedState = Object.assign({}, appState, {
+            page: '1',
+            taxonid: lockedTaxonId || '',
+            taxonname: '',
+            menuid: '',
+            placemenuid: '',
+            user: '',
+            on: '',
+            month: '',
+            lifestage: isAnnotValLocked ? appState.lifestage : '',
+            sx:        isAnnotValLocked ? appState.sx        : '',
+            evidence:  isAnnotValLocked ? appState.evidence  : '',
+            activityfilter: '',
+            fieldnames:  existingFieldNames.length > 0 ? [existingFieldNames[0]] : [],
+            fieldvalues: existingFieldNames.length > 0 ? [''] : []
+         });
+         let clearUrl = window.location.pathname + buildParameterList(clearedState);
+         if (lockedTaxonId && !clearUrl.includes('lockshow=')) {
+            clearUrl += (clearUrl.includes('?') ? '&' : '?') + 'lockshow=' + encodeURIComponent(lockedTaxonId);
+         }
+         faddelem('a', leftGroup, {
+            className: 'clear-filters-link',
+            href: clearUrl,
+            innerText: 'clear all filters'
+         });
+      }
+
+      // right box
       if (isMobile) {
+         const mobileNotes = [];
          const lsVal = String(getLifeStage(appState) || '').trim();
          const evVal = String(getEvidence(appState) || '').trim();
          const sxVal = String(getSex(appState) || '').trim();
@@ -1403,50 +1414,14 @@ function buildPage(xobj, config) {
             const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
             mobileNotes.push('sex: ' + label);
          }
-      }
-
-      if (mobileNotes.length > 0 || hasAnyFilter) {
-         let leftSideStack = faddelem('div', leftGroup, { className: 'left-side-stack' });
 
          if (mobileNotes.length > 0) {
-            faddelem('div', leftSideStack, {
+            faddelem('div', infoRow, {
                className: 'mobile-filter-note',
                innerText: mobileNotes.join(', ')
             });
          }
-
-         if (hasAnyFilter) {
-            const existingFieldNames = getFieldNames(appState);
-            let clearedState = Object.assign({}, appState, {
-               page: '1',
-               taxonid: lockedTaxonId || '',
-               taxonname: '',
-               menuid: '',
-               placemenuid: '',
-               user: '',
-               on: '',
-               month: '',
-               lifestage: isAnnotValLocked ? appState.lifestage : '',
-               sx:        isAnnotValLocked ? appState.sx        : '',
-               evidence:  isAnnotValLocked ? appState.evidence  : '',
-               activityfilter: '',
-               fieldnames:  existingFieldNames.length > 0 ? [existingFieldNames[0]] : [],
-               fieldvalues: existingFieldNames.length > 0 ? [''] : []
-            });
-            let clearUrl = window.location.pathname + buildParameterList(clearedState);
-            if (lockedTaxonId && !clearUrl.includes('lockshow=')) {
-               clearUrl += (clearUrl.includes('?') ? '&' : '?') + 'lockshow=' + encodeURIComponent(lockedTaxonId);
-            }
-            faddelem('a', leftSideStack, {
-               className: 'clear-filters-link',
-               href: clearUrl,
-               innerText: 'clear all filters'
-            });
-         }
-      }
-
-      // right box (desktop only)
-      if (!isMobile && getLockAnnot(appState) !== 'yes') {
+      } else if (getLockAnnot(appState) !== 'yes') {
          let rightBox = faddelem('div', infoRow, { className: 'info-box info-box-right radio-group' });
          const radioOptions = [
             { param: 'show_ls',       text: 'life stage' },
