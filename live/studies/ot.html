@@ -88,27 +88,6 @@
 
    
 
-.mobile-annot-box {
-   display: flex;
-   flex-direction: column;
-   justify-content: center;
-   gap: 4px;
-}
-
-.mobile-annot-item {
-   display: flex;
-   flex-direction: column;
-   line-height: 1.25;
-}
-
-.mobile-annot-label {
-   opacity: 0.75;
-   font-size: 12px;
-}
-
-.mobile-annot-value {
-   font-weight: 600;
-}
 </style>
 
 <body>
@@ -1296,6 +1275,28 @@ function buildPage(xobj, config) {
       faddelem('span', leftBox, { innerText: 'page:' });
       faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
+      if (isMobile) {
+         const lsVal = String(getLifeStage(appState) || '').trim();
+         const evVal = String(getEvidence(appState) || '').trim();
+         const sxVal = String(getSex(appState) || '').trim();
+
+         if (lsVal) {
+            const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
+            faddelem('span', leftBox, { innerText: 'life stage:' });
+            faddelem('span', leftBox, { innerText: label });
+         }
+         if (evVal) {
+            const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
+            faddelem('span', leftBox, { innerText: 'evidence:' });
+            faddelem('span', leftBox, { innerText: label });
+         }
+         if (sxVal) {
+            const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
+            faddelem('span', leftBox, { innerText: 'sex:' });
+            faddelem('span', leftBox, { innerText: label });
+         }
+      }
+
       const lockedTaxonId  = String(getLockShow(appState) || p_lockshow || '').trim();
       const currentTaxonId = String(getTaxonId(appState) || '').trim();
       const hasTaxonChange = lockedTaxonId
@@ -1348,38 +1349,8 @@ function buildPage(xobj, config) {
          });
       }
 
-      // right box
-      if (isMobile) {
-         const activeFilters = [];
-         const lsVal = String(getLifeStage(appState) || '').trim();
-         const evVal = String(getEvidence(appState) || '').trim();
-         const sxVal = String(getSex(appState) || '').trim();
-
-         if (lsVal) {
-            const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
-            activeFilters.push({ name: 'life stage:', value: label });
-         }
-         if (evVal) {
-            const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
-            activeFilters.push({ name: 'evidence:', value: label });
-         }
-         if (sxVal) {
-            const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
-            activeFilters.push({ name: 'sex:', value: label });
-         }
-
-         if (activeFilters.length > 0) {
-            let rightBox = faddelem('div', infoRow, {
-               className: 'info-box info-box-right mobile-annot-box'
-            });
-
-            activeFilters.forEach(f => {
-               let item = faddelem('div', rightBox, { className: 'mobile-annot-item' });
-               faddelem('span', item, { className: 'mobile-annot-label', innerText: f.name });
-               faddelem('span', item, { className: 'mobile-annot-value', innerText: f.value });
-            });
-         }
-      } else if (getLockAnnot(appState) !== 'yes') {
+      // right box (desktop only)
+      if (!isMobile && getLockAnnot(appState) !== 'yes') {
          let rightBox = faddelem('div', infoRow, { className: 'info-box info-box-right radio-group' });
          const radioOptions = [
             { param: 'show_ls',       text: 'life stage' },
