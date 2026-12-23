@@ -681,6 +681,7 @@ function buildMenu() {
       href: '#obs-grid-modal',
       textContent: 'Photos'
    });
+   // hide it initially in case there are no results.  un-hide if results are found
    gridLink.style.display = 'none';
 
    faddelem('a', navbar, {
@@ -688,7 +689,9 @@ function buildMenu() {
       href: '#species-counts-modal',
       textContent: 'Counts'
    });
-
+   // hide it initially in case there are no results.  un-hide if results are found
+   countsLink.style.display = 'none';
+   
    if (appState.hide_dash === 'no') {
       const hLink = faddelem('a', faddelem('div', navbar, { id: 'home' }), 
                     { href: '../admin/umbrella.html' + '?umbrella=' + encodeURIComponent(getUmbrella(appState)) });
@@ -1031,6 +1034,9 @@ function renderMobileCards(xobj, config) {
       }
    });
 
+   const countsLink = document.getElementById('open-species-search');
+   if (countsLink) countsLink.style.display = 'inline-block';
+
    const hasPhotos = results.some(obs => Array.isArray(obs.photos) && obs.photos.length > 0);
    const gridLink = document.getElementById('open-grid-link');
    if (gridLink) {
@@ -1299,6 +1305,10 @@ function buildPage(xobj, config) {
       let page_max = Math.min(Math.ceil(total_results / per_page), api_page_limit);
 
       buildMenu();
+
+      // unhide the Counts link
+      const countsLink = document.getElementById('open-species-search');
+      if (countsLink) countsLink.style.display = 'inline-block';
 
       if (!xobj || !xobj.results || xobj.results.length === 0) {
          renderEmptyResults();
