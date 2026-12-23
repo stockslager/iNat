@@ -683,19 +683,11 @@ function buildMenu() {
    });
    gridLink.style.display = 'none';
 
-   const lockedTaxonId  = String(getLockShow(appState) || p_lockshow || '').trim();
-   const currentTaxonId = String(getTaxonId(appState) || '').trim();
-   const hasTaxonFilter = lockedTaxonId
-      ? (currentTaxonId !== lockedTaxonId)
-      : Boolean(currentTaxonId);
-
-   if (!hasTaxonFilter) {
-      faddelem('a', navbar, {
-         id: 'open-species-search',
-         href: '#species-counts-modal',
-         textContent: 'Counts'
-      });
-   }
+   faddelem('a', navbar, {
+      id: 'open-species-search',
+      href: '#species-counts-modal',
+      textContent: 'Counts'
+   });
 
    if (appState.hide_dash === 'no') {
       const hLink = faddelem('a', faddelem('div', navbar, { id: 'home' }), 
