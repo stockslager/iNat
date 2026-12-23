@@ -86,16 +86,9 @@
    color: var(--color-text);
 }
 
-.obs-card-list .mobile-filter-note {
-   align-self: flex-end;
-   font-size: 12.5px;
-   color: var(--color-text);
-   opacity: 0.85;
-   white-space: nowrap;
-}
-
 /* Info boxes & clear-filters pill */
 body .info-boxes {
+   position: relative;
    display: flex;
    justify-content: space-between;
    align-items: stretch;
@@ -110,6 +103,17 @@ body .info-boxes {
    display: inline-flex;
    align-items: flex-end;
    gap: 10px;
+}
+
+body .info-boxes .mobile-filter-note {
+   position: absolute;
+   top: 2px;
+   right: 0;
+   font-size: 12.5px;
+   color: var(--color-text);
+   opacity: 0.85;
+   white-space: nowrap;
+   text-align: right;
 }
 
 .info-boxes .clear-filters-link {
@@ -148,6 +152,7 @@ body .info-boxes {
    }
 }
 </style>
+
 
    
 <body>
@@ -928,31 +933,6 @@ function renderMobileCards(xobj, config) {
       className: 'obs-card-list'
    });
 
-   const mobileNotes = [];
-   const lsVal = String(getLifeStage(appState) || '').trim();
-   const evVal = String(getEvidence(appState) || '').trim();
-   const sxVal = String(getSex(appState) || '').trim();
-
-   if (lsVal) {
-      const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
-      mobileNotes.push('life stage: ' + label);
-   }
-   if (evVal) {
-      const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
-      mobileNotes.push('evidence: ' + label);
-   }
-   if (sxVal) {
-      const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
-      mobileNotes.push('sex: ' + label);
-   }
-
-   if (mobileNotes.length > 0) {
-      faddelem('div', main, {
-         className: 'mobile-filter-note',
-         innerText: mobileNotes.join(', ')
-      });
-   }
-
    const targetFieldName = (getFieldNames(appState)[0] || '').toLowerCase();
    const targetFieldId = String(getObsFields(appState) || '').split(',')[0].trim();
 
@@ -1413,6 +1393,33 @@ function buildPage(xobj, config) {
       }
 
       // right box
+      if (isMobile) {
+         const mobileNotes = [];
+         const lsVal = String(getLifeStage(appState) || '').trim();
+         const evVal = String(getEvidence(appState) || '').trim();
+         const sxVal = String(getSex(appState) || '').trim();
+
+         if (lsVal) {
+            const label = lsVal === 'null' ? 'unannotated' : (LIFE_STAGE_MAP[lsVal] || lsVal);
+            mobileNotes.push('life stage: ' + label);
+         }
+         if (evVal) {
+            const label = evVal === 'null' ? 'unannotated' : (EVIDENCE_MAP[evVal] || evVal);
+            mobileNotes.push('evidence: ' + label);
+         }
+         if (sxVal) {
+            const label = sxVal === 'null' ? 'unannotated' : (SEX_MAP[sxVal] || sxVal);
+            mobileNotes.push('sex: ' + label);
+         }
+
+         if (mobileNotes.length > 0) {
+            faddelem('div', infoRow, {
+               className: 'mobile-filter-note',
+               innerText: mobileNotes.join(', ')
+            });
+         }
+      }
+      
       if (!isMobile && getLockAnnot(appState) !== 'yes') {         
          let rightBox = faddelem('div', infoRow, { className: 'info-box info-box-right radio-group' });
          const radioOptions = [
