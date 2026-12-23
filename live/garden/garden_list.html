@@ -10,7 +10,7 @@
 <link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
 <link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
 <link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
-<link rel="manifest"                         href="/hcc/core/assets/plant_club.webmanifest" />
+<link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
 <meta name="apple-mobile-web-app-capable"    content="no">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" type="text/css"       href="../core/css/core.css" />
@@ -88,11 +88,10 @@ function buildMenu( config, results ) {
 
 function buildPage(xobj, config) {
    let results = xobj.results;
-   let box_array = [];
 
    buildMenu( config, results );
 
-   if (results) {
+   if (results && results.length > 0) {
       let total_results = xobj.total_results;
       let per_page = xobj.per_page;
       let page_curr = xobj.page;
@@ -123,8 +122,12 @@ function buildPage(xobj, config) {
       faddelems('th',hrow,labels);
       let tbody = faddelem('tbody',table);
 
-      // may need to revisit this if species_guess is ever null
-      results = sortWithNull(results);
+      // Sort directly on the v2/taxa properties (preferred_common_name or name)
+      results.sort((a, b) => {
+          let nameA = (a.preferred_common_name || a.name || '').toLowerCase();
+          let nameB = (b.preferred_common_name || b.name || '').toLowerCase();
+          return nameA.localeCompare(nameB);
+      });
     
       for (let i=0; i<results.length; i++) {
          let rec  = results[i];
@@ -134,26 +137,27 @@ function buildPage(xobj, config) {
          // Column: Index
          faddelem('td', brow, { textContent: i + 1 });
 
-         if( rec.taxon ) {
-             let tax_name = rec.taxon.name || '';
-             let pref_tax_name = rec.taxon.preferred_common_name || '';
+         // In /v2/taxa, rec IS the taxon object directly
+         if( rec && rec.id ) {
+             let tax_name = rec.name || '';
+             let pref_tax_name = rec.preferred_common_name || '';
              header_name = pref_tax_name || tax_name || '';
-             // Column: Species or Observation Pic
-             if( config.usePlantProjectImages && config.usePlantProjectImages === 'yes' ) {
-                 buildObsPhoto( brow, rec );
-             } else {
-                 buildSpeciesPhoto( brow, rec );
-             }
+
+             // Wrap rec as { taxon: rec } so existing helper functions work without modification
+             let wrappedRec = { taxon: rec };
+
+             // Column: Species Pic (v2/taxa does not return observation photos)
+             buildSpeciesPhoto( brow, wrappedRec );
             
              // Column: Name 
              let urlState = appState;
              urlState = setPage(urlState, '');
              urlState = setTaxonId(urlState, '');
              urlState = setTaxonName(urlState, '');
-             urlState = setPlantId(urlState, rec.taxon.id);
+             urlState = setPlantId(urlState, rec.id);
              urlState = setPlantName(urlState, header_name||'?');
              let url      = './garden_activity.html' + buildParameterList(urlState);
-             buildSpeciesName( brow, rec, url );
+             buildSpeciesName( brow, wrappedRec, url );
          }
       };
 
@@ -173,37 +177,37 @@ function buildPage(xobj, config) {
 
 <script>
 function setupAPIParams( plantConfig ) {
-   let api_params = '';
+   let params = new URLSearchParams();
  
-   //api_params += '?project_id='+plantConfig.project;
+   if( plantConfig.plantIds ) { 
+       params.set('id', plantConfig.plantIds); 
+   }
 
-   if( plantConfig.plantIds )          { api_params += '?id='       + plantConfig.plantIds;  }
+   // Request only the fields needed instead of fields=all
+   params.set('fields', '(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t,medium_url:!t))');
  
-   return api_params;
+   return '?' + params.toString();
 }
    
 async function gatherResources() {
-  //let api_base  = 'https://api.inaturalist.org/v2/observations/species_counts';
   let api_base  = 'https://api.inaturalist.org/v2/taxa';
   let json_path = json_root + getParams(appState);
  
   try {
-   
-      // Await the result of getObservations() and store the actual data
       const plantConfig  = await asyncGetConfiguration( json_path, getComponent(appState), getStudyTitle(appState) );
 
       console.log('full config title: ' + plantConfig.getFullTitle());
       const api_params    = setupAPIParams( plantConfig );
-      const api_url       = api_base + api_params  + '&fields=all';
+      const api_url       = api_base + api_params;
       console.log('api url: ' + api_url);
-      const obs_data      = await apiFetch( api_url ); 
+      const taxa_data     = await apiFetch( api_url ); 
      
       // Pass the data to the buildPage function
-      buildPage(obs_data, plantConfig); 
+      buildPage(taxa_data, plantConfig); 
 
     } catch (error) {
       console.error("An error occurred:", error);
-      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + error.message + '</span>')}); 
+      faddelem('p',document.body,{innerHTML:('<span id="error">⚠<br>' + error.message + '</span>')}); 
       throw error;
     }
 }
@@ -211,7 +215,7 @@ async function gatherResources() {
 let message = validateGardenListParams(appState);
  
 if( message ) {
-    faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + message + '</span>')}); 
+    faddelem('p',document.body,{innerHTML:('<span id="error">⚠<br>' + message + '</span>')}); 
 } else {
     initAppWithSplash(winurlparams, gatherResources);
 }
@@ -219,3 +223,4 @@ if( message ) {
 </script>
 </body>
 </html>
+
