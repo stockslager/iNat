@@ -61,7 +61,12 @@ function buildMenu( config ) {
 
   // Build the Home Link
   let homeState = clearForSpeciesCountsParams(appState);
-  let homeUrl = './observer_activity.html';
+  let homeUrl = '';
+  if( getComponent(appState) === COMPONENT_PLANTS ) {
+      homeUrl = './garden_activity.html';
+  } else {
+      homeUrl = './observer_activity.html';
+  }
   buildNavHome( navbar, homeUrl, homeState );
   
   faddelem('p', document.body).appendChild(navbar);
