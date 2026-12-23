@@ -72,7 +72,7 @@
 .obs-card-title {
    font-size: 14px;
    font-weight: 600;
-   margin-bottom: 4px;
+   margin-bottom: 12px;
 }
 
 .obs-card-meta {
@@ -1016,10 +1016,11 @@ function renderMobileCards(xobj, config) {
 
          const plantRow = faddelem('div', body, { className: 'obs-card-plant' });
          if (plantHref) {
-            faddelem('span', plantRow, { textContent: 'On: ' });
+            faddelem('strong', plantRow, { textContent: 'On: ' });
             faddelem('a', plantRow, { href: plantHref, textContent: plantLabel });
          } else {
-            plantRow.textContent = 'On: ' + plantLabel;
+            faddelem('strong', plantRow, { textContent: 'On: ' });
+            faddelem('span', plantRow, { textContent: plantLabel });
          }
       }
 
