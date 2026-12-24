@@ -52,7 +52,8 @@ function buildMenu( config, results ) {
     let baseUrl = window.location.origin + window.location.pathname;
 
     if( p_hide_dash === 'yes' ) {
-        let title = getPlaceMenuName(appState) || config.getSubTitle() || config.title;        
+        // let title = getPlaceMenuName(appState) || config.getSubTitle() || config.title;        
+        let title = getPlaceMenuName(appState) || '';
         buildNavTitle( navbar, title );
         faddelem('p', document.body).appendChild(navbar);
         return;
@@ -108,7 +109,8 @@ function buildPage(xobj, config) {
       let title_1 = '', title_2 = '', title_3 = '';
 
       if( p_hide_dash === 'no' ) {
-          title_3 = getPlaceMenuName(appState) || config.getSubTitle() || config.title;
+          // title_3 = getPlaceMenuName(appState) || config.getSubTitle() || config.title;
+          title_3 = getPlaceMenuName(appState) || '';
       }
       
       let header = buildHeader( CONST_SPECIES, total_results, per_page, page_curr, page_max, title_1, title_2, title_3 ); 
@@ -173,14 +175,18 @@ function buildPage(xobj, config) {
 </script>
 
 <script type="text/javascript"   src="../core/js/ConfigManager.js"></script>
+<script type="text/javascript"   src="../core/js/plant_list_manager.js"></script>
 <script type="text/javascript"   src="../core/js/api_fetch.js"></script>
 
 <script>
 function setupAPIParams( plantConfig ) {
    let params = new URLSearchParams();
  
-   if( plantConfig.plantIds ) { 
-       params.set('id', plantConfig.plantIds); 
+   if( plantConfig.plant_ids ) { 
+       const ids = Array.isArray(plantConfig.plant_ids)
+         ? plantConfig.plant_ids.join(',')
+         : plantConfig.plant_ids;
+       params.set('id', ids); 
    }
 
    // Request only the fields needed instead of fields=all
@@ -190,13 +196,14 @@ function setupAPIParams( plantConfig ) {
 }
    
 async function gatherResources() {
-  let api_base  = 'https://api.inaturalist.org/v2/taxa';
+  let api_base  = 'https://inaturalist.org';
   let json_path = json_root + getParams(appState);
  
   try {
-      const plantConfig  = await asyncGetConfiguration( json_path, getComponent(appState), getStudyTitle(appState) );
+      const configManager = new PlantListConfigManager();
+      const plantConfig   = await configManager.load(json_path);
 
-      console.log('full config title: ' + plantConfig.getFullTitle());
+      // console.log('full config title: ' + plantConfig.getFullTitle());
       const api_params    = setupAPIParams( plantConfig );
       const api_url       = api_base + api_params;
       console.log('api url: ' + api_url);
@@ -223,4 +230,5 @@ if( message ) {
 </script>
 </body>
 </html>
+
 
