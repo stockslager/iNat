@@ -11,6 +11,7 @@ const ATTRIBUTE_STUDY_TITLE         = 'studytitle';
 const ATTRIBUTE_TAXONID             = 'taxonid';
 const ATTRIBUTE_TAXONNAME           = 'taxonname';
 const ATTRIBUTE_MENUID              = 'menuid';
+const ATTRIBUTE_TAXONDD             = 'taxondd';
 const ATTRIBUTE_PAGE                = 'page';
 const ATTRIBUTE_PER_PAGE            = 'per_page';
 
@@ -31,6 +32,7 @@ function createNewStateInstance(initialValues = {}) {
     [ATTRIBUTE_TAXONID]:             '',
     [ATTRIBUTE_TAXONNAME]:           '',
     [ATTRIBUTE_MENUID]:              '',
+    [ATTRIBUTE_TAXONDD]:             '',
     [ATTRIBUTE_PAGE]:                '',
     [ATTRIBUTE_PER_PAGE]:            '',
     [ATTRIBUTE_PLANT_IDS]:           '',
@@ -58,6 +60,7 @@ function getStudyTitle(state)        { return state[ATTRIBUTE_STUDY_TITLE] || ''
 function getTaxonId(state)           { return state[ATTRIBUTE_TAXONID] || ''; }
 function getTaxonName(state)         { return state[ATTRIBUTE_TAXONNAME] || ''; }
 function getMenuId(state)            { return state[ATTRIBUTE_MENUID] || ''; }
+function getTaxonDD(state)           { return state[ATTRIBUTE_TAXONDD] || ''; }
 function getPage(state)              { return state[ATTRIBUTE_PAGE] || ''; }
 function getPerPage(state)           { return state[ATTRIBUTE_PER_PAGE] || ''; }
 
@@ -93,6 +96,7 @@ function setStudyTitle(state, val)        { return { ...state, [ATTRIBUTE_STUDY_
 function setTaxonId(state, val)           { return { ...state, [ATTRIBUTE_TAXONID]: val }; }
 function setTaxonName(state, val)         { return { ...state, [ATTRIBUTE_TAXONNAME]: val }; }
 function setMenuId(state, val)            { return { ...state, [ATTRIBUTE_MENUID]: val }; }
+function setTaxonDD(state, val)           { return { ...state, [ATTRIBUTE_TAXONDD]: val }; }
 function setPage(state, val)              { return { ...state, [ATTRIBUTE_PAGE]: val }; }
 function setPerPage(state, val)           { return { ...state, [ATTRIBUTE_PER_PAGE]: val }; }
 
@@ -110,6 +114,7 @@ function clearForDashParams(state) {
     [ATTRIBUTE_TAXONID]:             '',
     [ATTRIBUTE_TAXONNAME]:           '',
     [ATTRIBUTE_MENUID]:              '',
+    [ATTRIBUTE_TAXONDD]:             '',
     [ATTRIBUTE_PAGE]:                '',
     [ATTRIBUTE_PER_PAGE]:            '',
     [ATTRIBUTE_PLANT_IDS]:           '',
@@ -127,6 +132,7 @@ function clearForObserverCountsParams(state) {
     [ATTRIBUTE_TAXONID]:             '',
     [ATTRIBUTE_TAXONNAME]:           '',
     [ATTRIBUTE_MENUID]:              '',
+    [ATTRIBUTE_TAXONDD]:             '',
     [ATTRIBUTE_PAGE]:                '',
     [ATTRIBUTE_PER_PAGE]:            '',
     [ATTRIBUTE_PLANT_IDS]:           '',
@@ -148,3 +154,4 @@ function buildParameterList(state) {
   const queryString = params.toString();
   return queryString ? `?${queryString}` : '';
 }
+
