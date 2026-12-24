@@ -14,6 +14,8 @@ class ProjectConfig {
     this.obs_fields = raw.obs_fields ?? this.field_id;
     this.field_name = raw.field_name ?? '';
     this.member_projects = raw.member_projects ?? '';
+    this.default_map_zoom = raw.default_map_zoom ?? '';
+    this.map_center = raw.map_center ?? '';
     this.default_sub_icons = Array.isArray(raw.default_sub_icons)
       ? raw.default_sub_icons.map(item => new SubIconItem(item))
       : [];
@@ -39,6 +41,8 @@ class ProjectConfig {
     if (this.field_id) params.set('field_id', this.field_id);
     if (this.obs_fields) params.set('obs_fields', this.obs_fields);
     if (this.field_name) params.set('field_name', this.field_name);
+    if (this.default_map_zoom) params.set('default_map_zoom', this.default_map_zoom);
+    if (this.map_center) params.set('map_center', this.map_center);
 
     if (this.default_sub_icons.length > 0) {
       params.set('sub_icons', JSON.stringify(this.default_sub_icons));
@@ -80,3 +84,4 @@ class ConfigManager {
     return this.config;
   }
 }
+
