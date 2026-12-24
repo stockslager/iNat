@@ -183,12 +183,14 @@ a:hover { background: var(--color-hover); color: var(--color-brand-dark); }
 .button_inactive { background: none; color: var(--color-border); }
 
 /* INFO BOXES BETWEEN NAVBAR & TABLE */
-.info-boxes {
+body .info-boxes {
+   position: relative;
    display: flex;
    justify-content: space-between;
    align-items: stretch;
    flex-wrap: wrap;
    width: 100%;
+   box-sizing: border-box;
    gap: 10px;
    margin: 0.7em 0;
 }
@@ -213,16 +215,41 @@ a:hover { background: var(--color-hover); color: var(--color-brand-dark); }
    row-gap: 2px;
 }
 
-.left-box-group {
+.info-boxes .left-box-group {
    display: inline-flex;
    align-items: flex-end;
    gap: 10px;
 }
 
-.clear-filters-link {
-   font-size: 13px;
-   padding-bottom: 2px;
+body .info-boxes .mobile-filter-note {
+   position: absolute;
+   top: 2px;
+   right: 0;
+   font-size: 12.5px;
+   color: var(--color-text);
+   opacity: 0.85;
    white-space: nowrap;
+   text-align: right;
+}
+
+.info-boxes .clear-filters-link {
+   display: inline-block;
+   padding: 4px 10px;
+   font-size: 12px;
+   font-weight: 600;
+   white-space: nowrap;
+   text-decoration: none;
+   color: var(--color-text-link);
+   background-color: var(--color-alt);
+   border: 1px solid var(--color-border);
+   border-radius: 999px;
+}
+
+.info-boxes .clear-filters-link:hover,
+.info-boxes .clear-filters-link:focus {
+   background-color: var(--color-brand);
+   color: var(--color-text-invert);
+   border-color: var(--color-brand);
 }
 
 .radio-group {
