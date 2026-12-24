@@ -4,6 +4,27 @@ class PlantListConfig extends ProjectConfig {
     this.plant_ids = raw.plant_ids ?? '';
   }
 
+  // Find the taxon name given the taxon_id in the list of default_sub_icons in the configuration
+  getSubIconNameByTaxonId(plantsConfig, taxon_id) {
+    let sub_icon_name = '';
+    const target = String(taxon_id ?? '');
+
+    if (this.default_sub_icons) {
+      for (let i = 0; i < this.default_sub_icons.length; i++) {
+        if (String(this.default_sub_icons[i].taxon_id) === target) {
+          sub_icon_name = this.default_sub_icons[i].nm;
+          break;
+        }
+      }
+    }
+
+    if (!sub_icon_name) {
+      console.log('Sub Icon Name Not Found');
+    }
+
+    return sub_icon_name;
+  }
+
   // Helper to return plant_ids as an array of trimmed strings (whether stored as CSV string or array in JSON)
   getPlantIdList() {
     if (Array.isArray(this.plant_ids)) {
