@@ -165,6 +165,15 @@ function buildPage(xobj, config) {
       faddelem('span', leftBox, { innerText: 'page:' });
       faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
+      // Bottom-right badge + title next to left box
+      const inat_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
+      const listTitle = getPlaceMenuName(appState) || 'Monitoring List';
+
+      faddelem('div', infoRow, {
+         className: 'info-title-right',
+         innerHTML: inat_logo + '<span>' + listTitle + '</span>'
+      });
+       
       let labels = [
             {innerText:'#'},
             {innerText:'Photo'},
