@@ -13,6 +13,7 @@ const ATTRIBUTE_TAXONNAME           = 'taxonname';
 const ATTRIBUTE_MENUID              = 'menuid';
 const ATTRIBUTE_MENUNAME            = 'menuname';
 const ATTRIBUTE_TAXONDD             = 'taxondd';
+const ATTRIBUTE_ACTIVITYFILTER      = 'activityfilter';
 const ATTRIBUTE_PAGE                = 'page';
 const ATTRIBUTE_PER_PAGE            = 'per_page';
 
@@ -35,6 +36,7 @@ function createNewStateInstance(initialValues = {}) {
     [ATTRIBUTE_MENUID]:              '',
     [ATTRIBUTE_MENUNAME]:            '',
     [ATTRIBUTE_TAXONDD]:             '',
+    [ATTRIBUTE_ACTIVITYFILTER]:      '',
     [ATTRIBUTE_PAGE]:                '',
     [ATTRIBUTE_PER_PAGE]:            '',
     [ATTRIBUTE_PLANT_IDS]:           '',
@@ -64,6 +66,7 @@ function getTaxonName(state)         { return state[ATTRIBUTE_TAXONNAME] || ''; 
 function getMenuId(state)            { return state[ATTRIBUTE_MENUID] || ''; }
 function getMenuName(state)          { return state[ATTRIBUTE_MENUNAME] || ''; }
 function getTaxonDD(state)           { return state[ATTRIBUTE_TAXONDD] || ''; }
+function getActivityFilter(state)    { return state[ATTRIBUTE_ACTIVITYFILTER] || ''; }
 function getPage(state)              { return state[ATTRIBUTE_PAGE] || ''; }
 function getPerPage(state)           { return state[ATTRIBUTE_PER_PAGE] || ''; }
 
@@ -101,6 +104,7 @@ function setTaxonName(state, val)         { return { ...state, [ATTRIBUTE_TAXONN
 function setMenuId(state, val)            { return { ...state, [ATTRIBUTE_MENUID]: val }; }
 function setMenuName(state, val)          { return { ...state, [ATTRIBUTE_MENUNAME]: val }; }
 function setTaxonDD(state, val)           { return { ...state, [ATTRIBUTE_TAXONDD]: val }; }
+function setActivityFilter(state, val)    { return { ...state, [ATTRIBUTE_ACTIVITYFILTER]: val }; }
 function setPage(state, val)              { return { ...state, [ATTRIBUTE_PAGE]: val }; }
 function setPerPage(state, val)           { return { ...state, [ATTRIBUTE_PER_PAGE]: val }; }
 
@@ -120,6 +124,7 @@ function clearForDashParams(state) {
     [ATTRIBUTE_MENUID]:              '',
     [ATTRIBUTE_MENUNAME]:            '',
     [ATTRIBUTE_TAXONDD]:             '',
+    [ATTRIBUTE_ACTIVITYFILTER]:      '',
     [ATTRIBUTE_PAGE]:                '',
     [ATTRIBUTE_PER_PAGE]:            '',
     [ATTRIBUTE_PLANT_IDS]:           '',
@@ -139,6 +144,7 @@ function clearForObserverCountsParams(state) {
     [ATTRIBUTE_MENUID]:              '',
     [ATTRIBUTE_MENUNAME]:            '',
     [ATTRIBUTE_TAXONDD]:             '',
+    [ATTRIBUTE_ACTIVITYFILTER]:      '',
     [ATTRIBUTE_PAGE]:                '',
     [ATTRIBUTE_PER_PAGE]:            '',
     [ATTRIBUTE_PLANT_IDS]:           '',
