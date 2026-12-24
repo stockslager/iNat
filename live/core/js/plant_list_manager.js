@@ -2,6 +2,16 @@ class PlantListConfig extends ProjectConfig {
   constructor(raw = {}) {
     super(raw);
     this.plant_ids = raw.plant_ids ?? '';
+    this.default_place = raw.default_place ?? '';
+    this.default_taxon_id = raw.default_taxon_id ?? '';
+    this.fauna_api_params = raw.fauna_api_params ?? '';
+
+    // Bridge for common_functions.js helpers (like buildNavDDFilteredShow)
+    this.subIcons = this.default_sub_icons.map(item => ({
+      name: item.nm,
+      taxonId: item.taxon_id,
+      icon: item.icon
+    }));
   }
 
   // Find the taxon name given the taxon_id in the list of default_sub_icons in the configuration
@@ -66,4 +76,3 @@ class PlantListConfigManager extends ConfigManager {
     return this.config;
   }
 }
-
