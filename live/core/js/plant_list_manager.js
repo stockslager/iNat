@@ -1,7 +1,6 @@
 class PlantListConfig extends ProjectConfig {
   constructor(raw = {}) {
     super(raw);
-    this.component = raw.component ?? '';
     this.plant_ids = raw.plant_ids ?? '';
   }
 
@@ -19,7 +18,6 @@ class PlantListConfig extends ProjectConfig {
   toUrlParams(extraParams = {}) {
     const params = super.toUrlParams(extraParams);
 
-    if (this.component) params.set('component', this.component);
     if (this.plant_ids) {
       const idsValue = Array.isArray(this.plant_ids)
         ? this.plant_ids.join(',')
@@ -47,3 +45,4 @@ class PlantListConfigManager extends ConfigManager {
     return this.config;
   }
 }
+
