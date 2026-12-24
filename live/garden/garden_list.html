@@ -67,7 +67,7 @@ let winurlstr = window.location.href;
 let winurlsearchstr = window.location.search;
 let winurlexsearchstr = winurlstr.replace(winurlsearchstr,'');
 let winurlparams  = new URLSearchParams(winurlsearchstr.substring(1));
-let p_hide_dash    = winurlparams.get('hide_dash') || 'no';
+let p_hide_dash   = winurlparams.get('hide_dash') || 'no';
 let p_theme       = (winurlparams.get('theme') || '').trim().toLowerCase();
 
 // Dynamically load theme if ?theme= is passed in the URL
@@ -80,70 +80,31 @@ if (p_theme) {
    document.head.appendChild(link);
 }
 
-appState       = buildStateFromParams(winurlparams);
+appState = buildStateFromParams(winurlparams);
 
-// page / api specific constants 
-const CONST_CUSTOM_PLANT   = 'Plant';
-  
-function getPlaceName( config, place_id ) {
-   let place_name = 'Place';
-
-   for( let i=0; i<config.places.length; i++ ) {
-        if( place_id === config.places[i].placeId ) {
-            place_name = config.places[i].placeName; 
-        }
-   }
-   return place_name;
-}
-
-function buildMenu( config, results ) {
-
-    // Create the main navbar container
+function buildMenu() {
     let navbar = document.createElement('div');
     navbar.className = 'navbar v2-menu';
 
-    let baseUrl = window.location.origin + window.location.pathname;
-
-    if( p_hide_dash === 'yes' ) {
-        // let title = getPlaceMenuName(appState) || config.getSubTitle() || config.title;        
-        let title = getPlaceMenuName(appState) || '';
-        buildNavTitle( navbar, title );
+    if (p_hide_dash === 'yes') {
+        let title = getStudyTitle(appState) || 'Monitoring List';
+        buildNavTitle(navbar, title);
         faddelem('p', document.body).appendChild(navbar);
         return;
-    }
-
-    // if place filters were set in the configuration
-    if( config.places && config.places.length > 0 ) {
-        buildNavDDPlace( navbar, CONST_PLACE, results, config, baseUrl );
-    }
-
-    // if taxon filters were set in the configuration
-    if( config.taxa && config.taxa.length > 0 ) {
-        let dd_name   = getPlantMenuName(appState) || CONST_CUSTOM_PLANT;  
-        buildNavDDTaxa( navbar, dd_name, results, config, baseUrl );
-    }
-   
-    // if observation field filters were set in the configuration
-    if( config.ddObsFields && config.ddObsFields.length > 0 ) {
-        let dd_name   = config.ddObsFields[0].ddName;  // just take the first one. 
-        let menu_name = getFieldValue(appState)||dd_name;
-
-        buildNavDDObsFields( navbar, menu_name, results, config, baseUrl );
     }
 
     // Build the Home Link
     let homeState = clearForDashParams(appState);
     let homeUrl = '../admin/dashboard.html';
-    buildNavHome( navbar, homeUrl, homeState );
+    buildNavHome(navbar, homeUrl, homeState);
 
-    // Append the DOM nodes to the body
     faddelem('p', document.body).appendChild(navbar);
 }
 
 function buildPage(xobj, config) {
    let results = xobj.results;
 
-   buildMenu( config, results );
+   buildMenu();
 
    if (results && results.length > 0) {
       let total_results = xobj.total_results;
@@ -176,7 +137,7 @@ function buildPage(xobj, config) {
 
       // Row 3 (aligns with "page:")
       const inat_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
-      const listTitle = getPlaceMenuName(appState) || 'Monitoring List';
+      const listTitle = getStudyTitle(appState) || 'Monitoring List';
 
       faddelem('div', rightStack, {
          className: 'info-title-right',
@@ -244,10 +205,6 @@ function buildPage(xobj, config) {
    } else {
       faddelem('p', document.body, { innerText: 'No results returned.' });
    }
-}
-    
-function getPlantIdListFromUrl() {
-   return (winurlparams.get('plant_ids') || '').split(',').map(id => id.trim()).filter(Boolean);
 }
     
 function setupAPIParams( plantIdList ) {
