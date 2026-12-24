@@ -10,6 +10,7 @@ const ATTRIBUTE_PLANTNAME           = 'plantname';
 const ATTRIBUTE_STUDY_TITLE         = 'studytitle';
 const ATTRIBUTE_TAXONID             = 'taxonid';
 const ATTRIBUTE_TAXONNAME           = 'taxonname';
+const ATTRIBUTE_MENUID              = 'menuid';
 const ATTRIBUTE_PAGE                = 'page';
 const ATTRIBUTE_PER_PAGE            = 'per_page';
 
@@ -29,6 +30,7 @@ function createNewStateInstance(initialValues = {}) {
     [ATTRIBUTE_STUDY_TITLE]:         '',
     [ATTRIBUTE_TAXONID]:             '',
     [ATTRIBUTE_TAXONNAME]:           '',
+    [ATTRIBUTE_MENUID]:              '',
     [ATTRIBUTE_PAGE]:                '',
     [ATTRIBUTE_PER_PAGE]:            '',
     [ATTRIBUTE_PLANT_IDS]:           '',
@@ -55,6 +57,7 @@ function getPlantName(state)         { return state[ATTRIBUTE_PLANTNAME] || ''; 
 function getStudyTitle(state)        { return state[ATTRIBUTE_STUDY_TITLE] || ''; }
 function getTaxonId(state)           { return state[ATTRIBUTE_TAXONID] || ''; }
 function getTaxonName(state)         { return state[ATTRIBUTE_TAXONNAME] || ''; }
+function getMenuId(state)            { return state[ATTRIBUTE_MENUID] || ''; }
 function getPage(state)              { return state[ATTRIBUTE_PAGE] || ''; }
 function getPerPage(state)           { return state[ATTRIBUTE_PER_PAGE] || ''; }
 
@@ -69,6 +72,16 @@ function getPlantIdList(state) {
     .filter(Boolean);
 }
 
+// Helper to resolve sub-icon label from config.default_sub_icons
+function getSubIconNameByTaxonId(config, taxonId) {
+  const target = String(taxonId ?? '');
+  if (config && Array.isArray(config.default_sub_icons)) {
+    const match = config.default_sub_icons.find(item => String(item.taxon_id) === target);
+    if (match) return match.nm || '';
+  }
+  return '';
+}
+
 // --- Setters ---
 function setParams(state, val)            { return { ...state, [ATTRIBUTE_PARAMS]: val }; }
 function setComponent(state, val)         { return { ...state, [ATTRIBUTE_COMPONENT]: val }; }
@@ -79,6 +92,7 @@ function setPlantName(state, val)         { return { ...state, [ATTRIBUTE_PLANTN
 function setStudyTitle(state, val)        { return { ...state, [ATTRIBUTE_STUDY_TITLE]: val }; }
 function setTaxonId(state, val)           { return { ...state, [ATTRIBUTE_TAXONID]: val }; }
 function setTaxonName(state, val)         { return { ...state, [ATTRIBUTE_TAXONNAME]: val }; }
+function setMenuId(state, val)            { return { ...state, [ATTRIBUTE_MENUID]: val }; }
 function setPage(state, val)              { return { ...state, [ATTRIBUTE_PAGE]: val }; }
 function setPerPage(state, val)           { return { ...state, [ATTRIBUTE_PER_PAGE]: val }; }
 
@@ -86,7 +100,7 @@ function setPlantIds(state, val)          { return { ...state, [ATTRIBUTE_PLANT_
 function setPlantListFilters(state, val)  { return { ...state, [ATTRIBUTE_PLANT_LIST_FILTERS]: val }; }
 function setCountsListFilters(state, val) { return { ...state, [ATTRIBUTE_COUNTS_LIST_FILTERS]: val }; }
 
-// --- Navigation Reset Helper (for Home button if kept) ---
+// --- Navigation Reset Helpers ---
 function clearForDashParams(state) {
   return {
     ...state,
@@ -95,6 +109,24 @@ function clearForDashParams(state) {
     [ATTRIBUTE_PLANTNAME]:           '',
     [ATTRIBUTE_TAXONID]:             '',
     [ATTRIBUTE_TAXONNAME]:           '',
+    [ATTRIBUTE_MENUID]:              '',
+    [ATTRIBUTE_PAGE]:                '',
+    [ATTRIBUTE_PER_PAGE]:            '',
+    [ATTRIBUTE_PLANT_IDS]:           '',
+    [ATTRIBUTE_PLANT_LIST_FILTERS]:  '',
+    [ATTRIBUTE_COUNTS_LIST_FILTERS]: ''
+  };
+}
+
+function clearForObserverCountsParams(state) {
+  return {
+    ...state,
+    [ATTRIBUTE_COMPONENT]:           '',
+    [ATTRIBUTE_PLANTID]:             '',
+    [ATTRIBUTE_PLANTNAME]:           '',
+    [ATTRIBUTE_TAXONID]:             '',
+    [ATTRIBUTE_TAXONNAME]:           '',
+    [ATTRIBUTE_MENUID]:              '',
     [ATTRIBUTE_PAGE]:                '',
     [ATTRIBUTE_PER_PAGE]:            '',
     [ATTRIBUTE_PLANT_IDS]:           '',
@@ -116,4 +148,3 @@ function buildParameterList(state) {
   const queryString = params.toString();
   return queryString ? `?${queryString}` : '';
 }
-
