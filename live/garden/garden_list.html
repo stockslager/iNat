@@ -20,15 +20,6 @@
 .navbar { outline: 1px solid red; }
 .info-boxes { outline: 1px solid lime; }
 
-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-.info-boxes .left-box-group {
-  align-items: flex-start;
-}
-
 /* Optional: override 25px gutters on all screen sizes, or move inside @media if you only want it at >= 700px */
 body {
   padding-left: 8px;
@@ -178,19 +169,21 @@ function buildPage(xobj, config) {
       faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
       // Right stack: 3 rows aligned with the left stats box (Row 3 = bottom-right badge + title)
-      const rightStack = faddelem('div', infoRow, { className: 'info-right-stack' });
+      let infoRow = faddelem('div', document.body, { className: 'info-boxes' });
+      let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
 
-      // Row 1 (aligns with "species:")
-      faddelem('div', rightStack);
+      let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
+      faddelem('span', leftBox, { innerText: 'plants:' });
+      faddelem('span', leftBox, { innerText: total_results.toLocaleString() });
+      faddelem('span', leftBox, { innerText: 'per page:' });
+      faddelem('span', leftBox, { innerText: per_page });
+      faddelem('span', leftBox, { innerText: 'page:' });
+      faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
-      // Row 2 (aligns with "per page:")
-      faddelem('div', rightStack);
-
-      // Row 3 (aligns with "page:")
       const inat_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
       const listTitle = getPlaceMenuName(appState) || 'Monitoring List';
 
-      faddelem('div', rightStack, {
+      faddelem('div', infoRow, {
          className: 'info-title-right',
          innerHTML: inat_logo + '<span>' + listTitle + '</span>'
       });
