@@ -279,6 +279,14 @@ function capitalizeWords(str) {
 //****************************************
 // navbar title, url, drop-down helpers **
 //****************************************
+function renderErrorCard(innerHtml) {
+   const backdrop = faddelem('div', document.body, { id: 'error-backdrop' });
+   return faddelem('div', backdrop, {
+      id: 'error',
+      innerHTML: innerHtml
+   });
+}
+
 function buildNavHome( navbar, baseUrl=null, homeState=null, config=null, icon=null ) {
     if( !baseUrl )   { baseUrl = '../admin/dashboard.html'; }
     if( !homeState ) { homeState = clearForDashParams(appState); }
