@@ -60,7 +60,7 @@ p {
 
 <body>
 <script type="text/javascript" src='../core/js/common_functions.js'></script>
-<script type="text/javascript" src='../core/js/store.js'></script>
+<script type="text/javascript" src='../core/js/plant_list_store.js'></script>
 <script>
 let winurlstr         = window.location.href;
 let winurlsearchstr   = window.location.search;
@@ -95,7 +95,16 @@ function buildMenu(results, config) {
 
     let baseUrl = window.location.origin + window.location.pathname;
 
-    let menu_name = config.getSubIconNameByTaxonId(config, getMenuId(appState)) || CONST_SHOW;
+    let menu_name = getSubIconNameByTaxonId(config, getMenuId(appState)) || CONST_SHOW;
+
+    // Bridge subIcons array if buildNavDDFilteredShow expects config.subIcons
+    if (!config.subIcons && Array.isArray(config.default_sub_icons)) {
+        config.subIcons = config.default_sub_icons.map(item => ({
+            name: item.nm,
+            taxonId: item.taxon_id,
+            icon: item.icon
+        }));
+    }
 
     buildNavDDFilteredShow(navbar, menu_name, results, config, baseUrl);
 
@@ -108,7 +117,7 @@ function buildMenu(results, config) {
     faddelem('p', document.body).appendChild(navbar);
 }
   
-function buildPage(xobj, plantConfig) {
+function buildPage(xobj, config) {
    let results = xobj.results;
  
    if (results) {
@@ -122,19 +131,20 @@ function buildPage(xobj, plantConfig) {
       let titleText = '';
 
       if (getMenuId(appState)) {
-          name      = plantConfig.getSubIconNameByTaxonId(plantConfig, getMenuId(appState)) || CONST_SHOW;
+          name      = getSubIconNameByTaxonId(config, getMenuId(appState)) || CONST_SHOW;
           titleText = CONST_SPECIES_ALL + capitalizeWords(name);
       } else {
           titleText = CONST_SHOW + ' ' + CONST_ALL;
       }
 
-      buildMenu(results, plantConfig);
+      buildMenu(results, config);
 
       let urlState = appState;
+      const defaultTaxonId = getTaxonId(appState) || (config.raw && config.raw.default_taxon_id) || '';
       if (getMenuId(appState)) {
           urlState = setTaxonId(urlState, getMenuId(appState));
-      } else if (plantConfig.default_taxon_id) {
-          urlState = setTaxonId(urlState, plantConfig.default_taxon_id);
+      } else if (defaultTaxonId) {
+          urlState = setTaxonId(urlState, defaultTaxonId);
       }
 
       // Info row between navbar and table (left stats box + 3-row right stack)
@@ -196,11 +206,7 @@ function buildPage(xobj, plantConfig) {
          buildSpeciesPhoto(brow, rec);
 
          // Column: Name 
-         let rowUrlState = appState;
-         if (rec.taxon.ancestor_ids.some(id => id == 47157)) {
-            rowUrlState = setLSTaxonId(appState, '47157');
-         }
-         rowUrlState = setTaxonId(rowUrlState, rec.taxon.id);
+         let rowUrlState = setTaxonId(appState, rec.taxon.id);
          let url = './observer_grid.html' + buildParameterList(rowUrlState);
          buildSpeciesName(brow, rec, url);
        
@@ -221,75 +227,78 @@ function buildPage(xobj, plantConfig) {
 </script>
  
 <script type="text/javascript" src="../core/js/config_manager.js"></script>
-<script type="text/javascript" src="../core/js/plant_list_manager.js"></script>
 <script type="text/javascript" src="../core/js/api_fetch.js"></script>
 
 <script>
-function setupAPIParams(plantConfig) {
+function setupAPIParams(config) {
    let params = new URLSearchParams();
 
-   const projectId = plantConfig.insect_project || plantConfig.project;
+   const projectId = (config.raw && config.raw.insect_project) || config.project;
    if (projectId) params.set('project_id', projectId);
 
-   if (plantConfig.field_name && getPlantId(appState)) {
-      params.set('field:' + plantConfig.field_name, getPlantId(appState));
+   if (config.field_name && getPlantId(appState)) {
+      params.set('field:' + config.field_name, getPlantId(appState));
    }
 
    if (getUser(appState)) {
       params.set('user_id', getUser(appState));
    }
-   if (plantConfig.default_place) {
-      params.set('place_id', plantConfig.default_place);
+
+   const placeId = getPlace(appState) || (config.raw && config.raw.default_place) || '';
+   if (placeId) {
+      params.set('place_id', placeId);
    }
 
+   const defaultTaxonId = getTaxonId(appState) || (config.raw && config.raw.default_taxon_id) || '';
    if (getMenuId(appState)) {
       params.set('taxon_id', getMenuId(appState));
-   } else if (plantConfig.default_taxon_id) {
-      params.set('taxon_id', plantConfig.default_taxon_id);
+   } else if (defaultTaxonId) {
+      params.set('taxon_id', defaultTaxonId);
    }
 
    params.set('page', getPage(appState) || '1');
    params.set('without_taxon_id', CONST_WITHOUT_TAXON_PLANTAE);
    params.set('per_page', CONST_SPECIES_COUNTS_PER_PAGE);
- 
+
    // Request only the fields needed instead of fields=all
-   params.set('fields', '(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,ancestor_ids:!t,default_photo:(square_url:!t,medium_url:!t)))');
- 
+   params.set('fields', '(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,default_photo:(square_url:!t,medium_url:!t)))');
+
    let queryString = '?' + params.toString();
 
-   if (plantConfig.fauna_api_params) {
-      queryString += plantConfig.fauna_api_params;
+   const countsFilters = getCountsListFilters(appState);
+   if (countsFilters) {
+      queryString += countsFilters.startsWith('&') ? countsFilters : ('&' + countsFilters);
    }
    return queryString;
 }
 
 async function gatherResources() {
-   const configManager = new PlantListConfigManager();
+   const configManager = new ConfigManager();
    let api_base = 'https://api.inaturalist.org/v2/observations/species_counts';
    const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
- 
+
    if (!cleanParam) {
       renderErrorCard('⚠️ <br>Project url param missing.');
       throw new Error('Project url param missing.');
    }
- 
+
    const json_path = json_root + cleanParam + '.json';
    const checkedPaths = [json_path];
- 
+
    try {
-      const plantConfig = await configManager.load(json_path);
-      const api_params = setupAPIParams(plantConfig);
+      const config = await configManager.load(json_path);
+      const api_params = setupAPIParams(config);
       const api_url = api_base + api_params;
       console.log('api url: ' + api_url);
       const obs_data = await apiFetch(api_url);
-      buildPage(obs_data, plantConfig);
+      buildPage(obs_data, config);
    } catch (error) { 
       console.error('Config not found or unable to load species counts. Checked:', checkedPaths.join(' and '), error);
       renderErrorCard('⚠️ <br>Unable to load plant list configuration or species counts.');
       throw error;
    }
 }
- 
+
 initAppWithSplash(winurlparams, gatherResources);
  
 </script>
