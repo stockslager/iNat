@@ -224,7 +224,7 @@ function setupAPIParams( plantIdList ) {
 <script>
 
 async function gatherResources() {
-   const configManager = new ProjectConfig();
+   const configManager = new ProjectManager();
    let api_base = 'https://api.inaturalist.org/v2/taxa';
    const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
    
@@ -245,9 +245,14 @@ async function gatherResources() {
    let errorShown = false;
 
    try {
-
        // Load project config solely to validate that the project is authorized/configured
-       const config = await configManager.load(json_path);
+       const response = await fetch(json_path);
+       if (!response.ok) {
+          throw new Error(`Failed to load config (${response.status}): ${json_path}`);
+       }
+       const rawConfig = await response.json();
+       const config = new ProjectManager(rawConfig);
+
        const api_params = setupAPIParams(plantIdList);
        const api_url = api_base + api_params;
        console.log('api url: ' + api_url);
