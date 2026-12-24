@@ -68,6 +68,17 @@ let winurlsearchstr = window.location.search;
 let winurlexsearchstr = winurlstr.replace(winurlsearchstr,'');
 let winurlparams  = new URLSearchParams(winurlsearchstr.substring(1));
 let p_hide_dash    = winurlparams.get('hide_dash') || 'no';
+let p_theme       = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+// Dynamically load theme if ?theme= is passed in the URL
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
 
 appState       = buildStateFromParams(winurlparams);
 
