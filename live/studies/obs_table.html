@@ -1534,12 +1534,23 @@ function buildPage(xobj, config) {
             mobileNotes.push('sex: any');
          }
 
+         const rightStack = faddelem('div', infoRow, { className: 'info-right-stack' });
+
+         // Row 1 (aligns with "observations:"): mobile filter note
          if (mobileNotes.length > 0) {
-            faddelem('div', infoRow, {
+            faddelem('div', rightStack, {
                className: 'mobile-filter-note',
                innerText: mobileNotes.join(', ')
             });
+         } else {
+            faddelem('div', rightStack);
          }
+
+         // Row 2 (aligns with "per page:"): empty placeholder
+         faddelem('div', rightStack);
+
+         // Row 3 (aligns with "page:"): empty placeholder (or badge + title if desired)
+         faddelem('div', rightStack);
       }
       
       if (!isMobile && getLockAnnot(appState) !== 'yes') {         
