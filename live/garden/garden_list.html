@@ -136,9 +136,21 @@ function buildPage(xobj, config) {
       let total_results = xobj.total_results;
       let per_page = xobj.per_page;
       let page_curr = xobj.page;
-      let page_max = Math.ceil(total_results/per_page);
-      let page_prev = ((page_curr>1)?page_curr-1:null);
-      let page_next = ((page_curr<page_max)?page_curr+1:null);
+      let page_max = Math.ceil(total_results / per_page);
+      let page_prev = ((page_curr > 1) ? page_curr - 1 : null);
+      let page_next = ((page_curr < page_max) ? page_curr + 1 : null);
+
+      // Info row between navbar and table (left-justified stats box)
+      let infoRow = faddelem('div', document.body, { className: 'info-boxes' });
+      let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
+
+      let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
+      faddelem('span', leftBox, { innerText: 'species:' });
+      faddelem('span', leftBox, { innerText: total_results.toLocaleString() });
+      faddelem('span', leftBox, { innerText: 'per page:' });
+      faddelem('span', leftBox, { innerText: per_page });
+      faddelem('span', leftBox, { innerText: 'page:' });
+      faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
       let labels = [
             {innerText:'#'},
@@ -146,23 +158,12 @@ function buildPage(xobj, config) {
             {innerText:'Name'}, 
       ];
 
-      let title_1 = '', title_2 = '', title_3 = '';
-
-      if( p_hide_dash === 'no' ) {
-          // title_3 = getPlaceMenuName(appState) || config.getSubTitle() || config.title;
-          title_3 = getPlaceMenuName(appState) || '';
-      }
+      let table = faddelem('table', document.body, { id: 'main' });                    
+      let thead = faddelem('thead', table);
+      let hrow  = faddelem('tr', thead);
       
-      let header = buildHeader( CONST_SPECIES, total_results, per_page, page_curr, page_max, title_1, title_2, title_3 ); 
-    
-      faddelem('p', document.body).appendChild(header);
-
-      let table = faddelem('table',document.body,{id:'main'});                    
-      let thead = faddelem('thead',table);
-      let hrow  = faddelem('tr',thead);
-      
-      faddelems('th',hrow,labels);
-      let tbody = faddelem('tbody',table);
+      faddelems('th', hrow, labels);
+      let tbody = faddelem('tbody', table);
 
       // Sort directly on the v2/taxa properties (preferred_common_name or name)
       results.sort((a, b) => {
@@ -171,16 +172,16 @@ function buildPage(xobj, config) {
           return nameA.localeCompare(nameB);
       });
     
-      for (let i=0; i<results.length; i++) {
+      for (let i = 0; i < results.length; i++) {
          let rec  = results[i];
-         let brow = faddelem('tr',tbody);
+         let brow = faddelem('tr', tbody);
          let header_name = '';
 
          // Column: Index
          faddelem('td', brow, { textContent: i + 1 });
 
          // In /v2/taxa, rec IS the taxon object directly
-         if( rec && rec.id ) {
+         if (rec && rec.id) {
              let tax_name = rec.name || '';
              let pref_tax_name = rec.preferred_common_name || '';
              header_name = pref_tax_name || tax_name || '';
@@ -188,8 +189,8 @@ function buildPage(xobj, config) {
              // Wrap rec as { taxon: rec } so existing helper functions work without modification
              let wrappedRec = { taxon: rec };
 
-             // Column: Species Pic (v2/taxa does not return observation photos)
-             buildSpeciesPhoto( brow, wrappedRec );
+             // Column: Species Pic
+             buildSpeciesPhoto(brow, wrappedRec);
             
              // Column: Name 
              let urlState = appState;
@@ -197,22 +198,22 @@ function buildPage(xobj, config) {
              urlState = setTaxonId(urlState, '');
              urlState = setTaxonName(urlState, '');
              urlState = setPlantId(urlState, rec.id);
-             urlState = setPlantName(urlState, header_name||'?');
-             let url      = './garden_activity.html' + buildParameterList(urlState);
-             buildSpeciesName( brow, wrappedRec, url );
+             urlState = setPlantName(urlState, header_name || '?');
+             let url = './garden_activity.html' + buildParameterList(urlState);
+             buildSpeciesName(brow, wrappedRec, url);
          }
-      };
+      }
 
       // buttons to go to prev or next page
-      let nav = faddelem('div',document.body,{id:'nav'});
-      (page_curr<=1)?faddelem('span',nav,{classList:'button_inactive',title:'already on first page',innerHTML:'&laquo'}):faddelem('a',nav,{classList:'button',title:'first page',id:'button_first',innerHTML:'&laquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,1)});
-      (page_prev===null)?faddelem('span',nav,{classList:'button_inactive',title:'no previous page',innerHTML:'&#8249'}):faddelem('a',nav,{classList:'button',title:'previous page',id:'button_prev',innerHTML:'&#8249',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_prev)});
-      (page_next===null)?faddelem('span',nav,{classList:'button_inactive',title:'no next page',innerHTML:'&#8250'}):faddelem('a',nav,{classList:'button',title:'next page',id:'button_next',innerHTML:'&#8250',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_next)});
-      (page_curr>=page_max)?faddelem('span',nav,{classList:'button_inactive',title:'already on last page',innerHTML:'&raquo'}):faddelem('a',nav,{classList:'button',title:'last page',id:'button_last',innerHTML:'&raquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_max)});
+      let nav = faddelem('div', document.body, { id: 'nav' });
+      (page_curr <= 1) ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo' }) : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo', href: fpageurl(winurlexsearchstr, winurlparams, per_page, 1) });
+      (page_prev === null) ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '&#8249' }) : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '&#8249', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_prev) });
+      (page_next === null) ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '&#8250' }) : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '&#8250', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_next) });
+      (page_curr >= page_max) ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo' }) : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_max) });
+   } else {
+      faddelem('p', document.body, { innerText: 'No results returned.' });
    }
-   else { faddelem('p',document.body,{innerText:'No results returned.'}); }; 
-}; 
-</script>
+}
 
 <script type="text/javascript"   src="../core/js/config_manager.js">     </script>
 <script type="text/javascript"   src="../core/js/plant_list_manager.js"> </script>
