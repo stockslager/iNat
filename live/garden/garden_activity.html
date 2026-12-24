@@ -251,7 +251,10 @@ function setupAPIParams(plantConfig) {
    params.set('page', getPage(appState) || '1');
    params.set('without_taxon_id', CONST_WITHOUT_TAXON_PLANTAE);
    params.set('per_page', CONST_SPECIES_COUNTS_PER_PAGE);
-
+ 
+   // Request only the fields needed instead of fields=all
+   params.set('fields', '(count:!t,taxon:(id:!t,name:!t,preferred_common_name:!t,ancestor_ids:!t,default_photo:(square_url:!t,medium_url:!t)))');
+ 
    let queryString = '?' + params.toString();
 
    if (plantConfig.fauna_api_params) {
@@ -262,14 +265,17 @@ function setupAPIParams(plantConfig) {
 
 async function gatherResources() {
    const configManager = new PlantListConfigManager();
-   let api_base = 'inaturalist.org';
-   const cleanParam = getParams(appState).replace(/^/+/, '').replace(/.json$/i, '');
+   let api_base = 'https://api.inaturalist.org/v2/observations/species_counts';
+   const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
+ 
    if (!cleanParam) {
       renderErrorCard('⚠️ <br>Project url param missing.');
       throw new Error('Project url param missing.');
    }
+ 
    const json_path = json_root + cleanParam + '.json';
    const checkedPaths = [json_path];
+ 
    try {
       const plantConfig = await configManager.load(json_path);
       const api_params = setupAPIParams(plantConfig);
