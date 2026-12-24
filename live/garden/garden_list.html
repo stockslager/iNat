@@ -165,11 +165,20 @@ function buildPage(xobj, config) {
       faddelem('span', leftBox, { innerText: 'page:' });
       faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
-      // Bottom-right badge + title next to left box
+      // Right stack: 3 rows aligned with the left stats box (Row 3 = bottom-right badge + title)
+      const rightStack = faddelem('div', infoRow, { className: 'info-right-stack' });
+
+      // Row 1 (aligns with "species:")
+      faddelem('div', rightStack);
+
+      // Row 2 (aligns with "per page:")
+      faddelem('div', rightStack);
+
+      // Row 3 (aligns with "page:")
       const inat_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
       const listTitle = getPlaceMenuName(appState) || 'Monitoring List';
 
-      faddelem('div', infoRow, {
+      faddelem('div', rightStack, {
          className: 'info-title-right',
          innerHTML: inat_logo + '<span>' + listTitle + '</span>'
       });
