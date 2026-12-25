@@ -2,7 +2,7 @@
 
 function renderObsGridTiles(gridContainer, results, options = {}) {
    const {
-      imageSize  = 'medium',
+      imageSize  = 'small',
       showLabels = true
    } = options;
 
@@ -43,3 +43,47 @@ function renderObsGridTiles(gridContainer, results, options = {}) {
 
    return photoResults.length;
 }
+
+function populateObsGridModal(results, options = {}) {
+   let modal = document.getElementById('obs-grid-modal');
+
+   if (!modal) {
+      modal = faddelem('div', document.body, {
+         id: 'obs-grid-modal',
+         className: 'obs-grid-modal'
+      });
+
+      faddelem('a', modal, {
+         href: '#_',
+         className: 'obs-grid-backdrop-close',
+         ariaLabel: 'Close modal'
+      });
+
+      const content = faddelem('div', modal, { className: 'obs-grid-modal-content' });
+      const header = faddelem('div', content, { className: 'obs-grid-modal-header' });
+
+      faddelem('h3', header, {
+         id: 'obs-grid-modal-title',
+         className: 'obs-grid-modal-title'
+      });
+
+      faddelem('a', header, {
+         href: '#_',
+         className: 'obs-grid-close',
+         innerHTML: '&times;',
+         title: 'Close'
+      });
+
+      faddelem('div', content, {
+         id: 'obs-grid-container',
+         className: 'obs-grid-container'
+      });
+   }
+
+   const titleEl = document.getElementById('obs-grid-modal-title');
+   const gridContainer = document.getElementById('obs-grid-container');
+
+   const count = renderObsGridTiles(gridContainer, results, options);
+   titleEl.textContent = 'Observation Photos (' + count + ')';
+}
+
