@@ -22,7 +22,6 @@ body {
   padding-right: 8px;
 }
 
-#main,
 p {
   min-width: 0;
 }
@@ -79,12 +78,12 @@ p {
   }
 }
 </style>
-
 </head>
 
 <body>
 <script type="text/javascript" src='../core/js/common_functions.js'></script>
 <script type="text/javascript" src='../core/js/plant_list_store.js'></script>
+<script type="text/javascript" src='../core/js/modals.js'></script>
 <script>
 // Get parameters from the URL
 let winurlstr         = window.location.href;
@@ -104,11 +103,6 @@ if (p_theme) {
 }
 
 appState = buildStateFromParams(winurlparams);
-   
-// Defaults for grid
-var rows    = 30;
-var columns = 3;
-var recsmax = columns * rows - 1;
 
 function buildMenu(config) {
   let navbar = document.createElement('div');    
@@ -136,53 +130,52 @@ function populateObsGrid(results) {
          className: 'obs-grid-container'
       });
    }
-   gridContainer.innerHTML = '';
 
-   const photoResults = (results || []).filter(
-      obs => Array.isArray(obs.photos) && obs.photos.length > 0
-   );
-
-   if (photoResults.length === 0) {
-      faddelem('p', document.body, { innerText: 'No observation photos returned.' });
-      return;
-   }
-
-   const showLabels = !getTaxonId(appState);
-
-   photoResults.forEach(obs => {
-      const obsUri = obs.uri || ('https://inaturalist.org' + obs.id);
-      const photo = obs.photos[0];
-      const thumbUrl = photo.url.replace('square', 'small');
-      const label = (obs.taxon && (obs.taxon.preferred_common_name || obs.taxon.name)) || 'Unknown';
-      const credit = photo.attribution ? `${label} — ${photo.attribution}` : label;
-
-      const tile = faddelem('a', gridContainer, {
-         className: 'obs-grid-tile',
-         href: obsUri,
-         target: '_blank',
-         rel: 'noopener noreferrer'
-      });
-
-      faddelem('img', tile, {
-         className: 'obs-grid-img',
-         src: thumbUrl,
-         alt: credit,
-         loading: 'lazy'
-      });
-
-      if (showLabels) {
-         faddelem('span', tile, {
-            className: 'obs-grid-caption',
-            textContent: label
-         });
-      }
+   const count = renderObsGridTiles(gridContainer, results, {
+      imageSize: 'small',
+      showLabels: !getTaxonId(appState)
    });
+
+   if (count === 0) {
+      gridContainer.remove();
+      faddelem('p', document.body, { innerText: 'No observation photos returned.' });
+   }
 }
 
 function buildPage(data, config) {  
    buildMenu(config);
-   populateObsGrid(data.results);
+
+   const results = data.results;
+   if (results && results.length > 0) {
+      populateObsGrid(results);
+
+      const total_results = data.total_results;
+      const per_page      = data.per_page;
+      const page_curr     = data.page;
+      const page_max      = Math.ceil(total_results / per_page);
+      const page_prev     = (page_curr > 1) ? page_curr - 1 : null;
+      const page_next     = (page_curr < page_max) ? page_curr + 1 : null;
+
+      // Standard paging buttons below the image grid
+      let nav = faddelem('div', document.body, { id: 'nav' });
+      (page_curr <= 1)
+         ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo' })
+         : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo', href: fpageurl(winurlexsearchstr, winurlparams, per_page, 1) });
+      (page_prev === null)
+         ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '&#8249' })
+         : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '&#8249', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_prev) });
+      (page_next === null)
+         ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '&#8250' })
+         : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '&#8250', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_next) });
+      (page_curr >= page_max)
+         ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo' })
+         : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_max) });
+   } else {
+      faddelem('p', document.body, { innerText: 'No results returned.' });
+   }
 }
+
+var api_base = 'https://inaturalist.org';
 
 function setupAPIParams(config) {
     let params = new URLSearchParams();
@@ -192,7 +185,6 @@ function setupAPIParams(config) {
         params.set('project_id', projectId);
     }
 
-    // Filter with selected taxon_id or fall back to config default_taxon_id
     const defaultTaxonId = (config.raw && config.raw.default_taxon_id) || '';
     if (getTaxonId(appState)) {
         params.set('taxon_id', getTaxonId(appState));
@@ -204,7 +196,6 @@ function setupAPIParams(config) {
         params.set('user_id', getUser(appState));
     }
 
-    // Filter with selected place or fall back to config default_place
     const placeId = getPlace(appState) || (config.raw && config.raw.default_place) || '';
     if (placeId) {
         params.set('place_id', placeId);
@@ -214,14 +205,11 @@ function setupAPIParams(config) {
         params.set('field:' + config.field_name, getPlantId(appState));
     }
 
-    params.set('per_page', recsmax);
+    params.set('page', getPage(appState) || '1');
+    params.set('per_page', getPerPage(appState) || '90');
     params.set('fields', 'all');
 
     let queryString = '?' + params.toString();
-
-    if (getActivityFilter(appState) && typeof getFilterAPIParams === 'function') {
-        queryString += getFilterAPIParams(config);
-    }
 
     const countsFilters = getCountsListFilters(appState);
     if (countsFilters) {
@@ -252,7 +240,7 @@ async function gatherResources() {
 
    const json_path  = json_root + cleanParam + '.json';
    const api_base   = 'https://api.inaturalist.org/v2/observations'
-   
+
    const checkedPaths = [json_path];
 
    try {
@@ -273,5 +261,6 @@ initAppWithSplash(winurlparams, gatherResources);
 </script>
 </body>
 </html>
+
 
 
