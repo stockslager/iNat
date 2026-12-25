@@ -13,7 +13,7 @@
 <link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
 <link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
 <link rel="stylesheet" type="text/css"       href="../core/css/obs_table.css" />
-<link rel="stylesheet" type="text/css"       href="../core/css/modal.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/modals.css" />
 <title>Garden Grid</title>
 
 <style>
@@ -27,11 +27,15 @@ p {
   min-width: 0;
 }
 
-/* Adapt modal grid colors & padding for inline page display */
+/* Adapt modal grid colors, radius & padding for inline page display */
 .obs-grid-container {
   grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-  gap: 10px;
+  gap: 8px;
   padding: 6px 0 18px;
+}
+
+.obs-grid-img {
+  border-radius: 5px;
 }
 
 .obs-grid-tile,
@@ -99,6 +103,8 @@ if (p_theme) {
 
 appState = buildStateFromParams(winurlparams);
 
+var api_base = 'https://inaturalist.org';
+
 // Defaults for grid
 var rows    = 30;
 var columns = 3;
@@ -141,6 +147,8 @@ function populateObsGrid(results) {
       return;
    }
 
+   const showLabels = !getTaxonId(appState);
+
    photoResults.forEach(obs => {
       const obsUri = obs.uri || ('https://inaturalist.org' + obs.id);
       const thumbUrl = obs.photos[0].url.replace('square', 'medium');
@@ -150,7 +158,8 @@ function populateObsGrid(results) {
          className: 'obs-grid-tile',
          href: obsUri,
          target: '_blank',
-         rel: 'noopener noreferrer'
+         rel: 'noopener noreferrer',
+         title: label
       });
 
       faddelem('img', tile, {
@@ -160,10 +169,12 @@ function populateObsGrid(results) {
          loading: 'lazy'
       });
 
-      faddelem('span', tile, {
-         className: 'obs-grid-caption',
-         textContent: label
-      });
+      if (showLabels) {
+         faddelem('span', tile, {
+            className: 'obs-grid-caption',
+            textContent: label
+         });
+      }
    });
 }
 
@@ -238,9 +249,7 @@ async function gatherResources() {
       throw new Error('Plant ID url param missing.');
    }
 
-   const json_path  = json_root + cleanParam + '.json';
-   const api_base   = 'https://api.inaturalist.org/v2/observations'
-
+   const json_path = json_root + cleanParam + '.json';
    const checkedPaths = [json_path];
 
    try {
@@ -261,4 +270,5 @@ initAppWithSplash(winurlparams, gatherResources);
 </script>
 </body>
 </html>
+
 
