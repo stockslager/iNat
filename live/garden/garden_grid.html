@@ -149,21 +149,23 @@ function populateObsGrid(results) {
 
    photoResults.forEach(obs => {
       const obsUri = obs.uri || ('https://inaturalist.org' + obs.id);
-      const thumbUrl = obs.photos[0].url.replace('square', 'medium');
+      const photo = obs.photos[0];
+      const thumbUrl = photo.url.replace('square', 'small');
       const label = (obs.taxon && (obs.taxon.preferred_common_name || obs.taxon.name)) || 'Unknown';
+      const credit = photo.attribution ? `${label} — ${photo.attribution}` : label;
 
       const tile = faddelem('a', gridContainer, {
          className: 'obs-grid-tile',
          href: obsUri,
          target: '_blank',
          rel: 'noopener noreferrer',
-         title: label
+         title: credit
       });
 
       faddelem('img', tile, {
          className: 'obs-grid-img',
          src: thumbUrl,
-         alt: label,
+         alt: credit,
          loading: 'lazy'
       });
 
