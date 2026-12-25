@@ -118,9 +118,14 @@ function setupAPIParams(config) {
    // pull the taxon ids out of session storage so the counts on this page match the leaf
    // taxa displayed on garden_activity.html
    const cachedLeafIds = sessionStorage.getItem('leaf_taxon_ids') || '';
-   
-   const taxonId = cachedLeafIds || getMenuId(appState) || getTaxonId(appState) || (config.raw && config.raw.default_taxon_id) || '';
-   if (taxonId) params.set('taxon_id', taxonId);
+   const selectedTaxonId = getTaxonId(appState);
+   const fallbackTaxonId = getMenuId(appState) || (config.raw && config.raw.default_taxon_id) || '';
+
+   const taxonId = selectedTaxonId ? selectedTaxonId : (cachedLeafIds || fallbackTaxonId);
+
+   if (taxonId) {
+        params.set('taxon_id', taxonId);
+   }
 
    if (config.field_name && getPlantId(appState)) {
       params.set('field:' + config.field_name, getPlantId(appState));
