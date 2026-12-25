@@ -1,0 +1,177 @@
+<!DOCTYPE html>     
+<html lang="en">  
+   
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />  
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="Observers" />
+<meta name="description" content="Observers" />
+<link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
+<link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../core/css/plant-club.ico" />
+<link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../core/css/obs_table.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/modals.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" />
+<title>Observers</title>
+
+<style>
+#observers-container {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  padding-bottom: 18px;
+}
+
+#observers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+#observers-table thead th {
+  padding: 8px;
+  font-size: 12px;
+  text-align: left;
+}
+
+#observers-table tbody td {
+  padding: 6px 8px;
+  vertical-align: middle;
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+#observers-table img.icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+</style>
+</head>
+
+<body>
+<script type="text/javascript" src='../core/js/common_functions.js'></script>
+<script type="text/javascript" src='../core/js/plant_list_store.js'></script>
+<script type="text/javascript" src='../core/js/modals.js'></script>
+<script>
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+let p_theme           = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
+
+appState = buildStateFromParams(winurlparams);
+
+const api_base = 'https://inaturalist.org';
+
+function buildMenu(config) {
+   let navbar = document.createElement('div');
+   navbar.className = 'navbar v2-menu';
+
+   // Home link returns to garden_activity.html
+   let homeState = clearForSpeciesCountsParams(appState);
+   let homeUrl = './garden_activity.html';
+   buildNavHome(navbar, homeUrl, homeState, config);
+
+   faddelem('p', document.body).appendChild(navbar);
+}
+
+function buildPage(data, config) {
+   buildMenu(config);
+
+   const items = data.results || [];
+   const plantLabel = getPlantName(appState) || getPlantId(appState);
+
+   // Compact header banner below navbar
+   let infoRow = faddelem('div', document.body, { className: 'info-boxes' });
+   let leftBox = faddelem('div', infoRow, { className: 'info-box' });
+   faddelem('div', leftBox, {
+      style: { fontWeight: '600', color: 'var(--color-text-invert)' },
+      textContent: 'Observers (' + items.length.toLocaleString() + ')'
+   });
+   faddelem('div', leftBox, {
+      style: { fontSize: '12px', marginTop: '2px' },
+      textContent: plantLabel ? ('Top observers on ' + plantLabel) : 'Top observers across all plants'
+   });
+
+   const container = faddelem('div', document.body, { id: 'observers-container' });
+   renderObserversTable(container, items);
+}
+
+function setupAPIParams(config) {
+   let params = new URLSearchParams();
+
+   const projectId = (config.raw && config.raw.insect_project) || config.project;
+   if (projectId) params.set('project_id', projectId);
+
+   if (config.field_name && getPlantId(appState)) {
+      params.set('field:' + config.field_name, getPlantId(appState));
+   }
+
+   const placeId = getPlace(appState) || (config.raw && config.raw.default_place) || '';
+   if (placeId) params.set('place_id', placeId);
+
+   const taxonId = getMenuId(appState) || getTaxonId(appState) || (config.raw && config.raw.default_taxon_id) || '';
+   if (taxonId) params.set('taxon_id', taxonId);
+
+   params.set('without_taxon_id', '47126');
+   params.set('per_page', '500');
+   params.set('fields', '(observation_count:!t,species_count:!t,user:(id:!t,login:!t,name:!t,icon:!t))');
+
+   let queryString = '?' + params.toString();
+
+   const countsFilters = getCountsListFilters(appState);
+   if (countsFilters) {
+      queryString += countsFilters.startsWith('&') ? countsFilters : ('&' + countsFilters);
+   }
+
+   return queryString;
+}
+</script>
+
+<script type="text/javascript" src="../core/js/config_manager.js"></script>
+<script type="text/javascript" src="../core/js/api_fetch.js"></script>
+
+<script>
+async function gatherResources() {
+   const configManager = new ConfigManager();
+   const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
+
+   if (!cleanParam) {
+      renderErrorCard('⚠️ <br>Project url param missing.');
+      throw new Error('Project url param missing.');
+   }
+
+   const json_path = json_root + cleanParam + '.json';
+
+   try {
+      const config = await configManager.load(json_path);
+      const api_url = api_base + setupAPIParams(config);
+      console.log('api url: ' + api_url);
+      const obs_data = await apiFetch(api_url);
+      buildPage(obs_data, config);
+   } catch (error) {
+      console.error('Config not found or unable to load observers. Checked:', json_path, error);
+      renderErrorCard('⚠️ <br>Unable to load project configuration or observers.');
+      throw error;
+   }
+}
+
+initAppWithSplash(winurlparams, gatherResources);
+</script>
+</body>
+</html>
