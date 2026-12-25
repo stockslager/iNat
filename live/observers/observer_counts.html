@@ -186,7 +186,7 @@ function setupAPIParams(config) {
    let params = new URLSearchParams();
    const raw = config.raw || {};
 
-   const projectId = raw.insect_project || config.project;
+   const projectId = raw.insect_project || raw.project_id || raw.project || config.project || config.projectId || '';
    if (projectId) params.set('project_id', projectId);
 
    const placeId = getPlace(appState) || raw.default_place || '';
