@@ -127,23 +127,25 @@ function renderObserversTable(container, items) {
       const filterHref = window.location.pathname + buildParameterList(nextState);
 
       const row = faddelem('tr', tbody);
-      const cells = faddelems('td', row, [
-         {
-            innerHTML: avatarUrl
-               ? '<img class="icon" src="' + avatarUrl + '" alt="" loading="lazy" />'
-               : '-'
-         },
-         {},
-         {
-            innerHTML: Number(item.observation_count || 0).toLocaleString()
-         },
-         {
-            innerHTML: Number(item.species_count || 0).toLocaleString()
-         }
-      ]);
+
+      faddelem('td', row, {
+         innerHTML: avatarUrl
+            ? '<img class="icon" src="' + avatarUrl + '" alt="" loading="lazy" />'
+            : '-'
+      });
+
+      const observerCell = faddelem('td', row);
+
+      faddelem('td', row, {
+         innerHTML: Number(item.observation_count || 0).toLocaleString()
+      });
+
+      faddelem('td', row, {
+         innerHTML: Number(item.species_count || 0).toLocaleString()
+      });
 
       if (isGardenObservers) {
-         const bioLink = faddelem('a', cells[1], {
+         const bioLink = faddelem('a', observerCell, {
             href: '#',
             textContent: login
          });
@@ -152,7 +154,7 @@ function renderObserversTable(container, items) {
             openUserBioModal(user);
          });
       } else {
-         faddelem('a', cells[1], {
+         faddelem('a', observerCell, {
             href: filterHref,
             textContent: login
          });
