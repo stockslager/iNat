@@ -227,7 +227,7 @@ async function populateObserversModal(config, results) {
    params.delete('fields');
    params.set('per_page', '500');
 
-   const apiUrl = 'https://inaturalist.org?'
+   const apiUrl = 'https://api.inaturalist.org/v2/observations/observers?'
       + params.toString()
       + '&fields=(observation_count:!t,species_count:!t,user:(id:!t,login:!t,name:!t,icon:!t))';
 
