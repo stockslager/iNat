@@ -149,6 +149,17 @@ function clearForListsParams(state) {
   };
 }
 
+// --- Navigation Reset Helper (for Home link back to garden_activity.html) ---
+function clearForSpeciesCountsParams(state) {
+  return {
+    ...state,
+    [ATTRIBUTE_TAXONID]:   '',
+    [ATTRIBUTE_TAXONNAME]: '',
+    [ATTRIBUTE_PAGE]:      '',
+    [ATTRIBUTE_PER_PAGE]:  ''
+  };
+}
+
 // --- URL Query String Builder ---
 function buildParameterList(state) {
   const params = new URLSearchParams();
