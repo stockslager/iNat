@@ -103,6 +103,8 @@ function renderObserversTable(container, items) {
       return;
    }
 
+   const isGardenObservers = window.location.pathname.endsWith('garden_observers.html');
+
    const table = faddelem('table', container, { id: 'observers-table' });
    const thead = faddelem('thead', table);
    const hrow = faddelem('tr', thead);
@@ -122,22 +124,16 @@ function renderObserversTable(container, items) {
 
       let nextState = setUser(appState, login);
       nextState = setPage(nextState, '1');
-      // On garden_observers.html, clicking an observer filters garden_activity.html by that user
-      const targetPage = window.location.pathname.endsWith('garden_observers.html')
-         ? './garden_activity.html'
-         : window.location.pathname;
-      const filterHref = targetPage + buildParameterList(nextState);
+      const filterHref = window.location.pathname + buildParameterList(nextState);
 
       const row = faddelem('tr', tbody);
-      faddelems('td', row, [
+      const cells = faddelems('td', row, [
          {
             innerHTML: avatarUrl
                ? '<img class="icon" src="' + avatarUrl + '" alt="" loading="lazy" />'
                : '-'
          },
-         {
-            innerHTML: '<a href="' + filterHref + '">' + login + '</a>'
-         },
+         {},
          {
             innerHTML: Number(item.observation_count || 0).toLocaleString()
          },
@@ -145,6 +141,22 @@ function renderObserversTable(container, items) {
             innerHTML: Number(item.species_count || 0).toLocaleString()
          }
       ]);
+
+      if (isGardenObservers) {
+         const bioLink = faddelem('a', cells[1], {
+            href: '#',
+            textContent: login
+         });
+         bioLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            openUserBioModal(user);
+         });
+      } else {
+         faddelem('a', cells[1], {
+            href: filterHref,
+            textContent: login
+         });
+      }
    });
 }
 
@@ -271,3 +283,54 @@ async function populateObserversModal(config, results) {
    }
 }
 // end observers modal
+
+//**************************************************
+// User Profile Modal 
+//**************************************************
+async function openUserBioModal(user) {
+  // Remove any existing modal
+  const existing = document.querySelector('.image-modal-backdrop');
+  if (existing) existing.remove();
+
+  // Create backdrop & box using your existing CSS classes
+  const backdrop = faddelem('div', document.body, { className: 'image-modal-backdrop' });
+  const box = faddelem('div', backdrop, { className: 'image-modal-content-box' });
+  const closeBtn = faddelem('button', box, { className: 'image-modal-close', innerHTML: '&times;' });
+  const card = faddelem('div', box, { className: 'user-modal-card' });
+
+  // Use higher-res icon_url if available, fallback to icon or default avatar
+  const imgSrc = user.icon_url || user.icon || '../core/assets/plant-icon-192.png';
+  faddelem('img', card, { className: 'user-modal-avatar', src: imgSrc, alt: user.login });
+
+  faddelem('h3', card, { className: 'user-modal-name', textContent: user.name || user.login });
+  faddelem('div', card, { className: 'user-modal-login', textContent: '@' + user.login });
+
+  const bioEl = faddelem('div', card, {
+    className: 'user-modal-bio',
+    textContent: user.description || 'Loading bio...'
+  });
+
+  // Close handlers (clicking close button, backdrop, or pressing Escape)
+  const closeModal = () => backdrop.remove();
+  closeBtn.addEventListener('click', closeModal);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeModal();
+  });
+
+  // Fetch full user profile if description wasn't included in the observers response
+  if (!user.description && user.id) {
+    try {
+      const res = await fetch('https://api.inaturalist.org/v2/users/' + user.id + '?fields=(description:!t,icon_url:!t)');
+      const data = await res.json();
+      const fullUser = data.results && data.results[0];
+      if (fullUser && fullUser.icon_url) {
+         const avatarEl = card.querySelector('.user-modal-avatar');
+         if (avatarEl) avatarEl.src = fullUser.icon_url;
+      }
+      bioEl.textContent = (fullUser && fullUser.description) ? fullUser.description : 'No bio provided.';
+    } catch (err) {
+      bioEl.textContent = 'Unable to load bio.';
+    }
+  }
+}
+// end user profile modal
