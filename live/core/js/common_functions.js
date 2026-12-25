@@ -13,6 +13,10 @@ const json_root = '../core/json/';
 // JavaScript root dir 
 const js_root = '../core/js/';
 
+// badges
+const lunaMothBadge = '<img src="../core/assets/luna_moth_icon.png" alt="Home" style="width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: middle; margin-left: 6px;" />';
+const inat_logo     = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
+
 // the path to wherever common_functions lives.  allows relative paths within common_functions
 const CORE_BASE_URL = (document.currentScript && document.currentScript.src)
     ? new URL('..', document.currentScript.src).href
