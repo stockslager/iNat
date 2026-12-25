@@ -133,10 +133,9 @@ function clearForDashParams(state) {
   };
 }
 
-function clearForObserverCountsParams(state) {
+function clearForListsParams(state) {
   return {
     ...state,
-    [ATTRIBUTE_COMPONENT]:           '',
     [ATTRIBUTE_PLANTID]:             '',
     [ATTRIBUTE_PLANTNAME]:           '',
     [ATTRIBUTE_TAXONID]:             '',
@@ -146,10 +145,7 @@ function clearForObserverCountsParams(state) {
     [ATTRIBUTE_TAXONDD]:             '',
     [ATTRIBUTE_ACTIVITYFILTER]:      '',
     [ATTRIBUTE_PAGE]:                '',
-    [ATTRIBUTE_PER_PAGE]:            '',
-    [ATTRIBUTE_PLANT_IDS]:           '',
-    [ATTRIBUTE_PLANT_LIST_FILTERS]:  '',
-    [ATTRIBUTE_COUNTS_LIST_FILTERS]: ''
+    [ATTRIBUTE_PER_PAGE]:            ''
   };
 }
 
