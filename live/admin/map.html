@@ -4,7 +4,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="apple-mobile-web-app-title" content="Monitoring Map" />
-<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
 <meta name="description" content="Monitoring Map" />
 <link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
 <link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
@@ -14,57 +14,79 @@
 <meta name="apple-mobile-web-app-capable"    content="no">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" type="text/css"       href="../core/css/leaflet.css" />
-<link rel="stylesheet" type="text/css"       href="../core/css/core.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/obs_table.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" />
 <script type="text/javascript" src="../core/js/leaflet.js"></script>
 <title>Monitoring Map</title>
 <style>
-    #main, #main > p {
-        width: calc(100vw - 16px);
-        max-width: 700px;
+    #main {
+        width: 100%;
     }
     .navbar {
         position: relative;
         z-index: 2000;
         width: 100%;
     }
+    #map {
+        width: 100%;
+        height: calc(100vh - 90px);
+        border-radius: 5px;
+        border: 1px solid var(--color-border);
+        box-sizing: border-box;
+    }
+    @media (min-width: 700px) {
+        #map {
+            height: 550px;
+        }
+    }
 </style>
-    
 </head>
 
 <body>
 <script type="text/javascript" src="../core/js/common_functions.js"></script>
-<script type="text/javascript" src="../core/js/store.js"></script>
+<script type="text/javascript" src="../core/js/plant_list_store.js"></script>
 
 <script>
-let winurlstr = window.location.href;
-let winurlsearchstr = window.location.search;
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
 let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
-let winurlparams = new URLSearchParams(winurlsearchstr.substring(1));
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
 let p_hide_map_dash   = winurlparams.get('hide_map_dash') || 'no';
+let p_theme           = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
 
 appState = buildStateFromParams(winurlparams);
 
 function buildMenu(config, container = document.body) {
-
-    // Create the main navbar container
     let navbar = document.createElement('div');
     navbar.className = 'navbar v2-menu';
 
     if (p_hide_map_dash === 'yes') {
-        let title = (config && (config.getSubTitle() || config.title)) || 'Invasive NA Species in Europe';
+        let title = (config && ((config.raw && config.raw.sub_title) || config.title)) || 'Monitoring Map';
         buildNavTitle(navbar, title);
         faddelem('p', container).appendChild(navbar);
         return;
     }
 
-    // Build the Home Link (uses safe relative return_to if provided, else referrer/dashboard)
+    // Build the Home Link (uses safe relative return_to if provided, else referrer or garden_activity.html)
     let rawReturnTo = winurlparams.get('return_to');
     let isSafeRelative = rawReturnTo && !/^(https?:)?\/\//i.test(rawReturnTo);
-    let returnUrl = isSafeRelative ? rawReturnTo : (document.referrer && document.referrer.startsWith(window.location.origin) ? new URL(document.referrer).pathname : '../admin/dashboard.html');
+    let returnUrl = isSafeRelative
+        ? rawReturnTo
+        : (document.referrer && document.referrer.startsWith(window.location.origin)
+            ? new URL(document.referrer).pathname
+            : './garden_activity.html');
 
-    buildNavHome(navbar, returnUrl, appState);
+    buildNavHome(navbar, returnUrl, appState, config);
 
-    // Append the DOM nodes to the container
     faddelem('p', container).appendChild(navbar);
 }
 
@@ -72,7 +94,6 @@ function buildPage(config) {
     let mainDiv = faddelem('div', document.body, { id: 'main' });
     buildMenu(config, mainDiv);
 
-    // Append map container to #main matching your page flow
     let mapDiv = faddelem('div', null, { id: 'map' });
     faddelem('p', mainDiv).appendChild(mapDiv);
 
@@ -85,25 +106,22 @@ function initLeafletMap(config) {
     const osmDomain = buildUrl(["tile", ".openstreetmap.org"]);
     const iNatDomain = buildUrl(["tiles", ".inaturalist.org"]);
 
-    // Parse centerlat and centerlng from config.map_center
-    const centerStr = config.map_center || config.mapCenter || '';
-    const centerParams = new URLSearchParams(centerStr.replace(/^&/, ''));
+    const raw = config.raw || {};
+    const centerStr = raw.map_center || config.map_center || config.mapCenter || '';
+    const centerParams = new URLSearchParams(centerStr.replace(/^[?&]/, ''));
 
     const lat  = parseFloat(centerParams.get('centerlat')) || 39.19;
     const lng  = parseFloat(centerParams.get('centerlng')) || -84.22;
-    const zoom = parseInt(config.default_map_zoom || config.defaultMapZoom, 10) || 12;
+    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 10) || 12;
 
-    // Instantiate Map centered on your project coordinates
     const map = L.map('map').setView([lat, lng], zoom);
 
-    // Fetch the native OpenStreetMap asset base layer
     const baseMapUrl = buildUrl([protocol, osmDomain, "/{z}/{x}/{y}.png"]);
     L.tileLayer(baseMapUrl, {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
-    // LIGHTWEIGHT IMPLEMENTATION: Points endpoint avoids timeouts and layout parsing crashes
     function getInatTileUrl(lifeStage, colorHex) {
         return buildUrl([
             protocol, iNatDomain, "/v1/points/{z}/{x}/{y}.png", setupMapParams(config),
@@ -112,7 +130,6 @@ function initLeafletMap(config) {
         ]);
     }
 
-    // Generate Map Overlay Layers
     const allLayer      = L.tileLayer(getInatTileUrl('', 'green'), { opacity: 0.85 }).addTo(map);
     const adultLayer    = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=2', 'green'), { opacity: 0.85 });
     const larvaLayer    = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=6', 'green'), { opacity: 0.85 });
@@ -122,7 +139,6 @@ function initLeafletMap(config) {
     const nymphLayer    = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=5', 'green'), { opacity: 0.85 });
     const teneralLayer  = L.tileLayer(getInatTileUrl('&term_id=1&term_value_id=3', 'green'), { opacity: 0.85 });
 
-    // UI Control Menu mapping
     const speciesBaseLayers = {
         "<span style='color: green; font-weight: bold;'>all</span>": allLayer,
         "<span style='color: green; font-weight: bold;'>adults</span>": adultLayer,
@@ -137,58 +153,71 @@ function initLeafletMap(config) {
     L.control.layers(speciesBaseLayers, null, { collapsed: true }).addTo(map);
 }
 
-function setupMapParams( config ) {
-    
-    let api_params = '';
+function setupMapParams(config) {
+    let params = new URLSearchParams();
+    const raw = config.raw || {};
 
-    api_params += '?project_id='+config.insectProject;
+    const projectId = raw.insect_project || config.project;
+    if (projectId) params.set('project_id', projectId);
 
-    if( getTaxonId(appState) ) {
-        api_params += getTaxonIdParam(appState, '&taxon_id='); 
-    } else {
-        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+    // Match leaf taxa from garden_activity.html when viewing "All", or single species when selected
+    const cachedLeafIds = sessionStorage.getItem('leaf_taxon_ids') || '';
+    const selectedTaxonId = getTaxonId(appState);
+    const fallbackTaxonId = getMenuId(appState) || raw.default_taxon_id || '';
+    const taxonId = selectedTaxonId ? selectedTaxonId : (cachedLeafIds || fallbackTaxonId);
+    if (taxonId) params.set('taxon_id', taxonId);
+
+    const placeId = getPlace(appState) || raw.default_place || '';
+    if (placeId) params.set('place_id', placeId);
+
+    if (getUser(appState)) params.set('user_id', getUser(appState));
+
+    if (config.field_name && getPlantId(appState)) {
+        params.set('field:' + config.field_name, getPlantId(appState));
     }
 
-    // possibly the place_id will need to come from the session eventually...
-    // if there's a garden with multiple places.
-    if( config.defaultPlace    ) { api_params += '&place_id=' + config.defaultPlace; }  
-    if( getUser(appState)               ) { api_params += '&user_id='  + getUser(appState); }  
-    if( config.faunaAPIParams  ) { api_params += config.faunaAPIParams; }
-  
-    api_params += '&field:'+config.fieldName+'=' + getPlantId(appState);
+    let queryString = '?' + params.toString();
 
-    console.log( 'zoom = ' + getMapZoom(config));
-    api_params += getMapZoom(config);
+    const countsFilters = getCountsListFilters(appState);
+    if (countsFilters) {
+        queryString += countsFilters.startsWith('&') ? countsFilters : ('&' + countsFilters);
+    }
 
-    return api_params;
+    if (typeof getMapZoom === 'function') {
+        queryString += getMapZoom(config);
+    }
+
+    return queryString;
 }
 </script>
 
-<script type="text/javascript"   src="../core/js/ConfigManager.js"> </script>
-<script type="text/javascript"   src="../core/js/api_fetch.js">     </script>
+<script type="text/javascript" src="../core/js/config_manager.js"></script>
+<script type="text/javascript" src="../core/js/api_fetch.js"></script>
 
 <script>
-   
 async function gatherResources() {
-  let json_path = json_root + getParams(appState);
- 
-  try {
-   
-      const config   = await asyncGetConfiguration( json_path, getComponent(appState) );
-      console.log('full config title: ' + config.getFullTitle());
-     
-      // Pass the data to the buildPage function
-      buildPage( config );
+   const configManager = new ConfigManager();
+   const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
 
-    } catch (error) {
-      console.error("An error occurred:", error);
-      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + error.message + '</span>')}); 
+   if (!cleanParam) {
+      renderErrorCard('⚠️ <br>Project url param missing.');
+      throw new Error('Project url param missing.');
+   }
+
+   const json_path = json_root + cleanParam + '.json';
+
+   try {
+      const config = await configManager.load(json_path);
+      buildPage(config);
+   } catch (error) {
+      console.error('Config not found or unable to load map. Checked:', json_path, error);
+      renderErrorCard('⚠️ <br>Unable to load project configuration.');
       throw error;
-    }
+   }
 }
 
 initAppWithSplash(winurlparams, gatherResources);
-    
 </script>
 </body>
 </html>
+
