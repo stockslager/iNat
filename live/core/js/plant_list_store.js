@@ -7,6 +7,7 @@ const ATTRIBUTE_PLACE               = 'place';
 const ATTRIBUTE_USER                = 'user';
 const ATTRIBUTE_PLANTID             = 'plantid';
 const ATTRIBUTE_PLANTNAME           = 'plantname';
+const ATTRIBUTE_TITLE               = 'title';
 const ATTRIBUTE_STUDY_TITLE         = 'studytitle';
 const ATTRIBUTE_TAXONID             = 'taxonid';
 const ATTRIBUTE_TAXONNAME           = 'taxonname';
@@ -30,6 +31,7 @@ function createNewStateInstance(initialValues = {}) {
     [ATTRIBUTE_USER]:                '',
     [ATTRIBUTE_PLANTID]:             '',
     [ATTRIBUTE_PLANTNAME]:           '',
+    [ATTRIBUTE_TITLE]:               '',
     [ATTRIBUTE_STUDY_TITLE]:         '',
     [ATTRIBUTE_TAXONID]:             '',
     [ATTRIBUTE_TAXONNAME]:           '',
@@ -60,6 +62,7 @@ function getPlace(state)             { return state[ATTRIBUTE_PLACE] || ''; }
 function getUser(state)              { return state[ATTRIBUTE_USER] || ''; }
 function getPlantId(state)           { return state[ATTRIBUTE_PLANTID] || ''; }
 function getPlantName(state)         { return state[ATTRIBUTE_PLANTNAME] || ''; }
+function getTitle(state)             { return state[ATTRIBUTE_TITLE] || ''; }
 function getStudyTitle(state)        { return state[ATTRIBUTE_STUDY_TITLE] || ''; }
 function getTaxonId(state)           { return state[ATTRIBUTE_TAXONID] || ''; }
 function getTaxonName(state)         { return state[ATTRIBUTE_TAXONNAME] || ''; }
@@ -98,6 +101,7 @@ function setPlace(state, val)             { return { ...state, [ATTRIBUTE_PLACE]
 function setUser(state, val)              { return { ...state, [ATTRIBUTE_USER]: val }; }
 function setPlantId(state, val)           { return { ...state, [ATTRIBUTE_PLANTID]: val }; }
 function setPlantName(state, val)         { return { ...state, [ATTRIBUTE_PLANTNAME]: val }; }
+function setTitle(state, val)             { return { ...state, [ATTRIBUTE_TITLE]: val }; }  
 function setStudyTitle(state, val)        { return { ...state, [ATTRIBUTE_STUDY_TITLE]: val }; }
 function setTaxonId(state, val)           { return { ...state, [ATTRIBUTE_TAXONID]: val }; }
 function setTaxonName(state, val)         { return { ...state, [ATTRIBUTE_TAXONNAME]: val }; }
