@@ -17,133 +17,151 @@
 </head>
 
 <body>
-<script type="text/javascript"   src='../core/js/common_functions.js'> </script>
-<script type="text/javascript"   src='../core/js/store.js'> </script>
+<script type="text/javascript" src='../core/js/common_functions.js'></script>
+<script type="text/javascript" src='../core/js/plant_list_store.js'></script>
 <script>
-//get parameters from the url
+// Get parameters from the URL
 let winurlstr         = window.location.href;
 let winurlsearchstr   = window.location.search;
-let winurlexsearchstr = winurlstr.replace(winurlsearchstr,'');
-let winurlparams      = new URLSearchParams(winurlsearchstr);
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+let p_theme           = (winurlparams.get('theme') || '').trim().toLowerCase();
 
-appState       = buildStateFromParams(winurlparams);
+// Dynamically load theme if ?theme= is passed in the URL
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
 
-var api_base   = 'https://api.inaturalist.org/v1/observations'
+appState = buildStateFromParams(winurlparams);
 
-// don't show organsims that have only been id'd to genus and above, otherwise the number's
-// won't match other counts
-//winurlparams.append('lrank', 'subspecies');
+var api_base = 'https://inaturalist.org';
 
-// defaults for grid
-var cellpx       = 122;
-var spacerpx     =   4;
-var rows         =  30;
-var columns      =   3;
-var recsmax      = columns * rows - 1;
+// Defaults for grid
+var cellpx   = 122;
+var spacerpx =   4;
+var rows     =  30;
+var columns  =   3;
+var recsmax  = columns * rows - 1;
 
-winurlparams.append('per_page',recsmax);
+winurlparams.append('per_page', recsmax);
 
-function buildMenu( config ) {
-  // Create the main navbar container
+function buildMenu(config) {
   let navbar = document.createElement('div');    
   navbar.className = 'navbar v2-menu';
 
-  if( config.mapType !== 'hide' ) {
+  const mapType = (config.raw && config.raw.map_type) || config.mapType;
+  if (mapType !== 'hide') {
       let url = '../admin/map.html' + buildParameterList(appState);
-      buildNavURL( navbar, url, CONST_MAP );
+      buildNavURL(navbar, url, CONST_MAP);
   }  
 
-  // Build the Home Link
+  // Build the Home Link back to garden_activity.html
   let homeState = clearForSpeciesCountsParams(appState);
   let homeUrl = './garden_activity.html';
-  buildNavHome( navbar, homeUrl, homeState );
+  buildNavHome(navbar, homeUrl, homeState, config);
   
   faddelem('p', document.body).appendChild(navbar);
 }   
 
 function buildPage(data, config) {  
-   //faddelem('p',document.body,{innerHTML:buildMenu(config)}); 
    buildMenu(config);
    
-   // append the params needed by the grid to build the url for outlinks to iNat.
+   // Append the params needed by the grid to build the URL for outlinks to iNat
    let inat_url = setupAPIParams(config);
                                     
    buildGrid(data, inat_url);    
-};
+}
 
-function setupAPIParams( config ) {
-    
-    let api_params = '';
+function setupAPIParams(config) {
+    let params = new URLSearchParams();
 
-    api_params += '?project_id='+config.insectProject;
-
-    // if a taxon was chosen from the "Show" drop-down filter with that taxon_id.
-    // otherwise, filter with the default from the config file if there is one.
-    if( getTaxonId(appState) ) {
-        api_params += getTaxonIdParam(appState, '&taxon_id='); 
-    } else {
-        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+    const projectId = (config.raw && config.raw.insect_project) || config.project;
+    if (projectId) {
+        params.set('project_id', projectId);
     }
 
-    if( config.userId )         { api_params += '&user_id='  + config.userId; }  
-    if( config.faunaAPIParams ) { api_params += config.faunaAPIParams; }
-
-    // if a filter has been chosen, get the filter api params
-    if( getActivityFilter(appState) ) {
-        api_params += getFilterAPIParams(config);
+    // Filter with selected taxon_id or fall back to config default_taxon_id
+    const defaultTaxonId = (config.raw && config.raw.default_taxon_id) || '';
+    if (getTaxonId(appState)) {
+        params.set('taxon_id', getTaxonId(appState));
+    } else if (defaultTaxonId) {
+        params.set('taxon_id', defaultTaxonId);
     }
 
-    // if a place_id was chosen from the place drop-down, use that place_id.
-    // otherwise, check for a default.
-    if( getPlaceMenuId(appState) ) {
-        api_params += '&place_id=' + getPlaceMenuId(appState);
-    } else if( config.defaultPlace ) {
-        api_params += '&place_id=' + config.defaultPlace;
+    if (getUser(appState)) {
+        params.set('user_id', getUser(appState));
     }
-  
-    api_params += '&field:'+config.fieldName+'=' + getPlantId(appState);
 
-    return api_params;
+    // Filter with selected place or fall back to config default_place
+    const placeId = getPlace(appState) || (config.raw && config.raw.default_place) || '';
+    if (placeId) {
+        params.set('place_id', placeId);
+    }
+
+    if (config.field_name && getPlantId(appState)) {
+        params.set('field:' + config.field_name, getPlantId(appState));
+    }
+
+    params.set('per_page', recsmax);
+
+    let queryString = '?' + params.toString();
+
+    if (getActivityFilter(appState) && typeof getFilterAPIParams === 'function') {
+        queryString += getFilterAPIParams(config);
+    }
+
+    const countsFilters = getCountsListFilters(appState);
+    if (countsFilters) {
+        queryString += countsFilters.startsWith('&') ? countsFilters : ('&' + countsFilters);
+    }
+
+    return queryString;
 }
 </script>
     
-<script type="text/javascript"   src="../core/js/grid.js">          </script>
-<script type="text/javascript"   src="../core/js/ConfigManager.js"> </script>
-<script type="text/javascript"   src="../core/js/api_fetch.js">     </script>
+<script type="text/javascript" src="../core/js/grid.js"></script>
+<script type="text/javascript" src="../core/js/config_manager.js"></script>
+<script type="text/javascript" src="../core/js/api_fetch.js"></script>
 
 <script>
-   
 async function gatherResources() {
-  let json_path = json_root + getParams(appState);
- 
-  try {
-   
-      // Await the result of getObservations() and store the actual data
-      const config   = await asyncGetConfiguration( json_path, getComponent(appState), getStudyTitle(appState) );
-      console.log('full config title: ' + config.getFullTitle());
-      const api_params     = setupAPIParams( config );
-      const api_url        = api_base+api_params;
+   const configManager = new ConfigManager();
+   const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
+
+   if (!cleanParam) {
+      renderErrorCard('⚠️ <br>Project url param missing.');
+      throw new Error('Project url param missing.');
+   }
+
+   if (!getPlantId(appState)) {
+      renderErrorCard('⚠️ <br>Plant ID url param missing.');
+      throw new Error('Plant ID url param missing.');
+   }
+
+   const json_path = json_root + cleanParam + '.json';
+   const checkedPaths = [json_path];
+
+   try {
+      const config = await configManager.load(json_path);
+      const api_params = setupAPIParams(config);
+      const api_url = api_base + api_params;
       console.log('api url: ' + api_url);
-      const obs_data       = await apiFetch( api_url ); 
-     
-      // Pass the data to the buildPage function
-      buildPage(obs_data, config); 
-
-    } catch (error) {
-      console.error("An error occurred:", error);
-      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + error.message + '</span>')}); 
+      const obs_data = await apiFetch(api_url);
+      buildPage(obs_data, config);
+   } catch (error) {
+      console.error('Config not found or unable to load observations. Checked:', checkedPaths.join(' and '), error);
+      renderErrorCard('⚠️ <br>Unable to load project configuration or observations.');
       throw error;
-    }
+   }
 }
 
-let message = validateGarden(appState);
- 
-if( message ) {
-    faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + message + '</span>')}); 
-} else {
-    initAppWithSplash(winurlparams, gatherResources);
-}
-   
+initAppWithSplash(winurlparams, gatherResources);
 </script>
 </body>
 </html>
+
