@@ -2,8 +2,9 @@
 <html lang="en">       
  
 <head> 
+<meta charset="utf-8">
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" /> 
-<meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
 <meta name="apple-mobile-web-app-title" content="Plant Monitors" />
 <meta name="description" content="Plant Monitors" />
 <link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
@@ -11,102 +12,133 @@
 <link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
 <link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
 <link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
-<link rel="stylesheet" type="text/css"       href="../core/css/core.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/obs_table.css" />
 <link rel="stylesheet" type="text/css"       href="../core/css/modal.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" />
 <title>Plant Monitors</title>
 </head>
 
 <body>
 <script type="text/javascript" src='../core/js/common_functions.js'></script>
-<script type="text/javascript" src='../core/js/store.js'></script>
+<script type="text/javascript" src='../core/js/plant_list_store.js'></script>
 <script type="text/javascript" src='../core/js/modals.js'></script>
 <script>
 let winurlstr         = window.location.href;
 let winurlsearchstr   = window.location.search;
-let winurlexsearchstr = winurlstr.replace(winurlsearchstr,'');
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
 let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
 let p_hide_dash       = winurlparams.get('hide_dash') || 'no';
+let p_theme           = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
 
 const CONST_WITHOUT_TAXON_PLANTAE = '47126';
-const CONST_CACHE_KEY_SUFFIX      = 'gardeners';
 const CONST_MONITORS              = 'monitors:';
 
 appState = buildStateFromParams(winurlparams);
-    
-function furlArrow(url,txt=url) { return '<a href="'+url+'" id="arrow">'+txt+'</a>'; }
 
-function buildMenu( config ) {
-  let navbar = document.createElement('div');    
-  navbar.className = 'navbar v2-menu';
- 
-  let title = getPlaceMenuName(appState);
-  buildNavTitle( navbar, title );
+function buildMenu(config) {
+   let navbar = document.createElement('div');    
+   navbar.className = 'navbar v2-menu';
 
-  if( config.showChoose === 'yes' ) {
-      let baseUrl = './choose_plant.html';
-      buildNavLink( navbar, baseUrl, appState, CONST_CHOOSE_PLANT );
-  }
+   // Optional Choose Plant link back to garden_list.html
+   const showChoose = (config.raw && config.raw.show_choose) || config.showChoose;
+   if (showChoose === 'yes') {
+      let chooseState = typeof clearForGardenListParams === 'function'
+         ? clearForGardenListParams(appState)
+         : setPage(setPlantId(setPlantName(appState, ''), ''), '');
+      buildNavURL(navbar, './garden_list.html' + buildParameterList(chooseState), CONST_CHOOSE_PLANT);
+   }
 
-  if( p_hide_dash === 'no' ) {
-      buildNavHome( navbar );
-  }
-  
-  faddelem('p', document.body).appendChild(navbar);
+   // Home link back to garden_list.html
+   let homeState = typeof clearForGardenListParams === 'function'
+      ? clearForGardenListParams(appState)
+      : setPage(setPlantId(setPlantName(appState, ''), ''), '');
+   buildNavHome(navbar, './garden_list.html', homeState, config);
+
+   faddelem('p', document.body).appendChild(navbar);
 }
  
-function buildPage( xobj, config ) {
+function buildPage(xobj, config) {
    let results = xobj.results;
 
-   buildMenu( config );
+   buildMenu(config);
   
-   if( results ) {
+   if (results && results.length > 0) {
       let total_results = xobj.total_results;
-      let per_page  = xobj.per_page;
-      let page_curr = xobj.page;
-      let page_max  = Math.ceil(total_results/per_page);
-      let page_prev = ((page_curr>1)?page_curr-1:null);
-      let page_next = ((page_curr<page_max)?page_curr+1:null);
+      let per_page      = xobj.per_page;
+      let page_curr     = xobj.page;
+      let page_max      = Math.ceil(total_results / per_page);
+      let page_prev     = (page_curr > 1) ? page_curr - 1 : null;
+      let page_next     = (page_curr < page_max) ? page_curr + 1 : null;
 
-      let title_1 = '', title_2 = '', title_3 = '';
-    
-      const inat_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
+      // Info row matching garden_activity.html & garden_observers.html
+      let infoRow   = faddelem('div', document.body, { className: 'info-boxes' });
+      let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
 
-      if( getPlantName(appState) ) {
-          let tc = capitalizeWords(getPlantName(appState));
-          title_3  = faddelem('a', null, { href: './observer_activity.html' + buildParameterList(appState), textContent: tc });
+      let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
+      faddelem('span', leftBox, { innerText: CONST_MONITORS });
+      faddelem('span', leftBox, { innerText: total_results.toLocaleString() });
+      faddelem('span', leftBox, { innerText: 'per page:' });
+      faddelem('span', leftBox, { innerText: per_page });
+      faddelem('span', leftBox, { innerText: 'page:' });
+      faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
+
+      const rightStack = faddelem('div', infoRow, { className: 'info-right-stack' });
+
+      if (getPlantName(appState)) {
+         const plantUrl = '../garden/garden_activity.html' + buildParameterList(appState);
+         faddelem('div', rightStack, {
+            innerHTML: '<a href="' + plantUrl + '">' + capitalizeWords(getPlantName(appState)) + '</a>'
+         });
       } else {
-          title_3  = getPlaceMenuName(appState) || (inat_logo + config.title);
+         faddelem('div', rightStack);
       }
 
-      let header = buildHeader( CONST_MONITORS, total_results, per_page, page_curr, page_max, title_1, title_2, title_3 ); 
+      faddelem('div', rightStack);
 
-      faddelem('p', document.body).appendChild(header);
-    
-      let table = faddelem('table',document.body,{id:'main'});
-      let thead = faddelem('thead',table);
-      let hrow = faddelem('tr',thead);
+      const luna_moth_logo  = '<img src="../core/assets/luna_moth_icon.png" alt="Arc of Appalachia" class="inat-badge" />';
+      const inat_title_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
+      const titleLogo       = (p_theme === 'arc') ? luna_moth_logo : inat_title_logo;
+      const listTitle       = (config.raw && config.raw.sub_title) || config.title || 'Plant Monitors';
+
+      faddelem('div', rightStack, {
+         className: 'info-title-right',
+         innerHTML: titleLogo + '<span>' + listTitle + '</span>'
+      });
+
+      let table = faddelem('table', document.body, { id: 'main' });
+      let thead = faddelem('thead', table);
+      let hrow  = faddelem('tr', thead);
 
       let labels = [
-         {innerText:'#'},
-         {innerText:'Icon '},
-         {innerText:'Plant Monitors' },
-         {innerText:'Observations'  },
+         { innerText: '#' },
+         { innerText: 'Icon' },
+         { innerText: 'Plant Monitors' },
+         { innerText: 'Observations' }
       ];
-      faddelems('th',hrow,labels);
+      faddelems('th', hrow, labels);
       
-      let tbody = faddelem('tbody',table);
-      for (let i=0; i<results.length; i++) {
-         let brow = faddelem('tr',tbody);
-         let rec = results[i];
+      let tbody = faddelem('tbody', table);
+      for (let i = 0; i < results.length; i++) {
+         let brow = faddelem('tr', tbody);
+         let rec  = results[i];
 
          // Column: Index
-         faddelem('td', brow, { textContent: i + 1 });
+         faddelem('td', brow, { textContent: ((page_curr - 1) * per_page) + i + 1 });
 
          // Column: Icon
-         buildObserverPhoto( brow, rec );
+         buildObserverPhoto(brow, rec);
 
          // Column: Observer (opens shared openUserBioModal from modals.js)
-         buildObserver( brow, rec );
+         buildObserver(brow, rec);
          let obsCell = brow.lastElementChild;
          obsCell.style.cursor = 'pointer';
          obsCell.addEventListener('click', (e) => {
@@ -114,79 +146,104 @@ function buildPage( xobj, config ) {
             e.stopPropagation();
             openUserBioModal(rec.user);
          });
- 
-         let urlState = appState;
-         urlState = setPage(urlState, '');
-         urlState = setTaxonId(urlState, '');
-         urlState = setTaxonName(urlState, '');
-         urlState = setUser(urlState, rec.user.login);
-         let url = './observer_activity.html'+buildParameterList(urlState);
-       
-         // Column: Counts
-         buildObservationCounts( brow, rec, url );
+
+         // Column: Counts -> navigates into garden_activity.html filtered by userid
+         let urlState = setUser(appState, rec.user.login);
+         urlState = setPage(urlState, '1');
+         if (typeof setTaxonId === 'function') urlState = setTaxonId(urlState, '');
+         let url = '../garden/garden_activity.html' + buildParameterList(urlState);
+
+         buildObservationCounts(brow, rec, url);
       }
 
-      // buttons to go to prev or next page
-      let nav = faddelem('div',document.body,{id:'nav'});
-      (page_curr<=1)?faddelem('span',nav,{classList:'button_inactive',title:'already on first page',innerHTML:'&laquo'}):faddelem('a',nav,{classList:'button',title:'first page',id:'button_first',innerHTML:'&laquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,1)});
-      (page_prev===null)?faddelem('span',nav,{classList:'button_inactive',title:'no previous page',innerHTML:'&#8249'}):faddelem('a',nav,{classList:'button',title:'previous page',id:'button_prev',innerHTML:'&#8249',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_prev)});
-      (page_next===null)?faddelem('span',nav,{classList:'button_inactive',title:'no next page',innerHTML:'&#8250'}):faddelem('a',nav,{classList:'button',title:'next page',id:'button_next',innerHTML:'&#8250',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_next)});
-      (page_curr>=page_max)?faddelem('span',nav,{classList:'button_inactive',title:'already on last page',innerHTML:'&raquo'}):faddelem('a',nav,{classList:'button',title:'last page',id:'button_last',innerHTML:'&raquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_max)});
+      // Standard pagination buttons below table
+      if (page_max > 1) {
+         let nav = faddelem('div', document.body, { id: 'nav' });
+         (page_curr <= 1)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo' })
+            : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo', href: fpageurl(winurlexsearchstr, winurlparams, per_page, 1) });
+         (page_prev === null)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '&#8249' })
+            : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '&#8249', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_prev) });
+         (page_next === null)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '&#8250' })
+            : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '&#8250', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_next) });
+         (page_curr >= page_max)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo' })
+            : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_max) });
+      }
+   } else {
+      faddelem('p', document.body, { innerText: 'No results returned.' });
    }
-   else { faddelem('p',document.body,{innerText:'No results returned.'}); }
 }
 </script>
  
-<script type="text/javascript" src="../core/js/ConfigManager.js"></script>
+<script type="text/javascript" src="../core/js/config_manager.js"></script>
 <script type="text/javascript" src="../core/js/api_fetch.js"></script>
 
 <script>
-function setupAPIParams( config ) {
-   let api_params = '';
+function setupAPIParams(config) {
+   let params = new URLSearchParams();
+   const raw = config.raw || {};
 
-   api_params += ('?project_id='+config.insectProject || config.project);
-   if( config.userId          ) { api_params += '&user_id='  + config.userId; }
-   if( config.defaultPlace    ) { api_params += '&place_id=' + config.defaultPlace; } 
-   if( config.faunaAPIParams  ) { api_params += config.faunaAPIParams; }
+   const projectId = raw.insect_project || config.project;
+   if (projectId) params.set('project_id', projectId);
 
-   if( config.fieldName ) {
-      api_params += '&without_taxon_id='+CONST_WITHOUT_TAXON_PLANTAE;
-      api_params += '&field:'+config.fieldName+'='+getPlantId(appState);
+   const placeId = getPlace(appState) || raw.default_place || '';
+   if (placeId) params.set('place_id', placeId);
+
+   const taxonId = getMenuId(appState) || getTaxonId(appState) || raw.default_taxon_id || '';
+   if (taxonId) params.set('taxon_id', taxonId);
+
+   if (getUser(appState)) params.set('user_id', getUser(appState));
+
+   if (config.field_name && getPlantId(appState)) {
+      params.set('field:' + config.field_name, getPlantId(appState));
    }
- 
-   api_params += getPageParam(appState, '&page=');
-   api_params += '&per_page='+CONST_OBSERVATIONS_OBSERVERS_PER_PAGE;
 
-   return api_params;
+   params.set('without_taxon_id', CONST_WITHOUT_TAXON_PLANTAE);
+   params.set('page', getPage(appState) || '1');
+   params.set('per_page', getPerPage(appState) || (typeof CONST_OBSERVATIONS_OBSERVERS_PER_PAGE !== 'undefined' ? CONST_OBSERVATIONS_OBSERVERS_PER_PAGE : '500'));
+   params.set('fields', '(observation_count:!t,species_count:!t,user:(id:!t,login:!t,name:!t,icon:!t))');
+
+   let queryString = '?' + params.toString();
+
+   const countsFilters = getCountsListFilters(appState);
+   if (countsFilters) {
+      queryString += countsFilters.startsWith('&') ? countsFilters : ('&' + countsFilters);
+   }
+
+   return queryString;
 }
 
 async function gatherResources() {
-  let apibase   = 'https://api.inaturalist.org/v1/observations/observers';
-  let json_path = json_root + getParams(appState);
+   const configManager = new ConfigManager();
+   let apibase   = 'https://api.inaturalist.org/v1/observations/observers';
  
-  try {
-      const config  = await asyncGetConfiguration( json_path, getComponent(appState), getStudyTitle(appState) );
-      console.log('full config title: ' + config.getFullTitle());
-      const api_params    = setupAPIParams( config );
-      const api_url       = apibase+api_params;
+   const cleanParam = getParams(appState).replace(/^/+/, '').replace(/.json$/i, '');
+ 
+   if (!cleanParam) {
+      renderErrorCard('⚠️ <br>Project url param missing.');
+      throw new Error('Project url param missing.');
+   }
+ 
+   const json_path = json_root + cleanParam + '.json';
+ 
+   try {
+      const config = await configManager.load(json_path);
+      const api_url  = api_base + setupAPIParams(config);
       console.log('api url: ' + api_url);
-      const obs_data = await apiFetch( api_url );
-
-      buildPage( obs_data, config ); 
-    } catch (error) {
-      console.error("An error occurred:", error);
-      faddelem('p',document.body,{innerHTML:('<span id="error">⚠<br>' + error.message + '</span>')}); 
+      const obs_data = await apiFetch(api_url);
+      buildPage(obs_data, config);
+   } catch (error) {
+      console.error('Config not found or unable to load monitors. Checked:', json_path, error);
+      renderErrorCard('⚠️ <br>Unable to load project configuration or monitors.');
       throw error;
-    }
+   }
 }
-
-let message = validateObservers(appState);
  
-if( message ) {
-    faddelem('p',document.body,{innerHTML:('<span id="error">⚠<br>' + message + '</span>')}); 
-} else {
-    initAppWithSplash(winurlparams, gatherResources);
-}
+initAppWithSplash(winurlparams, gatherResources);
+
 </script>
 </body>
 </html>
