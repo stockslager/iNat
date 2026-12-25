@@ -198,14 +198,13 @@ function setupAPIParams(config) {
         params.set('project_id', projectId);
     }
 
-    const cachedLeafIds = sessionStorage.getItem('leaf_taxon_ids') || '';
-    const selectedTaxonId = getTaxonId(appState);
-    const defaultTaxonId = (config.raw && config.raw.default_taxon_id) || '';
-
     // If a specific row taxon is selected (and it isn't just the broad default/menu taxon), use it;
     // otherwise use cachedLeafIds so "All" matches garden_activity.html's leaf-taxon counts.
-    const isBroadDefault = !selectedTaxonId || selectedTaxonId === String(defaultTaxonId) || selectedTaxonId === String(getMenuId(appState));
-    const taxonId = (!isBroadDefault) ? selectedTaxonId : (cachedLeafIds || selectedTaxonId || defaultTaxonId);
+    const cachedLeafIds = sessionStorage.getItem('leaf_taxon_ids') || '';
+    const selectedTaxonId = getTaxonId(appState);
+    const fallbackTaxonId = getMenuId(appState) || (config.raw && config.raw.default_taxon_id) || '';
+
+    const taxonId = selectedTaxonId ? selectedTaxonId : (cachedLeafIds || fallbackTaxonId);
 
     if (taxonId) {
         params.set('taxon_id', taxonId);
