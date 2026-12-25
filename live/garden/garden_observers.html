@@ -76,8 +76,6 @@ if (p_theme) {
 
 appState = buildStateFromParams(winurlparams);
 
-const api_base = 'https://inaturalist.org';
-
 function buildMenu(config) {
    let navbar = document.createElement('div');
    navbar.className = 'navbar v2-menu';
@@ -157,6 +155,7 @@ async function gatherResources() {
    }
 
    const json_path = json_root + cleanParam + '.json';
+   const api_base  = 'https://api.inaturalist.org/v2/observations/observers';
 
    try {
       const config = await configManager.load(json_path);
