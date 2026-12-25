@@ -184,15 +184,14 @@ function buildPage(xobj, config) {
 <script>
 function setupAPIParams(config) {
    let params = new URLSearchParams();
-   const raw = config.raw || {};
 
-   const projectId = raw.insect_project || raw.project_id || raw.project || config.project || config.projectId || '';
+   const projectId = config.insectProject || config.project;
    if (projectId) params.set('project_id', projectId);
 
-   const placeId = getPlace(appState) || raw.default_place || '';
+   const placeId = getPlace(appState) || (config.raw && config.raw.default_place) || '';
    if (placeId) params.set('place_id', placeId);
 
-   const taxonId = getMenuId(appState) || getTaxonId(appState) || raw.default_taxon_id || '';
+   const taxonId = getMenuId(appState) || getTaxonId(appState) || (config.raw && config.raw.default_taxon_id) || '';
    if (taxonId) params.set('taxon_id', taxonId);
 
    if (getUser(appState)) params.set('user_id', getUser(appState));
