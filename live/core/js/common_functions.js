@@ -38,6 +38,7 @@ const CONST_ON              = 'On ';
 const CONST_ALL_PLANTS      = 'All Plants';
 const CONST_SPECIES         = 'species:';
 const CONST_OBSERVATIONS    = 'observations:';
+const CONST_OBSERVERS       = 'Observers';
 const CONST_ENTIRE_UMBRELLA = 'Entire Umbrella';
 const CONST_OF              = ' of ';
 const CONST_ABOUT           = 'About';
