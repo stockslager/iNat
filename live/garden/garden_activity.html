@@ -198,8 +198,14 @@ function buildPage(xobj, config) {
       faddelems('th', hrow, labels);
       let tbody = faddelem('tbody', table);
 
+      const leafIds = [];
+
       for (let i = 0; i < results.length; i++) {
          let rec = results[i];
+         if (rec.taxon && rec.taxon.id) {
+            leafIds.push(rec.taxon.id);
+         }
+
          let brow = faddelem('tr', tbody);
 
          // Column: Index
@@ -216,6 +222,10 @@ function buildPage(xobj, config) {
          // Column: Count
          faddelem('td', brow, { textContent: rec.count || '' });
       }
+
+      // cache the leaf_taxon_ids for use on garden_observers.html so that the counts
+      // match the leaf taxa displayed on this page.
+      sessionStorage.setItem('leaf_taxon_ids', leafIds.join(','));
 
       // buttons to go to prev or next page
       let nav = faddelem('div', document.body, { id: 'nav' });
