@@ -176,33 +176,35 @@ function buildPage(xobj, config) {
 function setupAPIParams(config) {
    let params = new URLSearchParams();
 
-   if (config.raw.project) params.set('project_id', config.raw.project);
+   if (config.raw.project) {
+      params.set('project_id', config.raw.project);
+   }
 
-   const placeId = getPlace(appState) || config.raw.default_place || '';
-   if (placeId) params.set('place_id', placeId);
+   if (getPlace(appState)) {
+      params.set('place_id', getPlace(appState));
+   }
 
-   const taxonId = getMenuId(appState) || getTaxonId(appState) || config.raw.default_taxon_id || '';
-   if (taxonId) params.set('taxon_id', taxonId);
+   const taxonId = getMenuId(appState) || getTaxonId(appState);
+   if (taxonId) {
+      params.set('taxon_id', taxonId);
+   }
 
-   if (getUser(appState)) params.set('user_id', getUser(appState));
+   if (getUser(appState)) {
+      params.set('user_id', getUser(appState));
+   }
 
-   if (config.raw.field_name && getPlantId(appState)) {
-      params.set('field:' + config.raw.field_name, getPlantId(appState));
+   const fieldName = getFieldName(appState);
+   const plantId = getPlantId(appState);
+   if (fieldName && plantId) {
+      params.set('field:' + fieldName, plantId);
    }
 
    params.set('without_taxon_id', CONST_WITHOUT_TAXON_PLANTAE);
    params.set('page', getPage(appState) || '1');
-   params.set('per_page', getPerPage(appState) || (typeof CONST_OBSERVATIONS_OBSERVERS_PER_PAGE !== 'undefined' ? CONST_OBSERVATIONS_OBSERVERS_PER_PAGE : '500'));
+   params.set('per_page', getPerPage(appState) || CONST_OBSERVATIONS_OBSERVERS_PER_PAGE);
    params.set('fields', '(observation_count:!t,species_count:!t,user:(id:!t,login:!t,name:!t,icon:!t))');
 
-   let queryString = '?' + params.toString();
-
-   const countsFilters = getCountsListFilters(appState);
-   if (countsFilters) {
-      queryString += countsFilters.startsWith('&') ? countsFilters : ('&' + countsFilters);
-   }
-
-   return queryString;
+   return '?' + params.toString();
 }
 
 async function gatherResources() {
