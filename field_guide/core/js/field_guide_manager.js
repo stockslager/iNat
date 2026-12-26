@@ -4,8 +4,11 @@ class FieldGuideManager {
 
         this.component       = this.raw.component ?? 'species';
         this.title           = this.raw.title ?? '';
+        this.utf8            = this.raw.utf_8 ?? '';
         this.studyTitle      = this.raw.study_title ?? '';
-        this.project         = this.raw.project ?? '';
+        this.studyDesc       = this.raw.study_desc ?? '';
+        this.project         = this.raw.project ?? this.raw.project_id ?? '';
+        this.projectId       = this.project;
         this.fieldId         = this.raw.field_id ?? '';
         this.fieldName       = this.raw.field_name ?? '';
         this.fieldValue      = this.raw.field_value ?? '';
@@ -17,13 +20,27 @@ class FieldGuideManager {
         this.subIcons        = Array.isArray(this.raw.sub_icons) ? this.raw.sub_icons : [];
     }
 
-    async load(jsonPath) {
+    async load(jsonPath, component = '') {
         const response = await fetch(jsonPath);
         if (!response.ok) {
             throw new Error(`HTTP ${response.status} loading ${jsonPath}`);
         }
         const data = await response.json();
-        return new FieldGuideManager(data);
+
+        let target = data;
+        if (Array.isArray(data?.configurations)) {
+            target = (component && data.configurations.find(item => item.component === component))
+                || data.configurations[0]
+                || {};
+        } else if (Array.isArray(data)) {
+            target = (component && data.find(item => item.component === component))
+                || data[0]
+                || {};
+        } else if (component && data && typeof data[component] === 'object') {
+            target = data[component];
+        }
+
+        return new FieldGuideManager(target);
     }
 
     getFullTitle() {
