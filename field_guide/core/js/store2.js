@@ -16,6 +16,7 @@ function buildStateFromParams(urlParams) {
         params:      getVal('params'),
         component:   getVal('component') || COMPONENT_SPECIES,
         menu_id:     getVal('menu_id'),
+        menu_name:   getVal('menu_name'),
         filter:      getVal('filter'),
         taxon_id:    getVal('taxon_id'),
         ls_taxon_id: getVal('ls_taxon_id'),
@@ -41,6 +42,10 @@ function getComponent(state) {
 
 function getMenuId(state) {
     return state?.menu_id || '';
+}
+
+function getMenuName(state) {
+    return state?.menu_name || '';
 }
 
 function getMenuIdParam(state, prefix = '&taxon_id=') {
@@ -104,6 +109,10 @@ function setMenuId(state, menuId) {
     return updateState(state, { menu_id: menuId ? String(menuId) : '', filter: '' });
 }
 
+function setMenuName(state, menuName) {
+    return updateState(state, { menu_name: menuName ?? '' });
+}
+
 function setFilter(state, filterStr) {
     return updateState(state, { filter: filterStr ?? '', menu_id: '' });
 }
@@ -124,9 +133,6 @@ function setPage(state, page) {
 // URL & Navigation Helpers
 // ==========================================
 
-/**
- * Serializes active state keys into a query string (e.g. "?params=...&taxon_id=...")
- */
 function buildParameterList(state) {
     if (!state) return '';
 
@@ -135,6 +141,7 @@ function buildParameterList(state) {
         'params',
         'component',
         'menu_id',
+        'menu_name',
         'filter',
         'taxon_id',
         'ls_taxon_id',
@@ -157,9 +164,6 @@ function buildParameterList(state) {
     return queryString ? `?${queryString}` : '';
 }
 
-/**
- * Strips species/taxon/filter drill-down params when returning to the dashboard.
- */
 function clearForDashParams(state) {
     return Object.freeze({
         params:    state?.params || '',
