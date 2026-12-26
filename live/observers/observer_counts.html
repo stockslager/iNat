@@ -16,6 +16,15 @@
 <link rel="stylesheet" type="text/css"       href="../core/css/modal.css" />
 <link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" />
 <title>Plant Monitors</title>
+<style>
+#main td:nth-child(2) img {
+   width: 48px;
+   height: 48px;
+   border-radius: 50%;
+   object-fit: cover;
+   display: block;
+}
+</style>
 </head>
 
 <body>
@@ -48,10 +57,9 @@ function buildMenu(config) {
    let navbar = document.createElement('div');    
    navbar.className = 'navbar v2-menu';
 
-   // Home link back to garden_list.html
-   if( p_hide_dash === 'no' ) {
-       let homeState = clearForDashParams(appState);
-       buildNavHome(navbar, '../admin/dashboard.html', homeState, config, inat_home_logo);
+   if (p_hide_dash === 'no') {
+      let homeState = clearForDashParams(appState);
+      buildNavHome(navbar, '../admin/dashboard.html', homeState, config, inat_home_logo);
    }
 
    faddelem('p', document.body).appendChild(navbar);
@@ -98,7 +106,7 @@ function buildPage(xobj, config) {
       const luna_moth_logo  = '<img src="../core/assets/luna_moth_icon.png" alt="Arc of Appalachia" class="inat-badge" />';
       const inat_title_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
       const titleLogo       = (p_theme === 'arc') ? luna_moth_logo : inat_title_logo;
-      const listTitle       = config.raw.title || 'iNat Plant Monitors';
+      const listTitle       = config.title || 'iNat Plant Monitors';
 
       faddelem('div', rightStack, {
          className: 'info-title-right',
@@ -176,8 +184,8 @@ function buildPage(xobj, config) {
 function setupAPIParams(config) {
    let params = new URLSearchParams();
 
-   if (config.raw.project) {
-      params.set('project_id', config.raw.project);
+   if (config.project) {
+      params.set('project_id', config.project);
    }
 
    if (getPlace(appState)) {
@@ -193,10 +201,8 @@ function setupAPIParams(config) {
       params.set('user_id', getUser(appState));
    }
 
-   const fieldName = getFieldName(appState);
-   const plantId = getPlantId(appState);
-   if (fieldName && plantId) {
-      params.set('field:' + fieldName, plantId);
+   if (config.field_name && getPlantId(appState)) {
+      params.set('field:' + config.field_name, getPlantId(appState));
    }
 
    params.set('without_taxon_id', CONST_WITHOUT_TAXON_PLANTAE);
@@ -221,7 +227,7 @@ async function gatherResources() {
    const json_path = json_root + cleanParam + '.json';
  
    try {
-      const config = await configManager.load(json_path);
+      const config   = await configManager.load(json_path);
       const api_url  = api_base + setupAPIParams(config);
       console.log('api url: ' + api_url);
       const obs_data = await apiFetch(api_url);
