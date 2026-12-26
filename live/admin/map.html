@@ -180,9 +180,9 @@ function setupMapParams(config) {
 
     if (getUser(appState)) params.set('user_id', getUser(appState));
 
-    if (config.field_name && getPlantId(appState)) {
-        params.set('field:' + config.field_name, getPlantId(appState));
-    }
+    if (config.field_name) {
+       params.set('field:' + config.field_name, getPlantId(appState) || '');
+    }    
 
     let queryString = '?' + params.toString();
 
