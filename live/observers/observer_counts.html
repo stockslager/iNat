@@ -48,20 +48,13 @@ function buildMenu(config) {
    let navbar = document.createElement('div');    
    navbar.className = 'navbar v2-menu';
 
-   // Optional Choose Plant link back to garden_list.html
-   const showChoose = (config.raw && config.raw.show_choose) || config.showChoose;
-   if (showChoose === 'yes') {
-      let chooseState = typeof clearForGardenListParams === 'function'
-         ? clearForGardenListParams(appState)
-         : setPage(setPlantId(setPlantName(appState, ''), ''), '');
-      buildNavURL(navbar, './garden_list.html' + buildParameterList(chooseState), CONST_CHOOSE_PLANT);
-   }
-
    // Home link back to garden_list.html
-   let homeState = typeof clearForGardenListParams === 'function'
-      ? clearForGardenListParams(appState)
-      : setPage(setPlantId(setPlantName(appState, ''), ''), '');
-   buildNavHome(navbar, './garden_list.html', homeState, config);
+   if( p_hide_dash === 'no' ) {
+       let homeState = typeof clearForGardenListParams === 'function'
+          ? clearForGardenListParams(appState)
+          : setPage(setPlantId(setPlantName(appState, ''), ''), '');
+       buildNavHome(navbar, './garden_list.html', homeState, config);
+   }
 
    faddelem('p', document.body).appendChild(navbar);
 }
