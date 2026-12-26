@@ -1,4 +1,5 @@
 // plant_list_store.js
+const COMPONENT_OBSERVERS           = 'observers';
 
 // --- Core & Plant List Constants ---
 const ATTRIBUTE_PARAMS              = 'params';
