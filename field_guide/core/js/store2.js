@@ -1,6 +1,5 @@
 // Component & UI Constants
 const COMPONENT_SPECIES = 'species';
-const CONST_SPECIES = 'Species';
 
 let appState = {};
 
