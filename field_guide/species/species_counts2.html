@@ -11,13 +11,13 @@
 <link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
 <link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
 <link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
-<link rel="stylesheet" type="text/css"       href="../core/css/field_guide.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/core.css" />
 <title>Species Counts</title>
 </head>
 
 <body>
-<script type="text/javascript" src="../core/js/common_functions2.js"></script>
-<script type="text/javascript" src="../core/js/store2.js"></script>
+<script type="text/javascript" src="../core/js/common_functions.js"></script>
+<script type="text/javascript" src="../core/js/store.js"></script>
 <script type="text/javascript" src="../core/js/field_guide_manager.js"></script>
 <script type="text/javascript" src="../core/js/api_fetch.js"></script>
 
@@ -63,6 +63,28 @@ function buildMenu(results, config) {
 
     // Append the DOM nodes to the body
     faddelem('p', document.body).appendChild(navbar);
+}
+
+function buildInfoRow(total_results, per_page, page_curr, page_max, title_3_element) {
+    // Info row between navbar and table (left stats box + right stack)
+    let infoRow   = faddelem('div', document.body, { className: 'info-boxes' });
+    let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
+
+    let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
+    faddelem('span', leftBox, { innerText: 'plants:' });
+    faddelem('span', leftBox, { innerText: total_results.toLocaleString() });
+    faddelem('span', leftBox, { innerText: 'per page:' });
+    faddelem('span', leftBox, { innerText: per_page });
+    faddelem('span', leftBox, { innerText: 'page:' });
+    faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
+
+    if (title_3_element) {
+        let rightStack = faddelem('div', infoRow, { className: 'right-box-stack' });
+        let titleBox   = faddelem('div', rightStack, { className: 'info-box info-title' });
+        titleBox.appendChild(title_3_element);
+    }
+
+    return infoRow;
 }
 
 function groupUndescribedResults(results, config) {
@@ -121,8 +143,6 @@ function buildPageForUndescribed(xobj, config) {
         let urlState = appState;
         if (getMenuId(appState)) {
             urlState = setTaxonId(urlState, getMenuId(appState));
-        } else if (config.defaultTaxonId) {
-            urlState = setTaxonId(urlState, config.defaultTaxonId);
         }
 
         let titleUrl        = './obs_grid.html' + buildParameterList(urlState);
@@ -131,8 +151,7 @@ function buildPageForUndescribed(xobj, config) {
         // CSS needs text inside span
         faddelem('span', title_3_element, { textContent: titleText });
 
-        let header = buildHeader(CONST_SPECIES, total_results, per_page, page_curr, page_max, '', '', title_3_element);
-        faddelem('p', document.body).appendChild(header);
+        buildInfoRow(total_results, per_page, page_curr, page_max, title_3_element);
 
         let labels = [
             { innerText: '#' },
@@ -220,9 +239,6 @@ function buildPage(xobj, config) {
         let urlState = appState;
         if (getMenuId(appState)) {
             urlState = setTaxonId(urlState, getMenuId(appState));
-        } else if (config.defaultTaxonId) {
-            titleText = CONST_SPECIES_ALL_OBS;
-            urlState  = setTaxonId(urlState, config.defaultTaxonId);
         }
 
         let titleUrl        = './obs_grid.html' + buildParameterList(urlState);
@@ -231,8 +247,7 @@ function buildPage(xobj, config) {
         // CSS needs text inside span
         faddelem('span', title_3_element, { textContent: titleText });
 
-        let header = buildHeader(CONST_SPECIES, total_results, per_page, page_curr, page_max, '', '', title_3_element);
-        faddelem('p', document.body).appendChild(header);
+        buildInfoRow(total_results, per_page, page_curr, page_max, title_3_element);
 
         let labels = [
             { innerText: '#' },
@@ -292,38 +307,17 @@ function buildPage(xobj, config) {
 function setupAPIParams(config) {
     let api_params = '?project_id=' + config.project;
 
-    let field_val_param = '';
-    if (config.fieldValue) {
-        field_val_param = config.fieldValue;
-    }
-
-    // filter by field (usually trail name)... should change to generic filter
-    if (config.fieldName) {
-        api_params += '&field:' + config.fieldName + '=' + field_val_param;
-    }
-
-    // default these to what's in the config even though the state sometimes
-    // holds the same attributes for other components.
-    if (config.userId)         { api_params += '&user_id='  + config.userId; }
-    if (config.defaultPlaceId) { api_params += '&place_id=' + config.defaultPlaceId; }
-
     if (getFilter(appState)) {
         api_params += getFilter(appState);
         if (config.obsAPIParams) {
             api_params += config.obsAPIParams;
         }
-    } else {
-        if (config.countsAPIParams) {
-            api_params += config.countsAPIParams;
-        }
+    } else if (config.countsAPIParams) {
+        api_params += config.countsAPIParams;
     }
 
     if (getMenuId(appState)) {
         api_params += getMenuIdParam(appState, '&taxon_id=');
-    } else {
-        if (config.defaultTaxonId) {
-            api_params += '&taxon_id=' + config.defaultTaxonId;
-        }
     }
 
     api_params += getPageParam(appState, '&page=');
@@ -351,7 +345,7 @@ async function gatherResources() {
     const checkedPaths = [json_path];
 
     try {
-        const config = await fieldGuideManager.load(json_path, getComponent(appState));
+        const config = await fieldGuideManager.load(json_path);
         console.log('full config title: ' + config.getFullTitle());
         console.log('config ' + JSON.stringify(config));
 
@@ -380,3 +374,4 @@ initAppWithSplash(winurlparams, gatherResources);
 </body>
 
 </html>
+
