@@ -124,8 +124,10 @@ function buildMenu(config) {
   }  
 
   // link to observers counts.
-  let url = './garden_observers.html' + buildParameterList(appState);
-  buildNavURL(navbar, url, CONST_OBSERVERS);
+  if( getComponent(appState) !== COMPONENT_OBSERVERS ) {
+      let url = './garden_observers.html' + buildParameterList(appState);
+      buildNavURL(navbar, url, CONST_OBSERVERS);
+  }
 
   // Build the Home Link back to garden_activity.html
   let homeState = clearForSpeciesCountsParams(appState);
