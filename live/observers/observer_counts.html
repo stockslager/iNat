@@ -50,10 +50,8 @@ function buildMenu(config) {
 
    // Home link back to garden_list.html
    if( p_hide_dash === 'no' ) {
-       let homeState = typeof clearForGardenListParams === 'function'
-          ? clearForGardenListParams(appState)
-          : setPage(setPlantId(setPlantName(appState, ''), ''), '');
-       buildNavHome(navbar, './garden_list.html', homeState, config);
+       let homeState = clearForDashParams(appState);
+       buildNavHome(navbar, '../admin/dashboard.html', homeState, config);
    }
 
    faddelem('p', document.body).appendChild(navbar);
