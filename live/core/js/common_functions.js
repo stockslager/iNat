@@ -803,8 +803,8 @@ function buildObserverPhoto( brow, rec ) {
 function buildObserver(brow, rec) {
     let tdName = faddelem('td', brow);
     let login = (rec.user && rec.user.login) || 'Unknown';
-    let isLong = login.length > 12;
-    let displayLogin = isLong ? (login.slice(0, 12) + '…') : login;
+    let isLong = login.length > 17;
+    let displayLogin = isLong ? (login.slice(0, 17) + '…') : login;
 
     let a = faddelem('a', tdName, {
         href: root_people + login,
