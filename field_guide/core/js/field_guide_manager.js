@@ -20,27 +20,13 @@ class FieldGuideManager {
         this.subIcons        = Array.isArray(this.raw.sub_icons) ? this.raw.sub_icons : [];
     }
 
-    async load(jsonPath, component = '') {
+    async load(jsonPath) {
         const response = await fetch(jsonPath);
         if (!response.ok) {
             throw new Error(`HTTP ${response.status} loading ${jsonPath}`);
         }
         const data = await response.json();
-
-        let target = data;
-        if (Array.isArray(data?.configurations)) {
-            target = (component && data.configurations.find(item => item.component === component))
-                || data.configurations[0]
-                || {};
-        } else if (Array.isArray(data)) {
-            target = (component && data.find(item => item.component === component))
-                || data[0]
-                || {};
-        } else if (component && data && typeof data[component] === 'object') {
-            target = data[component];
-        }
-
-        return new FieldGuideManager(target);
+        return new FieldGuideManager(data);
     }
 
     getFullTitle() {
@@ -71,4 +57,5 @@ class FieldGuideManager {
         return decoded.endsWith('=');
     }
 }
+
 
