@@ -79,12 +79,21 @@ function buildInfoRow(total_results, per_page, page_curr, page_max, title_3_elem
     faddelem('span', leftBox, { innerText: 'page:' });
     faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
-    if (title_3_element) {
-        let rightStack = faddelem('div', infoRow, { className: 'right-box-stack' });
-        let titleBox   = faddelem('div', rightStack, { className: 'info-box info-title' });
-        titleBox.appendChild(title_3_element);
-    }
+    // Right stack: 3 rows aligned with the left stats box
+    const rightStack = faddelem('div', infoRow, { className: 'info-right-stack' });
 
+    // Row 1 (aligns with "plants:")
+    faddelem('div', rightStack);
+
+    // Row 2 (aligns with "per page:")
+    faddelem('div', rightStack);
+       
+    // Row 3 (aligns with "page:")
+    faddelem('div', rightStack, {
+         className: 'info-title-right',
+         innerHTML: '<span>' + title_3_element + '</span>'
+    });
+        
     return infoRow;
 }
 
