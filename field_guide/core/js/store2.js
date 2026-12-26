@@ -25,7 +25,8 @@ function buildStateFromParams(urlParams) {
         hide_dash:       getVal('hide_dash'),
         theme:           getVal('theme'),
         outlinks:        getVal('outlinks'),
-        title:           getVal('title')
+        title:           getVal('title'),
+        theme:           getVal('theme')
     });
 }
 
@@ -91,6 +92,10 @@ function getOutlinks(state) {
     return state?.outlinks || '';
 }
 
+function getTheme(state) {
+    return state?.theme || '';
+}
+
 // ==========================================
 // Immutable Setters
 // ==========================================
@@ -136,6 +141,10 @@ function setLSTaxonId(state, lsTaxonId) {
 
 function setPage(state, page) {
     return updateState(state, { page: page ? String(page) : '1' });
+}
+
+function setTheme(state, theme) {
+    return updateState(state, { theme: theme ? String(theme) : '' });
 }
 
 // ==========================================
