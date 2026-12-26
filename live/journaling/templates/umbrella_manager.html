@@ -13,7 +13,41 @@
 <link rel="manifest"                         href="../../core/assets/plant_club.webmanifest" />
 <link rel="stylesheet" type="text/css"       href="../../core/css/journal.css" />
 <title>iNaturalist Umbrella Manager</title>
-
+<style>
+  .manager-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 10px 0 16px 0;
+  }
+  .mode-toggle {
+    display: inline-flex;
+    border: 1px solid #c0c7ce;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f6f8fa;
+  }
+  .mode-toggle button {
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+  }
+  .mode-toggle button.active {
+    background: #2c6e49;
+    color: #ffffff;
+  }
+  .back-umbrellas-link {
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+</style>
 </head>
 
 <body>
@@ -24,6 +58,7 @@
 const winurlparams    = new URLSearchParams(window.location.search);
 const umbrellaParam   = (winurlparams.get('umbrella') || '').trim();
 const blankTargsParam = (winurlparams.get('blanktargs') || '').trim().toLowerCase();
+const initialMode     = (winurlparams.get('mode') || '').trim().toLowerCase() === 'configure' ? 'configure' : 'view';
 const isEmbedded      = (window.self !== window.top);
 const openInNewTab    = blankTargsParam
   ? (blankTargsParam === 'yes' || blankTargsParam === 'true' || blankTargsParam === '1')
@@ -95,7 +130,7 @@ function renderTileMedia(tileEl, proj) {
 function buildUmbrellaPicker(umbrellaProjects) {
   faddelem('h2', document.body, { textContent: 'iNaturalist Umbrella Manager' });
   faddelem('p', document.body, {
-    textContent: 'Select an umbrella project below to configure an interactions table for one of its member projects:'
+    textContent: 'Select an umbrella project below to view or configure its member projects:'
   });
 
   if (!umbrellaProjects || umbrellaProjects.length === 0) {
@@ -144,6 +179,15 @@ async function buildPage(umbrellaProject, memberProjects) {
   const umbrellaSlug  = umbrellaProject.slug || String(umbrellaProject.id);
   const umbrellaInatUrl = INAT_WEB_BASE + encodeURIComponent(umbrellaSlug);
 
+  // Back link to umbrella picker
+  const backParams = new URLSearchParams();
+  if (blankTargsParam) backParams.set('blanktargs', blankTargsParam);
+  const backHref = backParams.toString() ? ('?' + backParams.toString()) : window.location.pathname;
+
+  faddelem('p', document.body, {
+    innerHTML: '<a class="back-umbrellas-link" href="' + backHref + '">&larr; All Umbrellas</a>'
+  });
+
   // Heading links directly to the umbrella project on iNaturalist
   const h2El = faddelem('h2', document.body);
   faddelem('a', h2El, {
@@ -155,8 +199,24 @@ async function buildPage(umbrellaProject, memberProjects) {
     textContent: umbrellaTitle + ' ↗'
   });
 
-  faddelem('p', document.body, {
-    textContent: 'Select a member project tile below to configure its observation table:'
+  // Toolbar with helper caption + View Live / Configure toggle
+  const toolbar = faddelem('div', document.body, { className: 'manager-toolbar' });
+  const helperText = faddelem('span', toolbar, {
+    textContent: initialMode === 'configure'
+      ? 'Select a member project tile below to configure its observation table:'
+      : 'Select a member project tile below to open its live observation table:'
+  });
+
+  const toggleWrap = faddelem('div', toolbar, { className: 'mode-toggle' });
+  const viewBtn = faddelem('button', toggleWrap, {
+    type: 'button',
+    textContent: 'View Live',
+    className: initialMode === 'view' ? 'active' : ''
+  });
+  const configBtn = faddelem('button', toggleWrap, {
+    type: 'button',
+    textContent: 'Configure',
+    className: initialMode === 'configure' ? 'active' : ''
   });
 
   if (!memberProjects || memberProjects.length === 0) {
@@ -176,6 +236,7 @@ async function buildPage(umbrellaProject, memberProjects) {
   });
 
   const gridEl = faddelem('div', document.body, { className: 'umbrella-tiles-grid' });
+  const configuredTiles = [];
 
   for (const proj of sorted) {
     const projId    = String(proj.id);
@@ -189,19 +250,27 @@ async function buildPage(umbrellaProject, memberProjects) {
     let tileEl;
     if (activeCfg) {
       const studyTitle = (activeCfg.study_title || 'Interactions').trim();
+
       let configUrl = './obs_table_config.html'
         + '?params=' + encodeURIComponent(paramsVal)
         + '&project_name=' + encodeURIComponent(projTitle)
         + '&study_title=' + encodeURIComponent(studyTitle);
-
       if (usesFallback) {
         configUrl += '&umbrella=' + encodeURIComponent(umbrellaJsonKey);
       }
 
+      const liveParams = new URLSearchParams();
+      liveParams.set('params', paramsVal);
+      if (usesFallback) {
+        liveParams.set('project_id', projId);
+        liveParams.set('study_title', projTitle);
+      }
+      const liveUrl = '../../live/obs_table.html?' + liveParams.toString();
+
       const tileProps = {
         className: 'project-tile',
-        href: configUrl,
-        title: 'Configure ' + projTitle
+        href: initialMode === 'configure' ? configUrl : liveUrl,
+        title: (initialMode === 'configure' ? 'Configure ' : 'Open ') + projTitle
       };
       if (openInNewTab) {
         tileProps.target = '_blank';
@@ -209,6 +278,7 @@ async function buildPage(umbrellaProject, memberProjects) {
       }
 
       tileEl = faddelem('a', gridEl, tileProps);
+      configuredTiles.push({ el: tileEl, projTitle, liveUrl, configUrl });
     } else {
       tileEl = faddelem('div', gridEl, {
         className: 'project-tile unconfigured',
@@ -237,6 +307,31 @@ async function buildPage(umbrellaProject, memberProjects) {
       textContent: proj.place_guess || ('ID: ' + projId)
     });
   }
+
+  function applyMode(mode) {
+    const isConfig = (mode === 'configure');
+    viewBtn.classList.toggle('active', !isConfig);
+    configBtn.classList.toggle('active', isConfig);
+    helperText.textContent = isConfig
+      ? 'Select a member project tile below to configure its observation table:'
+      : 'Select a member project tile below to open its live observation table:';
+
+    configuredTiles.forEach(item => {
+      item.el.href = isConfig ? item.configUrl : item.liveUrl;
+      item.el.title = (isConfig ? 'Configure ' : 'Open ') + item.projTitle;
+    });
+
+    const url = new URL(window.location.href);
+    if (isConfig) {
+      url.searchParams.set('mode', 'configure');
+    } else {
+      url.searchParams.delete('mode');
+    }
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  viewBtn.addEventListener('click', () => applyMode('view'));
+  configBtn.addEventListener('click', () => applyMode('configure'));
 }
 
 async function gatherResources() {
@@ -296,8 +391,6 @@ async function gatherResources() {
 }
 
 initAppWithSplash(winurlparams, gatherResources);
-  
 </script>
 </body>
 </html>
-
