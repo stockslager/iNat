@@ -17,7 +17,13 @@ class FieldGuideManager {
         this.defaultTaxonId  = this.raw.default_taxon_id ?? '';
         this.obsAPIParams    = this.raw.obs_api_params ?? '';
         this.countsAPIParams = this.raw.counts_api_params ?? '';
-        this.subIcons        = Array.isArray(this.raw.sub_icons) ? this.raw.sub_icons : [];
+        this.subIcons = (Array.isArray(this.raw.sub_icons) ? this.raw.sub_icons : []).map(item => ({
+           ...item,
+           nm:    item.nm ?? item.name ?? '',
+           name:  item.name ?? item.nm ?? '',
+           label: item.label ?? item.nm ?? item.name ?? ''
+        }));
+        this.sub_icons = this.subIcons;
     }
 
     async load(jsonPath) {
