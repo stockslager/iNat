@@ -10,6 +10,7 @@ class ProjectConfig {
   constructor(raw = {}) {
     this.raw = raw;
     this.project = raw.project ?? '';
+    this.title = raw.title ?? '';
     this.field_id = raw.field_id ?? '';
     this.obs_fields = raw.obs_fields ?? this.field_id;
     this.field_name = raw.field_name ?? '';
