@@ -113,9 +113,15 @@ function buildMenu(results, config) {
     buildNavDDFilteredShow(navbar, menu_name, results, config, baseUrl);
 
     // Build the Home Link
-    let homeState = clearForListsParams(appState);
-    let homeUrl = './garden_list.html';
-    buildNavHome(navbar, homeUrl, homeState, config, inat_home_logo);
+    if( getComponent(appState) === COMPONENT_OBSERVERS ) {
+        let homeState = clearForListsParams(appState);
+        let homeUrl = '../observers/observer_counts.html';
+        buildNavHome(navbar, homeUrl, homeState, config, inat_home_logo);
+    } else {
+        let homeState = clearForListsParams(appState);
+        let homeUrl = './garden_list.html';
+        buildNavHome(navbar, homeUrl, homeState, config, inat_home_logo);
+    }
 
     // Append the DOM nodes to the body
     faddelem('p', document.body).appendChild(navbar);
