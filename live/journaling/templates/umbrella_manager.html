@@ -32,18 +32,8 @@ const INAT_API_V2     = 'https://' + 'api.inaturalist.org/v2';
 const INAT_WEB_BASE   = 'https://' + 'www.inaturalist.org/projects/';
 
 function getConfiguredUmbrellaIds() {
-  const candidates = [
-    typeof UMBRELLA_FOLDER_MAP !== 'undefined' ? UMBRELLA_FOLDER_MAP : null,
-    typeof JSON_FOLDER_MAP !== 'undefined' ? JSON_FOLDER_MAP : null,
-    typeof PROJECT_FOLDER_MAP !== 'undefined' ? PROJECT_FOLDER_MAP : null,
-    typeof FOLDER_MAP !== 'undefined' ? FOLDER_MAP : null
-  ];
-
-  const folderMap = candidates.find(m => m && typeof m === 'object');
-  if (!folderMap) return [];
-
-  const keys = folderMap instanceof Map ? Array.from(folderMap.keys()) : Object.keys(folderMap);
-  return Array.from(new Set(keys.map(k => String(k).trim()).filter(k => /^\d+$/.test(k))));
+  if (typeof UMBRELLA_PATHS === 'undefined' || !UMBRELLA_PATHS) return [];
+  return Object.keys(UMBRELLA_PATHS).filter(k => /^\d+$/.test(k));
 }
 
 function getMemberProjectIds(umbrellaProject) {
