@@ -800,12 +800,19 @@ function buildObserverPhoto( brow, rec ) {
 }
 
 // Observers Table Column - Observer 
-function buildObserver( brow, rec ) {
+function buildObserver(brow, rec) {
     let tdName = faddelem('td', brow);
-    let a = faddelem('a', tdName, { href: root_people + rec.user.login });
-    
+    let login = (rec.user && rec.user.login) || 'Unknown';
+    let isLong = login.length > 12;
+    let displayLogin = isLong ? (login.slice(0, 12) + '…') : login;
+
+    let a = faddelem('a', tdName, {
+        href: root_people + login,
+        ...(isLong ? { title: login } : {})
+    });
+
     // user login 
-    faddelem('span', a, { textContent: rec.user.login });    
+    faddelem('span', a, { textContent: displayLogin });
 }
 
 // Observers Table Column - Observation Counts
