@@ -23,6 +23,7 @@
 <body>
 <script type="text/javascript" src="../../core/js/common_functions.js"></script>
 <script type="text/javascript" src="../../core/js/store.js"></script>
+<script type="text/javascript" src="../../core/js/config_manager.js"></script>
 
 <div id="embed-workspace" style="display: none;">
   <!-- Two-Step Instructions for Journal Authors -->
@@ -68,40 +69,69 @@ let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
 appState = buildStateFromParams(winurlparams);
 
 const paramConfig = (getParams(appState) || winurlparams.get('params') || '').trim();
-const projectName = (winurlparams.get('project_name') || '').trim();
+const urlProjectName = (winurlparams.get('project_name') || '').trim();
 
-const missingParams = [];
-if (!paramConfig) { missingParams.push('params'); }
-if (!projectName) { missingParams.push('project_name'); }
+async function initEmbedWorkspace() {
+  if (!paramConfig) {
+    const errMsg = 'Missing required URL parameter: <strong>params</strong><br><br>' +
+                   'Example: ?params=monitors&amp;project_name=Horizon';
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>' + errMsg + '</span>'
+    });
+    return;
+  }
 
-if (missingParams.length > 0) {
-  const errMsg = 'Missing required URL parameter(s): <strong>' + missingParams.join(', ') + '</strong><br><br>' +
-                 'Example: ?params=monitors&amp;project_name=Horizon';
-  faddelem('p', document.body, {
-    innerHTML: '<span id="error">⚠️<br><br>' + errMsg + '</span>'
-  });
-} else {
-  // Show workspace once parameters are verified
+  const cleanParam = paramConfig.replace(/^\/+/, '').replace(/\.json$/i, '');
+  const jsonPath = '../../core/json/' + cleanParam + '.json';
+
+  let raw = {};
+  try {
+    const configManager = new ConfigManager();
+    const config = await configManager.load(jsonPath);
+    raw = config.raw || {};
+  } catch (err) {
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>Could not load configuration file: ' + jsonPath + '</span>'
+    });
+    return;
+  }
+
+  const projectName = urlProjectName || raw.title || '';
+  if (!projectName) {
+    const errMsg = 'Missing required URL parameter: <strong>project_name</strong> (and no title found in ' + jsonPath + ')';
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>' + errMsg + '</span>'
+    });
+    return;
+  }
+
+  // Show workspace once config and parameters are verified
   document.getElementById('embed-workspace').style.display = 'block';
 
-  const mobileUrl = 'https://stockslager.github.io/iNat/live/observers/observer_counts.html?params='
-    + encodeURIComponent(paramConfig)
-    + '&component=observers&outlinks=off&hide_dash=yes&theme=light';
+  // Build observer_counts.html URL using fields from the .json config
+  const obsParams = new URLSearchParams();
+  obsParams.set('params', cleanParam);
+  obsParams.set('component', 'observers');
+  if (raw.project)      obsParams.set('project_id', raw.project);
+  if (raw.study_title)  obsParams.set('studytitle', raw.study_title);
+  if (raw.field_id)     obsParams.set('obs_fields', raw.field_id);
+  if (raw.field_name)   obsParams.set('fieldname', raw.field_name);
+  if (raw.default_place) obsParams.set('place_id', raw.default_place);
+  obsParams.set('outlinks', 'off');
+  obsParams.set('hide_dash', 'yes');
 
-  const introUrl = 'https://stockslager.github.io/iNat/live/journaling/templates/intro.html?params='
-    + encodeURIComponent(paramConfig)
+  const mobileUrl = 'https://github.io?' + obsParams.toString();
+
+  const introUrl = 'https://github.io'
+    + encodeURIComponent(cleanParam)
     + '&project_name='
     + encodeURIComponent(projectName);
-
-  /*const fallbackUrl = 'https://stockslager.github.io/iNat/live/observers/observer_counts.html?params='
-    + encodeURIComponent(paramConfig)
-    + '&component=observers';*/
 
   // Populate the live preview iframes
   document.getElementById('preview-mobile').src = mobileUrl;
   document.getElementById('preview-intro').src  = introUrl;
 
-  // Build and display the exact copy-paste HTML snippet with fallback link
+  // Build and display the exact copy-paste HTML snippet
   const embedSnippet =
     '<div style="float: right; width: 420px; max-width: 100%; height: 652px; margin: 0 0 20px 24px; border: 12px solid #222; border-radius: 40px; overflow: hidden; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); background-color: #000; box-sizing: border-box;">\n' +
     '  <iframe src="' + mobileUrl + '" width="420" height="652" style="width: 100%; height: 100%; border: none; display: block;" title="Mobile Preview"></iframe>\n' +
@@ -110,7 +140,6 @@ if (missingParams.length > 0) {
     '  <iframe src="' + introUrl + '" width="100%" height="680" style="width: 100%; height: 680px; border: none; display: block;" title="Journal Intro"></iframe>\n' +
     '</div>\n\n' +
     '<div style="clear: both;"></div>\n\n';
-    //'<p><a href="' + fallbackUrl + '" target="_blank" rel="noopener">Open the interactive ' + projectName + ' Plant Monitoring App &nearr;</a></p>';
 
   document.getElementById('journal-embed-code').textContent = embedSnippet;
 
@@ -127,7 +156,10 @@ if (missingParams.length > 0) {
     });
   });
 }
+
+initEmbedWorkspace();
 </script>
 
 </body>
 </html>
+
