@@ -2,7 +2,6 @@
 const COMPONENT_SPECIES = 'species';
 const CONST_ALL = 'All';
 const CONST_SPECIES = 'Species';
-const CONST_SPECIES_COUNTS_PER_PAGE = 500;
 
 let appState = {};
 
