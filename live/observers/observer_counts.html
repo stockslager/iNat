@@ -107,7 +107,7 @@ function buildPage(xobj, config) {
       const luna_moth_logo  = '<img src="../core/assets/luna_moth_icon.png" alt="Arc of Appalachia" class="inat-badge" />';
       const inat_title_logo = '<img src="../core/assets/inat_logo_vector.svg" alt="iNaturalist" class="inat-badge" />';
       const titleLogo       = (p_theme === 'arc') ? luna_moth_logo : inat_title_logo;
-      const listTitle       = (config.raw && config.raw.sub_title) || config.title || 'Plant Monitors';
+      const listTitle       = config.raw.title || 'iNat Plant Monitors';
 
       faddelem('div', rightStack, {
          className: 'info-title-right',
@@ -185,19 +185,18 @@ function buildPage(xobj, config) {
 function setupAPIParams(config) {
    let params = new URLSearchParams();
 
-   const projectId = config.insectProject || config.project;
-   if (projectId) params.set('project_id', projectId);
+   if (config.raw.project) params.set('project_id', config.raw.project);
 
-   const placeId = getPlace(appState) || (config.raw && config.raw.default_place) || '';
+   const placeId = getPlace(appState) || config.raw.default_place || '';
    if (placeId) params.set('place_id', placeId);
 
-   const taxonId = getMenuId(appState) || getTaxonId(appState) || (config.raw && config.raw.default_taxon_id) || '';
+   const taxonId = getMenuId(appState) || getTaxonId(appState) || config.raw.default_taxon_id || '';
    if (taxonId) params.set('taxon_id', taxonId);
 
    if (getUser(appState)) params.set('user_id', getUser(appState));
 
-   if (config.field_name && getPlantId(appState)) {
-      params.set('field:' + config.field_name, getPlantId(appState));
+   if (config.raw.field_name && getPlantId(appState)) {
+      params.set('field:' + config.raw.field_name, getPlantId(appState));
    }
 
    params.set('without_taxon_id', CONST_WITHOUT_TAXON_PLANTAE);
