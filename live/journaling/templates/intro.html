@@ -16,10 +16,10 @@
 </head>
  
 <body>
-<script type="text/javascript"   src='../../core/js/common_functions.js'> </script>
-<script type="text/javascript"   src='../../core/js/store.js'>            </script>
-<script type="text/javascript"   src="../../core/js/ConfigManager.js">    </script>
-<script type="text/javascript"   src="../../core/js/api_fetch.js">        </script>
+<script type="text/javascript" src="../../core/js/common_functions.js"></script>
+<script type="text/javascript" src="../../core/js/store.js"></script>
+<script type="text/javascript" src="../../core/js/config_manager.js"></script>
+<script type="text/javascript" src="../../core/js/api_fetch.js"></script>
 
 <script>
 let winurlstr         = window.location.href;
@@ -29,11 +29,10 @@ let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
 
 appState = buildStateFromParams(winurlparams);
   
-let p_name   = winurlparams.get('project_name') || '';
+let p_name = winurlparams.get('project_name') || '';
   
-function buildPage( config ) {
-  
-  if ( p_name ) {
+function buildPage(config) {
+  if (p_name) {
      faddelem('p', document.body, { innerHTML: ('Our plant monitoring leaderboard displays counts ' + 
                   'of a specific type of observation. An observation where the observer records the plant ' + 
                   'species that an insect is visiting. We love seeing this data because it justifies the ' + 
@@ -69,42 +68,42 @@ function buildPage( config ) {
 }
 
 async function gatherResources() {
-  let json_path = '../../core/json/' + getParams(appState);
+  const rawParam = getParams(appState);
 
-  if (!getParams(appState)) {
-      faddelem('p', document.body, { innerHTML: '<span id="error">⚠️<br><br>Missing required parameter: params=  The value in the params url parameter must match a configuration file of type .json stored in \"json_path\".  </span>' });
+  if (!rawParam) {
+      faddelem('p', document.body, { innerHTML: '<span id="error">⚠️<br><br>Missing required parameter: params=  The value in the params url parameter must match a configuration file of type .json stored in "json_path".  </span>' });
       return;
   }
 
-  if ( !p_name ) {
-      faddelem('p', document.body, { innerHTML: '<span id="error">⚠️<br><br>A name for the project to be used in the generated journal text must be passed in as a url parameter.  <br>There was no project name specified in the \"project_name=\" parameter.  <br>Please pass in \"project_name=xxxxxxx\" as a url parameter (where xxxxxxx is the project name).  </span>' });
+  if (!p_name) {
+      faddelem('p', document.body, { innerHTML: '<span id="error">⚠️<br><br>A name for the project to be used in the generated journal text must be passed in as a url parameter.  <br>There was no project name specified in the "project_name=" parameter.  <br>Please pass in "project_name=xxxxxxx" as a url parameter (where xxxxxxx is the project name).  </span>' });
       return;
   }
+
+  const cleanParam = rawParam.replace(/^\/+/, '').replace(/\.json$/i, '');
+  const json_path = '../../core/json/' + cleanParam + '.json';
  
   try {
-      // get the configurations
-      const configManager   = await asyncGetConfiguration( json_path );
-     
-      // Pass the data to the buildPage function
-      buildPage( configManager ); 
-
-    } catch (error) {
+      const configManager = new ConfigManager();
+      const config = await configManager.load(json_path);
+      buildPage(config); 
+  } catch (error) {
       console.error("An error occurred:", error);
 
       let displayMsg = error.message;
-      if (error.status === 404 || (error.message && (error.message.includes('404') || error.message.includes('Unexpected token')))) {
+      if (error.status === 404 || (error.message && (error.message.includes('404') || error.message.includes('Unexpected token') || error.message.includes('Failed to load')))) {
         displayMsg = 'Could not find configuration file: ' + json_path;
       }
 
       faddelem('p', document.body, {
         innerHTML: '<span id="error">⚠️<br><br>' + displayMsg + '</span>'
       });
-    }
+  }
 }
 
 gatherResources();
-  
 </script>
 </body>
 
 </html>
+
