@@ -13,18 +13,19 @@ function buildStateFromParams(urlParams) {
     };
 
     return Object.freeze({
-        params:      getVal('params'),
-        component:   getVal('component') || COMPONENT_SPECIES,
-        menu_id:     getVal('menu_id'),
-        menu_name:   getVal('menu_name'),
-        filter:      getVal('filter'),
-        taxon_id:    getVal('taxon_id'),
-        ls_taxon_id: getVal('ls_taxon_id'),
-        page:        getVal('page') || '1',
-        hide_dash:   getVal('hide_dash'),
-        theme:       getVal('theme'),
-        outlinks:    getVal('outlinks'),
-        title:       getVal('title')
+        params:          getVal('params'),
+        component:       getVal('component') || COMPONENT_SPECIES,
+        menu_id:         getVal('menu_id'),
+        menu_name:       getVal('menu_name'),
+        filter:          getVal('filter'),
+        activity_filter: getVal('activity_filter'),
+        taxon_id:        getVal('taxon_id'),
+        ls_taxon_id:     getVal('ls_taxon_id'),
+        page:            getVal('page') || '1',
+        hide_dash:       getVal('hide_dash'),
+        theme:           getVal('theme'),
+        outlinks:        getVal('outlinks'),
+        title:           getVal('title')
     });
 }
 
@@ -55,6 +56,10 @@ function getMenuIdParam(state, prefix = '&taxon_id=') {
 
 function getFilter(state) {
     return state?.filter || '';
+}
+
+function getActivityFilter(state) {
+    return state?.activity_filter || '';
 }
 
 function getTaxonId(state) {
@@ -117,6 +122,10 @@ function setFilter(state, filterStr) {
     return updateState(state, { filter: filterStr ?? '', menu_id: '' });
 }
 
+function setActivityFilter(state, activityFilter) {
+    return updateState(state, { activity_filter: activityFilter ?? '' });
+}
+
 function setTaxonId(state, taxonId) {
     return updateState(state, { taxon_id: taxonId ? String(taxonId) : '' });
 }
@@ -143,6 +152,7 @@ function buildParameterList(state) {
         'menu_id',
         'menu_name',
         'filter',
+        'activity_filter',
         'taxon_id',
         'ls_taxon_id',
         'page',
