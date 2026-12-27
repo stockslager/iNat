@@ -142,30 +142,35 @@ function initLeafletMap(config) {
 }
 
 function setupMapParams(config) {
-    let params = new URLSearchParams();
-    const raw = config.raw || {};
+    let api_params = '';
 
-    const projectId = raw.insect_project || config.project;
-    if (projectId) params.set('project_id', projectId);
+    api_params += '?project_id='+config.project;
 
-    // Match leaf taxa from garden_activity.html when viewing "All", or single species when selected
-    const cachedLeafIds = sessionStorage.getItem('leaf_taxon_ids') || '';
-    const selectedTaxonId = getTaxonId(appState);
-    const fallbackTaxonId = getMenuId(appState) || raw.default_taxon_id || '';
-    const taxonId = selectedTaxonId ? selectedTaxonId : (cachedLeafIds || fallbackTaxonId);
-    if (taxonId) params.set('taxon_id', taxonId);
-
-    let queryString = '?' + params.toString();
-
-    if( getFilter(appState) ) {
-        queryString += getFilter(appState);
-    } 
-    
-    if (typeof getMapZoom === 'function') {
-        queryString += getMapZoom(config);
+    if( getTaxonId(appState) ) {
+        api_params += '&taxon_id=' + getTaxonId(appState); 
+    } else {
+        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
     }
 
-    return queryString;
+    if( getFilter(appState) ) {
+        api_params += getFilter(appState);
+    } else {
+        if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
+    }
+
+    if( config.fieldName ) {
+        api_params += '&field:'+config.fieldName+'='+(config.fieldValue||'');  // should change to generic filter?
+    }
+
+    if( config.obsAPIParams ) {
+        api_params += config.obsAPIParams;
+    }
+    
+    if (typeof getMapZoom === 'function') {
+        api_params += getMapZoom(config);
+    }
+
+    return api_params;
 }
 </script>
 
