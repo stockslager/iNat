@@ -185,6 +185,15 @@ function buildParameterList(state) {
     return queryString ? `?${queryString}` : '';
 }
 
+function clearForSpeciesCountsParams(state) {
+  return {
+    ...state,
+    [ATTRIBUTE_TAXONID]:   '',
+    [ATTRIBUTE_TAXONNAME]: '',
+    [ATTRIBUTE_PAGE]:      ''
+  };
+}
+
 function clearForDashParams(state) {
     return Object.freeze({
         params:    state?.params || '',
