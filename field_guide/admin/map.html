@@ -196,7 +196,7 @@ function setupMapParams(config) {
 
 <script>
 async function gatherResources() {
-   const configManager = new ConfigManager();
+   const fieldGuideManager = new FieldGuideManager();
    const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
 
    if (!cleanParam) {
@@ -207,7 +207,7 @@ async function gatherResources() {
    const json_path = json_root + cleanParam + '.json';
 
    try {
-      const config = await configManager.load(json_path);
+      const config = await fieldGuideManager.load(json_path);
       buildPage(config);
    } catch (error) {
       console.error('Config not found or unable to load map. Checked:', json_path, error);
