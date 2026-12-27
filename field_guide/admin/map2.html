@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="apple-mobile-web-app-title" content="Monitoring Map" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+<meta name="description" content="Monitoring Map" />
+<link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
+<link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
+<meta name="apple-mobile-web-app-capable"    content="no">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" type="text/css"       href="../core/css/leaflet.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/field_guide.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" />
+<script type="text/javascript" src="../core/js/leaflet.js"></script>
+<title>Monitoring Map</title>
+<style>
+    html body {
+        overflow-y: hidden;
+    }
+    #main {
+        width: 100%;
+    }
+    #main > p:first-child,
+    .navbar {
+        position: relative;
+        z-index: 2000;
+        width: 100%;
+    }
+    #map {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: calc(100vh - 80px);
+        border-radius: 5px;
+        border: 1px solid var(--color-border);
+        box-sizing: border-box;
+    }
+    @media (min-width: 700px) {
+        #map {
+            height: 550px;
+        }
+    }
+</style>
+
+</head>
+
+<body>
+<script type="text/javascript" src="../core/js/common_functions.js"></script>
+<script type="text/javascript" src="../core/js/store.js"></script>
+
+<script>
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+let p_hide_map_dash   = winurlparams.get('hide_map_dash') || 'no';
+let p_theme           = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
+
+appState = buildStateFromParams(winurlparams);
+
+function buildMenu(config, container = document.body) {
+    let navbar = document.createElement('div');
+    navbar.className = 'navbar v2-menu';
+
+    if (p_hide_map_dash === 'yes') {
+        let title = (config && ((config.raw && config.raw.sub_title) || config.title)) || 'Monitoring Map';
+        buildNavTitle(navbar, title);
+        faddelem('p', container).appendChild(navbar);
+        return;
+    }
+
+    // Build the Home Link (uses safe relative return_to if provided, else referrer or garden_activity.html)
+    let rawReturnTo = winurlparams.get('return_to');
+    let isSafeRelative = rawReturnTo && !/^(https?:)?\/\//i.test(rawReturnTo);
+    let returnUrl = isSafeRelative
+        ? rawReturnTo
+        : (document.referrer && document.referrer.startsWith(window.location.origin)
+            ? new URL(document.referrer).pathname
+            : './garden_grid.html');
+
+    buildNavHome(navbar, returnUrl, appState, config, inat_home_logo);
+
+    faddelem('p', container).appendChild(navbar);
+}
+
+function buildPage(config) {
+    let mainDiv = faddelem('div', document.body, { id: 'main' });
+    buildMenu(config, mainDiv);
+
+    let mapDiv = faddelem('div', null, { id: 'map' });
+    faddelem('p', mainDiv).appendChild(mapDiv);
+
+    initLeafletMap(config);
+}
+
+function initLeafletMap(config) {
+    const buildUrl = (parts) => parts.join('');
+    const protocol = buildUrl(["https", "://"]);
+    const osmDomain = buildUrl(["tile", ".openstreetmap.org"]);
+    const iNatDomain = buildUrl(["tiles", ".inaturalist.org"]);
+
+    const raw = config.raw || {};
+    const centerStr = raw.map_center || config.map_center || config.mapCenter || '';
+    const centerParams = new URLSearchParams(centerStr.replace(/^[?&]/, ''));
+
+    // center over north america
+    const lat  = parseFloat(centerParams.get('centerlat')) || 39.8;
+    const lng  = parseFloat(centerParams.get('centerlng')) || -98.6;
+    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 10) || 3;
+
+    const map = L.map('map').setView([lat, lng], zoom);
+    document.getElementById('map').removeAttribute('tabindex');
+
+    const baseMapUrl = buildUrl([protocol, osmDomain, "/{z}/{x}/{y}.png"]);
+    L.tileLayer(baseMapUrl, {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const mapParams = setupMapParams(config);
+
+    // 1. Optional native taxon range polygon layer (when viewing a single taxon)
+    const activeTaxonId = getTaxonId(appState) || getMenuId(appState) || config.defaultTaxonId;
+    if (activeTaxonId) {
+        const rangeTileUrl = buildUrl([
+            protocol, iNatDomain, "/v1/taxon_ranges/", encodeURIComponent(activeTaxonId), "/{z}/{x}/{y}.png?color=green"
+        ]);
+        L.tileLayer(rangeTileUrl, { opacity: 0.35 }).addTo(map);
+    }
+
+    // 2. Native colored heatmap/grid layer highlighting observation density across the range
+    const heatmapTileUrl = buildUrl([
+        protocol, iNatDomain, "/v1/colored_heatmap/{z}/{x}/{y}.png", mapParams,
+        "&color=", encodeURIComponent('#4caf50')
+    ]);
+    L.tileLayer(heatmapTileUrl, { opacity: 0.45 }).addTo(map);
+
+    // 3. Individual observation points rendered on top
+    const pointsTileUrl = buildUrl([
+        protocol, iNatDomain, "/v1/points/{z}/{x}/{y}.png", mapParams,
+        "&color=", encodeURIComponent('green')
+    ]);
+    L.tileLayer(pointsTileUrl, { opacity: 0.9 }).addTo(map);
+}
+
+function setupMapParams(config) {
+    let api_params = '';
+
+    api_params += '?project_id='+config.project;
+
+    if( getTaxonId(appState) ) {
+        api_params += '&taxon_id=' + getTaxonId(appState); 
+    } else {
+        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+    }
+
+    if( getFilter(appState) ) {
+        api_params += getFilter(appState);
+    } else {
+        if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
+    }
+
+    if( config.fieldName ) {
+        api_params += '&field:'+config.fieldName+'='+(config.fieldValue||'');  // should change to generic filter?
+    }
+
+    if( config.obsAPIParams ) {
+        api_params += config.obsAPIParams;
+    }
+    
+    return api_params;
+}
+</script>
+
+<script type="text/javascript" src="../core/js/field_guide_manager.js"></script>
+<script type="text/javascript" src="../core/js/api_fetch.js"></script>
+
+<script>
+async function gatherResources() {
+   const fieldGuideManager = new FieldGuideManager();
+   const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
+
+   if (!cleanParam) {
+      renderErrorCard('⚠️ <br>Project url param missing.');
+      throw new Error('Project url param missing.');
+   }
+
+   const json_path = json_root + cleanParam + '.json';
+
+   try {
+      const config = await fieldGuideManager.load(json_path);
+      buildPage(config);
+   } catch (error) {
+      console.error('Config not found or unable to load map. Checked:', json_path, error);
+      renderErrorCard('⚠️ <br>Unable to load project configuration.');
+      throw error;
+   }
+}
+
+initAppWithSplash(winurlparams, gatherResources);
+</script>
+</body>
+</html>
