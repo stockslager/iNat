@@ -117,9 +117,10 @@ function initLeafletMap(config) {
     const centerStr = raw.map_center || config.map_center || config.mapCenter || '';
     const centerParams = new URLSearchParams(centerStr.replace(/^[?&]/, ''));
 
-    const lat  = parseFloat(centerParams.get('centerlat')) || 39.19;
-    const lng  = parseFloat(centerParams.get('centerlng')) || -84.22;
-    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 10) || 12;
+    // center over north america
+    const lat  = parseFloat(centerParams.get('centerlat')) || 39.8;
+    const lng  = parseFloat(centerParams.get('centerlng')) || -98.6;
+    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 10) || 4;
 
     const map = L.map('map').setView([lat, lng], zoom);
     document.getElementById('map').removeAttribute('tabindex');
