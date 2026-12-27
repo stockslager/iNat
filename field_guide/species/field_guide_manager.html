@@ -189,7 +189,7 @@ async function gatherResources() {
         let projectMap = new Map();
 
         if (projectIds.length > 0) {
-            const projectsUrl = 'https://api.inaturalist.org/v2/projects{projectIds.join(\',\')}?fields=(id:!t,title:!t,icon:!t,header_image_url:!t)';
+            const projectsUrl = 'https://api.inaturalist.org/v2/projects' + projectIds.join(',') + '?fields=(id:!t,title:!t,icon:!t,header_image_url:!t)';
             const projectData = await apiFetch(projectsUrl);
             if (Array.isArray(projectData?.results)) {
                 projectData.results.forEach(p => projectMap.set(String(p.id), p));
