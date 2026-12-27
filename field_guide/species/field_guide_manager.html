@@ -112,6 +112,13 @@ appState = buildStateFromParams(winurlparams);
 
 const DEFAULT_PROJECT_ICON = '../core/assets/plant-icon-192.png';
 
+const AVAILABLE_THEMES = [
+    { label: 'dark',    value: '' },
+    { label: 'green',   value: 'cnc' },
+    { label: 'inat',    value: 'inat' },
+    { label: 'light',   value: 'light' }
+];
+    
 /**
  * Checks whether the target .json configuration file exists on the server.
  */
@@ -127,7 +134,44 @@ async function checkConfigExists(jsonPath) {
 function buildMenu() {
     let navbar = document.createElement('div');
     navbar.className = 'navbar v2-menu';
-    buildNavTitle(navbar, inat_home_logo + 'iNat Field Guides');
+
+    let titleWrap = faddelem('div', navbar, { className: 'nav-title' });
+    faddelem('span', titleWrap, { innerHTML: inat_home_logo + 'iNat Field Guides' });
+
+    // Right-justified Theme dropdown (in the Home slot)
+    let themeDropdown = faddelem('div', navbar, {
+        className: 'dropdown nav-right',
+        style: { marginLeft: 'auto' }
+    });
+
+    const currentTheme = getTheme(appState);
+    const activeObj = AVAILABLE_THEMES.find(t => t.value === currentTheme);
+    const buttonText = activeObj && activeObj.value
+        ? 'Theme: ' + activeObj.label
+        : 'Theme';
+
+    faddelem('button', themeDropdown, {
+        className: 'dropbtn',
+        textContent: buttonText
+    });
+
+    let ddContent = faddelem('div', themeDropdown, {
+        className: 'dropdown-content',
+        style: { right: '0', left: 'auto' }
+    });
+
+    AVAILABLE_THEMES.forEach(t => {
+        let nextState = setTheme(appState, t.value);
+        let themeUrl = winurlexsearchstr + buildParameterList(nextState);
+        let link = faddelem('a', ddContent, {
+            href: themeUrl,
+            textContent: t.label
+        });
+        if (t.value === currentTheme) {
+            link.style.fontWeight = 'bold';
+        }
+    });
+
     faddelem('p', document.body).appendChild(navbar);
 }
 
