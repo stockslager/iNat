@@ -29,30 +29,15 @@
    margin: 0;
 }
 
-.info-boxes {
-   display: flex;
-   align-items: center;
-   min-height: 0;
-   margin: 4px 0;
-   padding: 0;
-}
-
-.right-box-stack {
+.navbar .dropdown.theme-dropdown {
    margin-left: auto;
-   display: flex;
-   flex-direction: column;
-   align-items: flex-end;
-   min-height: 0;
-   padding: 0;
-}
-
-.theme-dropdown {
+   margin-right: 8px;
    position: relative;
    overflow: visible;
    line-height: 1;
 }
 
-.theme-dropdown .dropbtn {
+.navbar .dropdown.theme-dropdown .dropbtn {
    background-color: var(--color-alt);
    color: var(--color-text);
    border: 1px solid var(--color-border);
@@ -64,13 +49,13 @@
    min-height: 0;
 }
 
-.theme-dropdown .dropbtn:hover,
-.theme-dropdown .dropbtn:focus {
+.navbar .dropdown.theme-dropdown .dropbtn:hover,
+.navbar .dropdown.theme-dropdown .dropbtn:focus {
    background-color: var(--color-hover);
    color: var(--color-text);
 }
 
-.theme-dropdown .dropdown-content {
+.navbar .dropdown.theme-dropdown .dropdown-content {
    right: 0;
    left: auto;
    min-width: max-content;
@@ -82,7 +67,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
-    padding: 4px 0 24px;
+    padding: 8px 0 24px;
     box-sizing: border-box;
 }
 
@@ -144,7 +129,6 @@
     cursor: default;
 }
 </style>
-
 </head>
 
 <body>
@@ -191,18 +175,6 @@ async function checkConfigExists(jsonPath) {
     }
 }
 
-function buildMenu() {
-    let navbar = document.createElement('div');
-    navbar.className = 'navbar v2-menu';
-
-    faddelem('div', navbar, {
-        className: 'dd_title',
-        innerHTML: inat_home_logo + '<span>iNat Field Guides</span>'
-    });
-
-    faddelem('p', document.body).appendChild(navbar);
-}
-
 function buildThemeDropdown(container) {
     const currentTheme = getTheme(appState);
 
@@ -232,10 +204,18 @@ function buildThemeDropdown(container) {
     });
 }
 
-function buildInfoRow() {
-    let infoRow    = faddelem('div', document.body, { className: 'info-boxes' });
-    let rightStack = faddelem('div', infoRow, { className: 'right-box-stack' });
-    buildThemeDropdown(rightStack);
+function buildMenu() {
+    let navbar = document.createElement('div');
+    navbar.className = 'navbar v2-menu';
+
+    faddelem('div', navbar, {
+        className: 'dd_title',
+        innerHTML: inat_home_logo + '<span>iNat Field Guides</span>'
+    });
+
+    buildThemeDropdown(navbar);
+
+    faddelem('p', document.body).appendChild(navbar);
 }
 
 function renderProjectTiles(entries) {
@@ -301,7 +281,6 @@ async function gatherResources() {
 
         if (!Array.isArray(indexList) || indexList.length === 0) {
             buildMenu();
-            buildInfoRow(0);
             faddelem('p', document.body, { innerText: 'No projects configured.' });
             return;
         }
@@ -311,7 +290,7 @@ async function gatherResources() {
         let projectMap = new Map();
 
         if (projectIds.length > 0) {
-            const projectsUrl = 'https://api.inaturalist.org/v2/projects/' + projectIds.join(',') + '?fields=(id:!t,title:!t,icon:!t,icon_url:!t,header_image_url:!t)';
+            const projectsUrl = 'https://inaturalist.org' + projectIds.join(',') + '?fields=(id:!t,title:!t,icon:!t,icon_url:!t,header_image_url:!t)';
             const projectData = await apiFetch(projectsUrl);
             if (Array.isArray(projectData && projectData.results)) {
                 projectData.results.forEach(p => projectMap.set(String(p.id), p));
@@ -334,7 +313,6 @@ async function gatherResources() {
         );
 
         buildMenu();
-        buildInfoRow(enrichedEntries.length);
         renderProjectTiles(enrichedEntries);
     } catch (error) {
         console.error('Unable to load project index:', error);
@@ -348,3 +326,4 @@ initAppWithSplash(winurlparams, gatherResources);
 </body>
 
 </html>
+
