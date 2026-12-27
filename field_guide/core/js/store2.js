@@ -185,6 +185,16 @@ function buildParameterList(state) {
     return queryString ? `?${queryString}` : '';
 }
 
+function clearForSpeciesCountsParams(state) {
+    return Object.freeze({
+        params:    state?.params || '',
+        hide_dash: state?.hide_dash || '',
+        theme:     state?.theme || '',
+        outlinks:  state?.outlinks || '',
+        menu_id:   state?.menu_id || '',
+        menu_name: state?.menu_name || ''
+    });
+
 function clearForDashParams(state) {
     return Object.freeze({
         params:    state?.params || '',
