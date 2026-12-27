@@ -194,6 +194,7 @@ function clearForSpeciesCountsParams(state) {
         menu_id:   state?.menu_id || '',
         menu_name: state?.menu_name || ''
     });
+}
 
 function clearForDashParams(state) {
     return Object.freeze({
