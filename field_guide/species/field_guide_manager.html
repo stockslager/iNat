@@ -135,8 +135,23 @@ function buildMenu() {
     let navbar = document.createElement('div');
     navbar.className = 'navbar v2-menu';
 
-    let titleWrap = faddelem('div', navbar, { className: 'nav-title' });
-    faddelem('span', titleWrap, { innerHTML: inat_home_logo + 'iNat Field Guides' });
+    let titleWrap = faddelem('div', navbar, {
+        className: 'nav-title',
+        style: {
+            display: 'flex',
+            alignItems: 'center',
+            color: '#dcdcdc',
+            padding: '0 10px'
+        }
+    });
+    faddelem('span', titleWrap, {
+        style: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            color: 'inherit'
+        },
+        innerHTML: inat_home_logo + 'iNat Field Guides'
+    });
 
     // Right-justified Theme dropdown (in the Home slot)
     let themeDropdown = faddelem('div', navbar, {
@@ -144,15 +159,12 @@ function buildMenu() {
         style: { marginLeft: 'auto' }
     });
 
-    const currentTheme = getTheme(appState);
     const activeObj = AVAILABLE_THEMES.find(t => t.value === currentTheme);
-    const buttonText = activeObj && activeObj.value
-        ? 'Theme: ' + activeObj.label
-        : 'Theme';
+    const currentTheme = getTheme(appState);
 
     faddelem('button', themeDropdown, {
         className: 'dropbtn',
-        textContent: buttonText
+        textContent: 'Theme'
     });
 
     let ddContent = faddelem('div', themeDropdown, {
