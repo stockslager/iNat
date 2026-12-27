@@ -18,6 +18,22 @@
 <title>iNat Field Guides</title>
 
 <style>
+.navbar .dd_title {
+   display: inline-flex;
+   align-items: center;
+   gap: 8px;
+}
+
+.navbar .dropdown.nav-right {
+   margin-left: auto;
+}
+
+.navbar .dropdown.nav-right .dropdown-content {
+   right: 0;
+   left: auto;
+   min-width: max-content;
+}
+    
 .project-grid-container {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -131,20 +147,27 @@ async function checkConfigExists(jsonPath) {
     }
 }
 
+const AVAILABLE_THEMES = [
+    { label: 'Default', value: '' },
+    { label: 'Arc',     value: 'arc' },
+    { label: 'CNC',     value: 'cnc' },
+    { label: 'Dark',    value: 'dark' }
+];
+
 function buildMenu() {
     let navbar = document.createElement('div');
     navbar.className = 'navbar v2-menu';
 
-    buildNavTitle(navbar, 'iNat Field Guides', inat_home_logo);
+    faddelem('div', navbar, {
+        className: 'dd_title',
+        innerHTML: inat_home_logo + '<span>iNat Field Guides</span>'
+    });
 
-    // Right-justified Theme dropdown (in the Home slot)
     let themeDropdown = faddelem('div', navbar, {
-        className: 'dropdown nav-right',
-        style: { marginLeft: 'auto' }
+        className: 'dropdown nav-right'
     });
 
     const currentTheme = getTheme(appState);
-    const activeObj = AVAILABLE_THEMES.find(t => t.value === currentTheme);
 
     faddelem('button', themeDropdown, {
         className: 'dropbtn',
@@ -152,8 +175,7 @@ function buildMenu() {
     });
 
     let ddContent = faddelem('div', themeDropdown, {
-        className: 'dropdown-content',
-        style: { right: '0', left: 'auto' }
+        className: 'dropdown-content'
     });
 
     AVAILABLE_THEMES.forEach(t => {
