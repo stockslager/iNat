@@ -330,17 +330,16 @@ function buildPage(xobj, config) {
 function setupAPIParams(config) {
     let api_params = '?project_id=' + config.project;
 
+   if( getMenuId(appState) ) {
+       api_params += getMenuIdParam(appState, '&taxon_id='); 
+   } else {
+       if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+   }
+
     if (getFilter(appState)) {
         api_params += getFilter(appState);
-        if (config.obsAPIParams) {
-            api_params += config.obsAPIParams;
-        }
     } else if (config.countsAPIParams) {
         api_params += config.countsAPIParams;
-    }
-
-    if (getMenuId(appState)) {
-        api_params += getMenuIdParam(appState, '&taxon_id=');
     }
 
     api_params += getPageParam(appState, '&page=');
