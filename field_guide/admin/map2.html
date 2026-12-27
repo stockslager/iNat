@@ -133,55 +133,54 @@ function initLeafletMap(config) {
 
     const mapParams = setupMapParams(config);
 
-    // 1. Optional native taxon range polygon layer (when viewing a single taxon)
+    // 1. Native taxon range polygon layer (when viewing a single taxon)
     const activeTaxonId = getTaxonId(appState) || getMenuId(appState) || config.defaultTaxonId;
     if (activeTaxonId) {
         const rangeTileUrl = buildUrl([
             protocol, iNatDomain, "/v1/taxon_ranges/", encodeURIComponent(activeTaxonId), "/{z}/{x}/{y}.png?color=green"
         ]);
-        L.tileLayer(rangeTileUrl, { opacity: 0.35 }).addTo(map);
+        L.tileLayer(rangeTileUrl, { opacity: 0.4 }).addTo(map);
     }
 
-    // 2. Native colored heatmap/grid layer highlighting observation density across the range
-    const heatmapTileUrl = buildUrl([
-        protocol, iNatDomain, "/v1/colored_heatmap/{z}/{x}/{y}.png", mapParams,
+    // 2. Observation grid layer highlighting the range across all zoom levels
+    const gridTileUrl = buildUrl([
+        protocol, iNatDomain, "/v1/grid/{z}/{x}/{y}.png", mapParams,
         "&color=", encodeURIComponent('#4caf50')
     ]);
-    L.tileLayer(heatmapTileUrl, { opacity: 0.45 }).addTo(map);
+    L.tileLayer(gridTileUrl, { opacity: 0.5 }).addTo(map);
 
     // 3. Individual observation points rendered on top
     const pointsTileUrl = buildUrl([
         protocol, iNatDomain, "/v1/points/{z}/{x}/{y}.png", mapParams,
-        "&color=", encodeURIComponent('green')
+        "&color=", encodeURIComponent('darkgreen')
     ]);
-    L.tileLayer(pointsTileUrl, { opacity: 0.9 }).addTo(map);
+    L.tileLayer(pointsTileUrl, { opacity: 0.95 }).addTo(map);
 }
 
 function setupMapParams(config) {
     let api_params = '';
 
-    api_params += '?project_id='+config.project;
+    api_params += '?project_id=' + config.project;
 
-    if( getTaxonId(appState) ) {
-        api_params += '&taxon_id=' + getTaxonId(appState); 
-    } else {
-        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+    const activeTaxon = getTaxonId(appState) || getMenuId(appState) || config.defaultTaxonId;
+    if (activeTaxon) {
+        api_params += '&taxon_id=' + activeTaxon;
     }
 
-    if( getFilter(appState) ) {
+    if (getFilter(appState)) {
         api_params += getFilter(appState);
     } else {
-        if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
+        if (config.countsAPIParams) { api_params += config.countsAPIParams; }
     }
 
-    if( config.fieldName ) {
-        api_params += '&field:'+config.fieldName+'='+(config.fieldValue||'');  // should change to generic filter?
+    if (config.fieldName) {
+        api_params += '&field:' + config.fieldName + '=' + (config.fieldValue || '');
     }
 
-    if( config.obsAPIParams ) {
+    if (config.obsAPIParams) {
         api_params += config.obsAPIParams;
     }
-    
+
     return api_params;
 }
 </script>
