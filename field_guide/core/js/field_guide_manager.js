@@ -4,26 +4,20 @@ class FieldGuideManager {
 
         this.component       = this.raw.component ?? 'species';
         this.title           = this.raw.title ?? '';
-        this.utf8            = this.raw.utf_8 ?? '';
         this.studyTitle      = this.raw.study_title ?? '';
-        this.studyDesc       = this.raw.study_desc ?? '';
-        this.project         = this.raw.project ?? this.raw.project_id ?? '';
-        this.projectId       = this.project;
+        this.project         = this.raw.project ?? '';
         this.fieldId         = this.raw.field_id ?? '';
-        this.fieldName       = this.raw.field_name ?? '';
-        this.fieldValue      = this.raw.field_value ?? '';
-        this.userId          = this.raw.user_id ?? '';
-        this.defaultPlaceId  = this.raw.default_place_id ?? '';
-        this.defaultTaxonId  = this.raw.default_taxon_id ?? '';
         this.obsAPIParams    = this.raw.obs_api_params ?? '';
         this.countsAPIParams = this.raw.counts_api_params ?? '';
+        this.filterShow      = this.raw.filter_show ?? '';
+
         this.subIcons = (Array.isArray(this.raw.sub_icons) ? this.raw.sub_icons : []).map(item => ({
-           ...item,
-           nm:    item.nm ?? item.name ?? '',
-           name:  item.name ?? item.nm ?? '',
-           label: item.label ?? item.nm ?? item.name ?? ''
+            nm:      item.nm ?? item.name ?? '',
+            name:    item.name ?? item.nm ?? '',
+            taxonId: item.taxonId ?? item.taxon_id ?? '',
+            icon:    item.icon ?? '',
+            filter:  item.filter ?? ''
         }));
-        this.sub_icons = this.subIcons;
     }
 
     async load(jsonPath) {
@@ -44,9 +38,9 @@ class FieldGuideManager {
     getSubIconNameByTaxonId(config, taxonId) {
         const target = String(taxonId ?? '').trim();
         const match = this.subIcons.find(
-            item => item.taxon_id !== undefined && String(item.taxon_id).trim() === target
+            item => item.taxonId !== '' && String(item.taxonId).trim() === target
         );
-        return match ? match.nm : '';
+        return match ? match.name : '';
     }
 
     getSubIconNameByFilter(config, filterStr) {
@@ -55,7 +49,7 @@ class FieldGuideManager {
             if (!item.filter) return false;
             return decodeURIComponent(String(item.filter)).toLowerCase().trim() === target;
         });
-        return match ? match.nm : '';
+        return match ? match.name : '';
     }
 
     isWildcardFilter(filterStr) {
@@ -63,5 +57,3 @@ class FieldGuideManager {
         return decoded.endsWith('=');
     }
 }
-
-
