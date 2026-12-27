@@ -157,11 +157,10 @@ function setupMapParams(config) {
 
     let queryString = '?' + params.toString();
 
-    const countsFilters = getCountsListFilters(appState);
-    if (countsFilters) {
-        queryString += countsFilters.startsWith('&') ? countsFilters : ('&' + countsFilters);
-    }
-
+    if( getFilter(appState) ) {
+        queryString += getFilter(appState);
+    } 
+    
     if (typeof getMapZoom === 'function') {
         queryString += getMapZoom(config);
     }
