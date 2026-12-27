@@ -545,7 +545,7 @@ function buildNavDDFilteredShow( navbar, dd_name, results, config, baseUrl ) {
     buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_arr );
 }
 
-function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_arr ) {
+function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_arr, all_override=null ) {
 
     // Build the Show Dropdown
     if( config.subIcons ) {
@@ -557,6 +557,7 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
         } else {
             urlState = appState;
             urlState = setMenuId(urlState, '');
+            urlState = setFilter(urlState, '');
             urlState = setMenuName(urlState, '');
             urlState = setTaxonId(urlState, '');
             urlState = setActivityFilter(urlState, '');  // only show the other filters drop-down if they haven't chosen from menu
@@ -581,26 +582,44 @@ function buildNavDDShow( navbar, dd_name, results, config, baseUrl, sub_taxon_ar
         // Icon for ALL
         faddelem('span', allLink, { innerHTML: CONST_PLUS_UTF8 });
         // Text for ALL 
-        faddelem('span', allLink, { textContent: CONST_ALL }); 
+        faddelem('span', allLink, { textContent: all_override || CONST_ALL }); 
 
+        let firstFilter = 'yes';
+      
         // Taxon Links Loop
         for( let j = 0; j < config.subIcons.length; j++ ) {
              // there will be no sub_taxon_arr if we aren't filtering
              // if sub_taxon_arr is null build the show link since we aren't filtering
              // if we ARE filtering, make sure the filtered array includes the taxonId from the config
              if( !sub_taxon_arr || sub_taxon_arr.includes(config.subIcons[j].taxonId) ) {
-                 urlState = setMenuId(urlState, config.subIcons[j].taxonId);
+                 if( config.subIcons[j].taxonId ) { 
+                     urlState = setFilter(urlState, '');
+                     urlState = setMenuId(urlState, config.subIcons[j].taxonId);
+                 }
+                 if( config.subIcons[j].filter )  { 
+                     urlState = setMenuId(urlState, '');
+                     urlState = setFilter(urlState, config.subIcons[j].filter); 
+                 }
                  let iconUrl = baseUrl + buildParameterList(urlState);
-                 
-                 let tLink = faddelem('a', ddContent, { href: iconUrl });
+
+                 let tItem;
+
+                 if( config.subIcons[j].filter && firstFilter === 'yes' ) {
+                     firstFilter = 'no';
+                     // Using 'a' with no href keeps all your link styling without making it clickable
+                     tItem = faddelem('a', ddContent, { style: 'cursor: default;' });
+                 } else {
+                     // Create a standard anchor link
+                     tItem = faddelem('a', ddContent, { href: iconUrl });
+                 }
 
                  // Taxon Icon if present
                  if( config.subIcons[j].icon ) {
-                     faddelem('span', tLink, { innerHTML: config.subIcons[j].icon });
+                     faddelem('span', tItem, { innerHTML: config.subIcons[j].icon });
                  }
-             
-                 // Taxon Name 
-                 faddelem('span', tLink, { textContent: config.subIcons[j].name });
+
+                 // Taxon Name
+                 faddelem('span', tItem, { textContent: config.subIcons[j].name });
              }
         }
     }
