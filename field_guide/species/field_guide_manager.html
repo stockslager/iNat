@@ -21,7 +21,20 @@
 .navbar .dd_title {
    display: inline-flex;
    align-items: center;
-   gap: 8px;
+   gap: 6px;
+   padding: 10px 14px 10px 8px;
+}
+
+.navbar .dd_title img {
+   margin: 0;
+}
+
+.info-boxes {
+   display: flex;
+   align-items: center;
+   min-height: 0;
+   margin: 4px 0;
+   padding: 0;
 }
 
 .right-box-stack {
@@ -29,20 +42,26 @@
    display: flex;
    flex-direction: column;
    align-items: flex-end;
+   min-height: 0;
+   padding: 0;
 }
 
 .theme-dropdown {
    position: relative;
    overflow: visible;
+   line-height: 1;
 }
 
 .theme-dropdown .dropbtn {
    background-color: var(--color-alt);
    color: var(--color-text);
    border: 1px solid var(--color-border);
-   border-radius: 5px;
-   padding: 6px 10px;
-   font-size: 13px;
+   border-radius: 4px;
+   padding: 3px 8px;
+   font-size: 11px;
+   line-height: 1.1;
+   height: auto;
+   min-height: 0;
 }
 
 .theme-dropdown .dropbtn:hover,
@@ -55,6 +74,7 @@
    right: 0;
    left: auto;
    min-width: max-content;
+   font-size: 13px;
 }
 
 .project-grid-container {
@@ -62,7 +82,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
-    padding: 8px 0 24px;
+    padding: 4px 0 24px;
     box-sizing: border-box;
 }
 
@@ -124,6 +144,7 @@
     cursor: default;
 }
 </style>
+
 </head>
 
 <body>
@@ -191,7 +212,7 @@ function buildThemeDropdown(container) {
 
     faddelem('button', themeDropdown, {
         className: 'dropbtn',
-        textContent: 'Theme ▾'
+        textContent: 'Themes ▾'
     });
 
     let ddContent = faddelem('div', themeDropdown, {
@@ -211,14 +232,8 @@ function buildThemeDropdown(container) {
     });
 }
 
-function buildInfoRow(projectCount) {
-    let infoRow   = faddelem('div', document.body, { className: 'info-boxes' });
-    let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
-
-    let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
-    faddelem('span', leftBox, { innerText: 'guides:' });
-    faddelem('span', leftBox, { innerText: projectCount });
-
+function buildInfoRow() {
+    let infoRow    = faddelem('div', document.body, { className: 'info-boxes' });
     let rightStack = faddelem('div', infoRow, { className: 'right-box-stack' });
     buildThemeDropdown(rightStack);
 }
