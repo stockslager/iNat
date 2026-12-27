@@ -83,14 +83,14 @@ function buildMenu(config, container = document.body) {
         return;
     }
 
-    // Build the Home Link (uses safe relative return_to if provided, else referrer or garden_activity.html)
+    // Build the Home Link (uses safe relative return_to if provided, else referrer or species_counts_grid.html)
     let rawReturnTo = winurlparams.get('return_to');
     let isSafeRelative = rawReturnTo && !/^(https?:)?\/\//i.test(rawReturnTo);
     let returnUrl = isSafeRelative
         ? rawReturnTo
         : (document.referrer && document.referrer.startsWith(window.location.origin)
             ? new URL(document.referrer).pathname
-            : './garden_grid.html');
+            : './species_counts_grid.html');
 
     buildNavHome(navbar, returnUrl, appState, config, inat_home_logo);
 
