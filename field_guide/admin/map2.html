@@ -133,28 +133,21 @@ function initLeafletMap(config) {
 
     const mapParams = setupMapParams(config);
 
-    // 1. Native taxon range polygon layer (when viewing a single taxon)
+    // 1. Native taxon range layer (renders when a single taxon is selected)
     const activeTaxonId = getTaxonId(appState) || getMenuId(appState) || config.defaultTaxonId;
     if (activeTaxonId) {
         const rangeTileUrl = buildUrl([
             protocol, iNatDomain, "/v1/taxon_ranges/", encodeURIComponent(activeTaxonId), "/{z}/{x}/{y}.png?color=green"
         ]);
-        L.tileLayer(rangeTileUrl, { opacity: 0.4 }).addTo(map);
+        L.tileLayer(rangeTileUrl, { opacity: 0.45 }).addTo(map);
     }
 
-    // 2. Observation grid layer highlighting the range across all zoom levels
-    const gridTileUrl = buildUrl([
-        protocol, iNatDomain, "/v1/grid/{z}/{x}/{y}.png", mapParams,
-        "&color=", encodeURIComponent('#4caf50')
-    ]);
-    L.tileLayer(gridTileUrl, { opacity: 0.5 }).addTo(map);
-
-    // 3. Individual observation points rendered on top
+    // 2. Individual observation points rendered on top
     const pointsTileUrl = buildUrl([
         protocol, iNatDomain, "/v1/points/{z}/{x}/{y}.png", mapParams,
-        "&color=", encodeURIComponent('darkgreen')
+        "&color=", encodeURIComponent('green')
     ]);
-    L.tileLayer(pointsTileUrl, { opacity: 0.95 }).addTo(map);
+    L.tileLayer(pointsTileUrl, { opacity: 0.9 }).addTo(map);
 }
 
 function setupMapParams(config) {
