@@ -82,11 +82,11 @@ function buildBonapRangeUrl(scientificName) {
     // If a species epithet is present (e.g., "Rudbeckia hirta"), link directly to the county map PNG
     if (parts.length >= 2) {
         const species = parts[1].toLowerCase();
-        return 'http://bonap.net' + encodeURIComponent(genus + ' ' + species) + '.png';
+        return 'http://bonap.net/mapgallery/county/' + encodeURIComponent(genus + ' ' + species) + '.png';
     }
 
     // Otherwise, link to the full genus county-map gallery
-    return 'http://bonap.net' + encodeURIComponent(genus);
+    return 'http://bonap.net/mapgallery/county/' + encodeURIComponent(genus);
 }
 
 function buildMenu(config, container = document.body) {
@@ -111,7 +111,7 @@ function buildMenu(config, container = document.body) {
         if (bonapUrl) {
             faddelem('a', navbar, {
                 href: bonapUrl,
-                textContent: 'BONAP',
+                textContent: 'Bonap',
                 target: '_blank',
                 rel: 'noopener noreferrer'
             });
