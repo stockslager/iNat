@@ -1,0 +1,225 @@
+<!DOCTYPE html>     
+<html lang="en">  
+   
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />  
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="Garden Grid" />
+<meta name="description" content="Garden Grid" />
+<link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
+<link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../core/css/field_guide.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" />
+<title>Garden Grid</title>
+
+<style>
+/* this page only... only have the nav buttons appear once they scroll all the way to the bottom of images */
+#nav {
+  position: static;
+  margin-top: 8px;
+  padding-bottom: 18px;
+}
+
+/* Adapt modal grid colors, radius & padding for inline page display */
+.obs-grid-container {
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+  padding: 6px 2px 18px;
+  overflow: visible;
+}
+
+.obs-grid-img {
+  border-radius: 5px;
+}
+
+.obs-grid-tile,
+.obs-grid-tile:hover,
+.obs-grid-tile:focus,
+.obs-grid-tile:active {
+  color: var(--color-text);
+}
+
+.obs-grid-tile:hover .obs-grid-caption {
+  color: var(--color-text-link);
+}
+</style>
+</head>
+
+<body>
+<script type="text/javascript" src='../core/js/common_functions2.js'></script>
+<script type="text/javascript" src='../core/js/store2.js'></script>
+<script>
+// Get parameters from the URL
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+let p_theme           = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+// Dynamically load theme if ?theme= is passed in the URL
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
+
+appState = buildStateFromParams(winurlparams);
+
+function buildMenu(config) {
+  let navbar = document.createElement('div');    
+  navbar.className = 'navbar v2-menu';
+
+  const mapType = (config.raw && config.raw.map_type) || config.mapType;
+  if (mapType !== 'hide') {
+      let url = '../admin/map.html' + buildParameterList(appState);
+      buildNavURL(navbar, url, CONST_MAP);
+  }  
+
+  // link to observers counts.
+  if( getComponent(appState) !== COMPONENT_OBSERVERS ) {
+      let url = './garden_observers.html' + buildParameterList(appState);
+      buildNavURL(navbar, url, CONST_OBSERVERS);
+  }
+
+  // Build the Home Link back to garden_activity.html
+  let homeState = clearForSpeciesCountsParams(appState);
+  let homeUrl = './garden_activity.html';
+  buildNavHome(navbar, homeUrl, homeState, config, inat_home_logo);
+  
+  faddelem('p', document.body).appendChild(navbar);
+}   
+
+function populateObsGrid(results) {
+   let gridContainer = document.getElementById('obs-grid-container');
+   if (!gridContainer) {
+      gridContainer = faddelem('div', document.body, {
+         id: 'obs-grid-container',
+         className: 'obs-grid-container'
+      });
+   }
+
+   const count = renderObsGridTiles(gridContainer, results, {
+      imageSize: 'small',
+      showLabels: !getTaxonId(appState)
+   });
+
+   if (count === 0) {
+      gridContainer.remove();
+      faddelem('p', document.body, { innerText: 'No observation photos returned.' });
+   }
+}
+
+function buildPage(data, config) {  
+   buildMenu(config);
+
+   const results = data.results;
+   if (results && results.length > 0) {
+      populateObsGrid(results);
+
+      const total_results = data.total_results;
+      const per_page      = data.per_page;
+      const page_curr     = data.page;
+      const page_max      = Math.ceil(total_results / per_page);
+
+      if (page_max > 1) {
+         const page_prev = (page_curr > 1) ? page_curr - 1 : null;
+         const page_next = (page_curr < page_max) ? page_curr + 1 : null;
+
+         let nav = faddelem('div', document.body, { id: 'nav' });
+         (page_curr <= 1)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo' })
+            : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo', href: fpageurl(winurlexsearchstr, winurlparams, per_page, 1) });
+         (page_prev === null)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '&#8249' })
+            : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '&#8249', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_prev) });
+         (page_next === null)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '&#8250' })
+            : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '&#8250', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_next) });
+         (page_curr >= page_max)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo' })
+            : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_max) });
+      }
+   } else {
+      faddelem('p', document.body, { innerText: 'No results returned.' });
+   }
+}
+
+function setupAPIParams( config ) {
+    
+    let api_params = '';
+
+    api_params += '?project_id='+config.project;
+
+    if( getTaxonId(appState) ) {
+        api_params += getTaxonIdParam(appState, '&taxon_id='); 
+    } else {
+        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+    }
+
+    // default these to what's in the config even though the state sometimes
+    // holds the same attributes for other components.
+    if( config.userId          ) { api_params += '&user_id='  + config.userId; }
+    if( config.defaultPlaceId  ) { api_params += '&place_id=' + config.defaultPlaceId; } 
+
+    if( getFilter(appState) ) {
+        api_params += getFilter(appState);
+    } else {
+        if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
+    }
+
+    if( config.fieldName ) {
+        api_params += '&field:'+config.fieldName+'='+(config.fieldValue||'');  // should change to generic filter?
+    }
+
+    if( config.obsAPIParams ) {
+        api_params += config.obsAPIParams;
+    }
+
+    return api_params;
+}
+  
+</script>
+    
+<script type="text/javascript" src="../core/js/field_guide_manager.js"></script>
+<script type="text/javascript" src="../core/js/api_fetch.js"></script>
+
+<script>
+async function gatherResources() {
+   const fieldGuideManager = new FieldGuideManager();
+   const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
+
+   if (!cleanParam) {
+      renderErrorCard('⚠️ <br>Project url param missing.');
+      throw new Error('Project url param missing.');
+   }
+
+   const json_path  = json_root + cleanParam + '.json';
+   const api_base   = 'https://api.inaturalist.org/v2/observations'
+
+   const checkedPaths = [json_path];
+
+   try {
+      const config = await fieldGuideManager.load(json_path);
+      const api_params = setupAPIParams(config);
+      const api_url = api_base + api_params;
+      console.log('api url: ' + api_url);
+      const obs_data = await apiFetch(api_url);
+      buildPage(obs_data, config);
+   } catch (error) {
+      console.error('Config not found or unable to load observations. Checked:', checkedPaths.join(' and '), error);
+      renderErrorCard('⚠️ <br>Unable to load project configuration or observations.');
+      throw error;
+   }
+}
+
+initAppWithSplash(winurlparams, gatherResources);
+</script>
+</body>
+</html>
