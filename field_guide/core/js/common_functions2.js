@@ -303,12 +303,16 @@ function buildNavHome( navbar, baseUrl=null, homeState=null, config=null, icon=n
     faddelem('span', hLink, { innerHTML: icon || config?.homeUTF8 || CONST_LEAF_UTF8 });
 }
 
-function buildNavTitle( navbar, title ) {
-  let titleDiv = faddelem('div', navbar, { id: 'nav_title' });
-
-  faddelem('div', titleDiv, { className: 'dd_title', textContent: title });
+function buildNavTitle(navbar, title, iconHtml = '') {
+    let titleEl = faddelem('span', navbar, { className: 'nav-title' });
+    if (iconHtml) {
+        titleEl.innerHTML = iconHtml + title;
+    } else {
+        titleEl.textContent = title;
+    }
+    return titleEl;
 }
-
+    
 function buildNavURL( navbar, url, label, openInNewTab = false ) { 
   let homeDiv = faddelem('div', navbar, { id: 'navlink' }); 
   
