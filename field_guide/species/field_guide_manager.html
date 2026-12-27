@@ -140,8 +140,8 @@ function renderProjectTiles(entries) {
     entries.forEach(entry => {
         const cleanParam = (entry.json_config || '').replace(/^\/+/, '').replace(/\.json$/i, '');
         const titleText  = entry.study_title || entry.apiProject?.title || `Project ${entry.project}`;
-        const rawIcon = entry.apiProject?.icon_url || entry.apiProject?.icon || entry.apiProject?.header_image_url || DEFAULT_PROJECT_ICON;
-        const iconUrl = rawIcon.replace(/\/(thumb|span2|small)\./i, '/medium.');
+        const rawIcon = entry.apiProject?.icon || entry.apiProject?.icon_url || entry.apiProject?.header_image_url || DEFAULT_PROJECT_ICON;
+        const iconUrl = rawIcon.replace(/(span1|span2|thumb|small)/i, 'original');
 
         let tile;
         if (entry.configExists && cleanParam) {
