@@ -72,6 +72,23 @@ if (p_theme) {
 
 appState = buildStateFromParams(winurlparams);
 
+function buildBonapRangeUrl(scientificName) {
+    const clean = String(scientificName || '').trim();
+    if (!clean) return '';
+
+    const parts = clean.split(/\s+/);
+    const genus = parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
+
+    // If a species epithet is present (e.g., "Rudbeckia hirta"), link directly to the county map PNG
+    if (parts.length >= 2) {
+        const species = parts[1].toLowerCase();
+        return 'http://bonap.net' + encodeURIComponent(genus + ' ' + species) + '.png';
+    }
+
+    // Otherwise, link to the full genus county-map gallery
+    return 'http://bonap.net' + encodeURIComponent(genus);
+}
+
 function buildMenu(config, container = document.body) {
     let navbar = document.createElement('div');
     navbar.className = 'navbar v2-menu';
@@ -83,7 +100,25 @@ function buildMenu(config, container = document.body) {
         return;
     }
 
-    // Build the Home Link (uses safe relative return_to if provided, else referrer or garden_activity.html)
+    // BONAP Outlink (shown when outlinks are not turned off)
+    if (getOutlinks(appState) !== 'off') {
+        const activeName = (typeof getTaxonName === 'function' && getTaxonName(appState))
+            || (typeof getMenuName === 'function' && getMenuName(appState))
+            || config.studyTitle
+            || '';
+
+        const bonapUrl = buildBonapRangeUrl(activeName);
+        if (bonapUrl) {
+            faddelem('a', navbar, {
+                href: bonapUrl,
+                textContent: 'BONAP',
+                target: '_blank',
+                rel: 'noopener noreferrer'
+            });
+        }
+    }
+    
+    // Build the Home Link (uses safe relative return_to if provided, else referrer or species_counts_grid.html)
     let rawReturnTo = winurlparams.get('return_to');
     let isSafeRelative = rawReturnTo && !/^(https?:)?\/\//i.test(rawReturnTo);
     let returnUrl = isSafeRelative
@@ -120,7 +155,7 @@ function initLeafletMap(config) {
     // center over north america
     const lat  = parseFloat(centerParams.get('centerlat')) || 39.8;
     const lng  = parseFloat(centerParams.get('centerlng')) || -98.6;
-    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 10) || 3;
+    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 3) || 3;
 
     const map = L.map('map').setView([lat, lng], zoom);
     document.getElementById('map').removeAttribute('tabindex');
@@ -131,162 +166,42 @@ function initLeafletMap(config) {
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
-    const mapParams = setupMapParams(config);
-
-    // Individual observation points
-    const pointsTileUrl = buildUrl([
-        protocol, iNatDomain, "/v1/points/{z}/{x}/{y}.png", mapParams,
-        "&color=", encodeURIComponent('green')
-    ]);
-    L.tileLayer(pointsTileUrl, { opacity: 0.9 }).addTo(map);
-
-    // Range polygon built directly from iNaturalist UTFGrid tiles (0 API transactions)
-    let rangeLayer = L.polygon([], {
-        color: '#2e7d32',
-        weight: 2,
-        opacity: 0.85,
-        fillColor: '#4caf50',
-        fillOpacity: 0.18,
-        interactive: false
-    }).addTo(map);
-
-    const gridTileCache = new Map();
-
-    async function updateRangeFromVisibleTiles() {
-        const z = map.getZoom();
-        const bounds = map.getPixelBounds();
-        const tileSize = 256;
-
-        const minX = Math.floor(bounds.min.x / tileSize);
-        const maxX = Math.floor(bounds.max.x / tileSize);
-        const minY = Math.floor(bounds.min.y / tileSize);
-        const maxY = Math.floor(bounds.max.y / tileSize);
-        const maxTileIndex = Math.pow(2, z) - 1;
-
-        const requests = [];
-        for (let x = minX; x <= maxX; x++) {
-            for (let y = minY; y <= maxY; y++) {
-                if (y < 0 || y > maxTileIndex) continue;
-                const wrappedX = ((x % (maxTileIndex + 1)) + (maxTileIndex + 1)) % (maxTileIndex + 1);
-                const cacheKey = z + '/' + wrappedX + '/' + y + mapParams;
-
-                if (gridTileCache.has(cacheKey)) {
-                    requests.push(Promise.resolve(gridTileCache.get(cacheKey)));
-                } else {
-                    const gridUrl = buildUrl([
-                        protocol, iNatDomain, "/v1/grid/", z, "/", wrappedX, "/", y, ".grid.json", mapParams
-                    ]);
-                    const p = fetch(gridUrl)
-                        .then(r => r.ok ? r.json() : null)
-                        .then(utf => {
-                            const pts = extractLatLngsFromUtfGrid(utf, z, wrappedX, y, map);
-                            gridTileCache.set(cacheKey, pts);
-                            return pts;
-                        })
-                        .catch(() => []);
-                    requests.push(p);
-                }
-            }
-        }
-
-        const tilePointLists = await Promise.all(requests);
-        const allPoints = tilePointLists.flat();
-
-        if (allPoints.length >= 3) {
-            rangeLayer.setLatLngs(computeConvexHull(allPoints));
-        } else {
-            rangeLayer.setLatLngs([]);
-        }
+    function getInatTileUrl(lifeStage, colorHex) {
+        return buildUrl([
+            protocol, iNatDomain, "/v1/points/{z}/{x}/{y}.png", setupMapParams(config),
+            lifeStage,
+            "&color=", encodeURIComponent(colorHex)
+        ]);
     }
 
-    map.on('moveend', updateRangeFromVisibleTiles);
-    updateRangeFromVisibleTiles();
-}
-
-/**
- * Decodes occupied UTFGrid cells inside a 256x256 tile into [lat, lng] coordinates.
- */
-function extractLatLngsFromUtfGrid(utf, z, tileX, tileY, map) {
-    if (!utf || !Array.isArray(utf.grid) || !utf.keys) return [];
-
-    const rows = utf.grid.length;
-    const cols = utf.grid[0]?.length || rows;
-    const step = 256 / rows;
-    const points = [];
-
-    for (let r = 0; r < rows; r++) {
-        const rowStr = utf.grid[r];
-        for (let c = 0; c < cols; c++) {
-            let code = rowStr.charCodeAt(c);
-            if (code >= 93) code--;
-            if (code >= 35) code--;
-            const idx = code - 32;
-
-            // idx > 0 means this cell has observation data
-            if (idx > 0 && utf.keys[idx]) {
-                const pixelX = tileX * 256 + (c + 0.5) * step;
-                const pixelY = tileY * 256 + (r + 0.5) * step;
-                const latLng = map.unproject([pixelX, pixelY], z);
-                points.push([latLng.lat, latLng.lng]);
-            }
-        }
-    }
-    return points;
-}
-
-function computeConvexHull(latLngs) {
-    const pts = [...latLngs].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-    if (pts.length <= 2) return pts;
-
-    const cross = (o, a, b) =>
-        (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]);
-
-    const lower = [];
-    for (const p of pts) {
-        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
-            lower.pop();
-        }
-        lower.push(p);
-    }
-
-    const upper = [];
-    for (let i = pts.length - 1; i >= 0; i--) {
-        const p = pts[i];
-        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
-            upper.pop();
-        }
-        upper.push(p);
-    }
-
-    lower.pop();
-    upper.pop();
-    return lower.concat(upper);
+    L.tileLayer(getInatTileUrl('', 'green'), { opacity: 0.85 }).addTo(map);
 }
 
 function setupMapParams(config) {
     let api_params = '';
 
-    api_params += '?project_id=' + config.project;
+    api_params += '?project_id='+config.project;
 
-    const activeTaxon = getTaxonId(appState) || getMenuId(appState) || config.defaultTaxonId;
-    if (activeTaxon) {
-        api_params += '&taxon_id=' + activeTaxon;
+    if( getTaxonId(appState) ) {
+        api_params += '&taxon_id=' + getTaxonId(appState); 
+    } else {
+        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
     }
 
-    if (getFilter(appState)) {
+    if( getFilter(appState) ) {
         api_params += getFilter(appState);
     } else {
-        if (config.countsAPIParams) { api_params += config.countsAPIParams; }
+        if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
     }
 
-    if (config.fieldName) {
-        api_params += '&field:' + config.fieldName + '=' + (config.fieldValue || '');
+    if( config.fieldName ) {
+        api_params += '&field:'+config.fieldName+'='+(config.fieldValue||'');  // should change to generic filter?
     }
 
-    if (config.obsAPIParams) {
+    if( config.obsAPIParams ) {
         api_params += config.obsAPIParams;
     }
-
+    
     return api_params;
 }
 </script>
