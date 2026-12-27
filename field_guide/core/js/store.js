@@ -191,6 +191,7 @@ function clearForSpeciesCountsParams(state) {
         hide_dash: state?.hide_dash || '',
         theme:     state?.theme || '',
         outlinks:  state?.outlinks || '',
+        filter:    state?.filter || '',
         menu_id:   state?.menu_id || '',
         menu_name: state?.menu_name || ''
     });
