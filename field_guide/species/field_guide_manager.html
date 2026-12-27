@@ -30,16 +30,16 @@
 .project-tile {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
+    align-items: center;
     text-align: center;
     text-decoration: none;
     border-radius: 6px;
     border: 1px solid var(--color-border, #ccc);
     background-color: var(--color-card-bg, #ffffff);
     color: var(--color-text, #222222);
-    padding: 0 0 6px 0;
-    overflow: hidden;
+    padding: 5px;
     min-width: 0;
+    height: auto;
     box-sizing: border-box;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -57,9 +57,9 @@
     aspect-ratio: 1 / 1;
     height: auto;
     object-fit: cover;
+    border-radius: 4px;
     margin: 0 0 6px 0;
     padding: 0;
-    border-radius: 0;
     display: block;
 }
 
@@ -68,14 +68,14 @@
     font-size: 0.85rem;
     line-height: 1.2;
     word-break: break-word;
-    padding: 0 4px;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
 }
 
 .project-tile-sub {
     font-size: 0.72rem;
-    opacity: 0.8;
-    padding: 0 4px;
+    line-height: 1.2;
+    opacity: 0.85;
+    padding-bottom: 2px;
 }
 
 .project-tile.is-disabled {
@@ -140,7 +140,8 @@ function renderProjectTiles(entries) {
     entries.forEach(entry => {
         const cleanParam = (entry.json_config || '').replace(/^\/+/, '').replace(/\.json$/i, '');
         const titleText  = entry.study_title || entry.apiProject?.title || `Project ${entry.project}`;
-        const iconUrl    = entry.apiProject?.icon || entry.apiProject?.header_image_url || DEFAULT_PROJECT_ICON;
+        const rawIcon = entry.apiProject?.icon_url || entry.apiProject?.icon || entry.apiProject?.header_image_url || DEFAULT_PROJECT_ICON;
+        const iconUrl = rawIcon.replace(/\/(thumb|span2|small)\./i, '/medium.');
 
         let tile;
         if (entry.configExists && cleanParam) {
@@ -202,7 +203,7 @@ async function gatherResources() {
         let projectMap = new Map();
 
         if (projectIds.length > 0) {
-            const projectsUrl = 'https://api.inaturalist.org/v2/projects/' + projectIds.join(',') + '?fields=(id:!t,title:!t,icon:!t,header_image_url:!t)';
+            const projectsUrl = 'https://api.inaturalist.org/v2/projects/' + projectIds.join(',') + '?fields=(id:!t,title:!t,icon:!t,icon_url:!t,header_image_url:!t)';
             const projectData = await apiFetch(projectsUrl);
             if (Array.isArray(projectData?.results)) {
                 projectData.results.forEach(p => projectMap.set(String(p.id), p));
