@@ -133,21 +133,134 @@ function initLeafletMap(config) {
 
     const mapParams = setupMapParams(config);
 
-    // 1. Native taxon range layer (renders when a single taxon is selected)
-    const activeTaxonId = getTaxonId(appState) || getMenuId(appState) || config.defaultTaxonId;
-    if (activeTaxonId) {
-        const rangeTileUrl = buildUrl([
-            protocol, iNatDomain, "/v1/taxon_ranges/", encodeURIComponent(activeTaxonId), "/{z}/{x}/{y}.png?color=green"
-        ]);
-        L.tileLayer(rangeTileUrl, { opacity: 0.45 }).addTo(map);
-    }
-
-    // 2. Individual observation points rendered on top
+    // Individual observation points
     const pointsTileUrl = buildUrl([
         protocol, iNatDomain, "/v1/points/{z}/{x}/{y}.png", mapParams,
         "&color=", encodeURIComponent('green')
     ]);
     L.tileLayer(pointsTileUrl, { opacity: 0.9 }).addTo(map);
+
+    // Range polygon built directly from iNaturalist UTFGrid tiles (0 API transactions)
+    let rangeLayer = L.polygon([], {
+        color: '#2e7d32',
+        weight: 2,
+        opacity: 0.85,
+        fillColor: '#4caf50',
+        fillOpacity: 0.18,
+        interactive: false
+    }).addTo(map);
+
+    const gridTileCache = new Map();
+
+    async function updateRangeFromVisibleTiles() {
+        const z = map.getZoom();
+        const bounds = map.getPixelBounds();
+        const tileSize = 256;
+
+        const minX = Math.floor(bounds.min.x / tileSize);
+        const maxX = Math.floor(bounds.max.x / tileSize);
+        const minY = Math.floor(bounds.min.y / tileSize);
+        const maxY = Math.floor(bounds.max.y / tileSize);
+        const maxTileIndex = Math.pow(2, z) - 1;
+
+        const requests = [];
+        for (let x = minX; x <= maxX; x++) {
+            for (let y = minY; y <= maxY; y++) {
+                if (y < 0 || y > maxTileIndex) continue;
+                const wrappedX = ((x % (maxTileIndex + 1)) + (maxTileIndex + 1)) % (maxTileIndex + 1);
+                const cacheKey = z + '/' + wrappedX + '/' + y + mapParams;
+
+                if (gridTileCache.has(cacheKey)) {
+                    requests.push(Promise.resolve(gridTileCache.get(cacheKey)));
+                } else {
+                    const gridUrl = buildUrl([
+                        protocol, iNatDomain, "/v1/grid/", z, "/", wrappedX, "/", y, ".grid.json", mapParams
+                    ]);
+                    const p = fetch(gridUrl)
+                        .then(r => r.ok ? r.json() : null)
+                        .then(utf => {
+                            const pts = extractLatLngsFromUtfGrid(utf, z, wrappedX, y, map);
+                            gridTileCache.set(cacheKey, pts);
+                            return pts;
+                        })
+                        .catch(() => []);
+                    requests.push(p);
+                }
+            }
+        }
+
+        const tilePointLists = await Promise.all(requests);
+        const allPoints = tilePointLists.flat();
+
+        if (allPoints.length >= 3) {
+            rangeLayer.setLatLngs(computeConvexHull(allPoints));
+        } else {
+            rangeLayer.setLatLngs([]);
+        }
+    }
+
+    map.on('moveend', updateRangeFromVisibleTiles);
+    updateRangeFromVisibleTiles();
+}
+
+/**
+ * Decodes occupied UTFGrid cells inside a 256x256 tile into [lat, lng] coordinates.
+ */
+function extractLatLngsFromUtfGrid(utf, z, tileX, tileY, map) {
+    if (!utf || !Array.isArray(utf.grid) || !utf.keys) return [];
+
+    const rows = utf.grid.length;
+    const cols = utf.grid[0]?.length || rows;
+    const step = 256 / rows;
+    const points = [];
+
+    for (let r = 0; r < rows; r++) {
+        const rowStr = utf.grid[r];
+        for (let c = 0; c < cols; c++) {
+            let code = rowStr.charCodeAt(c);
+            if (code >= 93) code--;
+            if (code >= 35) code--;
+            const idx = code - 32;
+
+            // idx > 0 means this cell has observation data
+            if (idx > 0 && utf.keys[idx]) {
+                const pixelX = tileX * 256 + (c + 0.5) * step;
+                const pixelY = tileY * 256 + (r + 0.5) * step;
+                const latLng = map.unproject([pixelX, pixelY], z);
+                points.push([latLng.lat, latLng.lng]);
+            }
+        }
+    }
+    return points;
+}
+
+function computeConvexHull(latLngs) {
+    const pts = [...latLngs].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    if (pts.length <= 2) return pts;
+
+    const cross = (o, a, b) =>
+        (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]);
+
+    const lower = [];
+    for (const p of pts) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+            lower.pop();
+        }
+        lower.push(p);
+    }
+
+    const upper = [];
+    for (let i = pts.length - 1; i >= 0; i--) {
+        const p = pts[i];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+            upper.pop();
+        }
+        upper.push(p);
+    }
+
+    lower.pop();
+    upper.pop();
+    return lower.concat(upper);
 }
 
 function setupMapParams(config) {
