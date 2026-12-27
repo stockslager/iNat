@@ -1,8 +1,8 @@
-<!DOCTYPE html>       
-<html lang="en">    
- 
+<!DOCTYPE html>
+<html lang="en">
+
 <head>
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />  
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="viewport" content="width=device-width, minimum-scale=1.0" />
 <meta name="apple-mobile-web-app-title" content="Species Counts" />
 <meta name="description" content="Species Counts" />
@@ -11,20 +11,36 @@
 <link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
 <link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
 <link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
-<link rel="stylesheet" type="text/css"       href="../core/css/core.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/field_guide.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" /> 
 <title>Species Counts</title>
 </head>
 
 <body>
-<script type="text/javascript"   src='../core/js/common_functions.js'> </script>
-<script type="text/javascript"   src='../core/js/store.js'> </script>
+<script type="text/javascript" src="../core/js/common_functions.js"></script>
+<script type="text/javascript" src="../core/js/store.js"></script>
+<script type="text/javascript" src="../core/js/field_guide_manager.js"></script>
+<script type="text/javascript" src="../core/js/api_fetch.js"></script>
+
 <script>
 let winurlstr         = window.location.href;
 let winurlsearchstr   = window.location.search;
-let winurlexsearchstr = winurlstr.replace(winurlsearchstr,'');
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
 let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
 
-appState       = buildStateFromParams(winurlparams);
+appState = buildStateFromParams(winurlparams);
+
+let p_theme       = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+// Dynamically load theme if ?theme= is passed in the URL
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
 
 // page & api specific constants
 const CONST_SPECIES_ALL_OBS = 'All Observations';
@@ -33,9 +49,8 @@ const CONST_SPECIES_ALL     = 'All ';
 // find the html name to pass to other pages for nav
 let path      = window.location.pathname;
 let html_name = path.substring(path.lastIndexOf('/') + 1);
- 
-function buildMenu( results, config ) {
 
+function buildMenu(results, config) {
     // Create the main navbar container
     let navbar = document.createElement('div');
     navbar.className = 'navbar v2-menu';
@@ -43,300 +58,338 @@ function buildMenu( results, config ) {
     let baseUrl = window.location.origin + window.location.pathname;
 
     let menu_name = '';
-    if( getMenuId(appState) ) {
+    if (getMenuId(appState)) {
         menu_name = config.getSubIconNameByTaxonId(config, getMenuId(appState));
-    } else if( getFilter(appState) ) {
+    } else if (getFilter(appState)) {
         console.log('filter --> ' + getFilter(appState));
         menu_name = config.getSubIconNameByFilter(config, getFilter(appState));
     } else {
         menu_name = CONST_SHOW;
     }
 
-    buildNavDDShow( navbar, menu_name, results, config, baseUrl, null, 'all described' );
+    buildNavDDShow(navbar, menu_name, results, config, baseUrl, null, 'all described');
 
     // Build the Home Link
     let homeState = clearForDashParams(appState);
     let homeUrl   = '../admin/dashboard.html';
-    buildNavHome( navbar, homeUrl, homeState );
+    buildNavHome(navbar, homeUrl, homeState);
 
     // Append the DOM nodes to the body
     faddelem('p', document.body).appendChild(navbar);
 }
 
-function buildPageForUndescribed(xobj, config) {
-   let results = xobj.results;
- 
-   if (results) {
-      let total_results = 1;  // it'll always be one because it's undescribed and we're basing it off an obs field.
-      let per_page = xobj.per_page;
-      let page_curr = xobj.page;
-      let page_max = Math.ceil(total_results/per_page);
-      let page_prev = ((page_curr>1)?page_curr-1:null);
-      let page_next = ((page_curr<page_max)?page_curr+1:null);
-      let name = '';
-      let titleText = '';
+function buildInfoRow(total_results, per_page, page_curr, page_max, title_3_element) {
+    // Info row between navbar and table (left stats box + right stack)
+    let infoRow   = faddelem('div', document.body, { className: 'info-boxes' });
+    let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
 
-      if( getMenuId(appState) ) {
-          name      = config.getSubIconNameByTaxonId(config, getMenuId(appState)) || CONST_SHOW;
-          titleText = CONST_SPECIES_ALL+capitalizeWords(name);
-      } else {
-          titleText = CONST_SHOW + ' ' + CONST_ALL;
-      }
+    let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
+    faddelem('span', leftBox, { innerText: 'plants:' });
+    faddelem('span', leftBox, { innerText: total_results.toLocaleString() });
+    faddelem('span', leftBox, { innerText: 'per page:' });
+    faddelem('span', leftBox, { innerText: per_page });
+    faddelem('span', leftBox, { innerText: 'page:' });
+    faddelem('span', leftBox, { innerText: page_curr + ' of ' + page_max });
 
-      buildMenu( results, config );
+    // Right stack: 3 rows aligned with the left stats box
+    const rightStack = faddelem('div', infoRow, { className: 'info-right-stack' });
 
-      let urlState  = appState; 
-      if( getMenuId(appState) ) {
-          urlState = setTaxonId(urlState, getMenuId(appState)); // set taxon id to menu id if a filter was chosen for say, birds.
-      } else if( config.defaultTaxonId ) {
-          titleText = CONST_SPECIES_ALL_OBS;          
-          urlState = setTaxonId(urlState, config.defaultTaxonId);
-      }
+    // Row 1 (aligns with "plants:")
+    faddelem('div', rightStack);
 
-      titleUrl = './obs_grid.html' + buildParameterList(urlState);
-
-      let title_3_element = faddelem('a', null, { href: titleUrl });
-
-      // CSS needs text inside span
-      faddelem('span', title_3_element, { textContent: titleText });
-
-      let header = buildHeader( CONST_SPECIES, total_results, per_page, page_curr, page_max, '', '', title_3_element ); 
-    
-      faddelem('p', document.body).appendChild(header);
-
-      labels = [
-            {innerText:'#'},
-            {innerText:'Photo'},
-            {innerText:'Name'}, 
-            {innerText:' '},
-      ];
-
-      let table = faddelem('table',document.body,{id:'main'});                    
-      let thead = faddelem('thead',table);
-      let hrow = faddelem('tr',thead);
-      
-      faddelems('th',hrow,labels);
-      let tbody = faddelem('tbody',table);
-
-      // just pull the first record off since we're only calling the obs endpoint for the counts.
-      let rec  = results[0];
-      let brow = faddelem('tr',tbody);
-
-      // Column: Index
-      faddelem('td', brow, { textContent: 1 });
-
-      // Column: Photo
-      buildSpeciesPhoto( brow, rec );
-
-      // Column: Name 
-      for( let i = 0; i < rec.ofvs.length; i++ ) { 
-           const ofv = rec.ofvs[i]; 
-           const ofvFieldIdStr = ofv.field_id.toString(); 
-           const ofvValue = ofv.value ?? ''; 
-           if( config.fieldId.toString() === ofv.field_id.toString() ) {
-               let tdName = faddelem('td', brow);
-               let url    = './obs_grid.html' + buildParameterList(urlState);
-
-               let a = faddelem('a', tdName, { href: url });
-    
-               // Common Name 
-               faddelem('span', a, { style: { fontSize: 'larger' }, textContent: '' });
-    
-               // Scientific Name 
-               let br = faddelem('br', a);
-               faddelem('span', a, { style: { fontStyle: 'italic' }, textContent: '(' + (ofvValue.toString().toLowerCase() || '') + ')' });
-           }
-      }
+    // Row 2 (aligns with "per page:")
+    faddelem('div', rightStack);
        
-      // Column: Count
-      faddelem('td', brow, { textContent: xobj.total_results || '' });
-
-      // buttons to go to prev or next page
-      let nav = faddelem('div',document.body,{id:'nav'});
-      (page_curr<=1)?faddelem('span',nav,{classList:'button_inactive',title:'already on first page',innerHTML:'&laquo'}):faddelem('a',nav,{classList:'button',title:'first page',id:'button_first',innerHTML:'&laquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,1)});
-      (page_prev===null)?faddelem('span',nav,{classList:'button_inactive',title:'no previous page',innerHTML:'&#8249'}):faddelem('a',nav,{classList:'button',title:'previous page',id:'button_prev',innerHTML:'&#8249',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_prev)});
-      (page_next===null)?faddelem('span',nav,{classList:'button_inactive',title:'no next page',innerHTML:'&#8250'}):faddelem('a',nav,{classList:'button',title:'next page',id:'button_next',innerHTML:'&#8250',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_next)});
-      (page_curr>=page_max)?faddelem('span',nav,{classList:'button_inactive',title:'already on last page',innerHTML:'&raquo'}):faddelem('a',nav,{classList:'button',title:'last page',id:'button_last',innerHTML:'&raquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_max)});
-   } else { 
-      faddelem('p',document.body,{innerText:'No results returned.'}); 
-   }; 
-};
-
-
-function buildPage(xobj, config) {
-   let results = xobj.results;
- 
-   if (results) {
-      let total_results = xobj.total_results;
-      let per_page = xobj.per_page;
-      let page_curr = xobj.page;
-      let page_max = Math.ceil(total_results/per_page);
-      let page_prev = ((page_curr>1)?page_curr-1:null);
-      let page_next = ((page_curr<page_max)?page_curr+1:null);
-      let name = '';
-      let titleText = '';
-
-      if( getMenuId(appState) ) {
-          name      = config.getSubIconNameByTaxonId(config, getMenuId(appState)) || CONST_SHOW;
-          titleText = CONST_SPECIES_ALL+capitalizeWords(name);
-      } else {
-          titleText = CONST_SHOW + ' ' + CONST_ALL;
-      }
-
-      buildMenu( results, config );
-
-      let urlState  = appState; 
-      if( getMenuId(appState) ) {
-          urlState = setTaxonId(urlState, getMenuId(appState)); // set taxon id to menu id if a filter was chosen for say, birds.
-      } else if( config.defaultTaxonId ) {
-          titleText = CONST_SPECIES_ALL_OBS;          
-          urlState = setTaxonId(urlState, config.defaultTaxonId);
-      }
-
-      titleUrl = './obs_grid.html' + buildParameterList(urlState);
-
-      let title_3_element = faddelem('a', null, { href: titleUrl });
-
-      // CSS needs text inside span
-      faddelem('span', title_3_element, { textContent: titleText });
-
-      let header = buildHeader( CONST_SPECIES, total_results, per_page, page_curr, page_max, '', '', title_3_element ); 
+    // Row 3 (aligns with "page:")
+    let row3Div = faddelem('div', rightStack, {
+        className: 'info-title-right'
+    });
+    let row3Span = faddelem('span', row3Div);
+    row3Span.appendChild(title_3_element);
     
-      faddelem('p', document.body).appendChild(header);
-
-      labels = [
-            {innerText:'#'},
-            {innerText:'Photo'},
-            {innerText:'Name'}, 
-            {innerText:' '},
-      ];
-
-      let table = faddelem('table',document.body,{id:'main'});                    
-      let thead = faddelem('thead',table);
-      let hrow = faddelem('tr',thead);
-      
-      faddelems('th',hrow,labels);
-      let tbody = faddelem('tbody',table);
-
-      for( let i=0; i<results.length; i++ ) {
-           let rec  = results[i];
-           let brow = faddelem('tr',tbody);
-
-           // Column: Index
-           faddelem('td', brow, { textContent: i + 1 });
-
-           // Column: Photo
-           buildSpeciesPhoto( brow, rec );
-
-           // Column: Name 
-           let urlState = setTaxonId(appState, rec.taxon.id);
-           if( rec.taxon.ancestor_ids.some(id => id == 47157) ) { urlState = setLSTaxonId(urlState, '47157'); }  // lepidoptera*/
-           let url      = './obs_grid.html' + buildParameterList(urlState);
-           buildSpeciesName( brow, rec, url );
-       
-           // Column: Count
-           faddelem('td', brow, { textContent: rec.count || '' });
-      };
-
-      // buttons to go to prev or next page
-      let nav = faddelem('div',document.body,{id:'nav'});
-      (page_curr<=1)?faddelem('span',nav,{classList:'button_inactive',title:'already on first page',innerHTML:'&laquo'}):faddelem('a',nav,{classList:'button',title:'first page',id:'button_first',innerHTML:'&laquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,1)});
-      (page_prev===null)?faddelem('span',nav,{classList:'button_inactive',title:'no previous page',innerHTML:'&#8249'}):faddelem('a',nav,{classList:'button',title:'previous page',id:'button_prev',innerHTML:'&#8249',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_prev)});
-      (page_next===null)?faddelem('span',nav,{classList:'button_inactive',title:'no next page',innerHTML:'&#8250'}):faddelem('a',nav,{classList:'button',title:'next page',id:'button_next',innerHTML:'&#8250',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_next)});
-      (page_curr>=page_max)?faddelem('span',nav,{classList:'button_inactive',title:'already on last page',innerHTML:'&raquo'}):faddelem('a',nav,{classList:'button',title:'last page',id:'button_last',innerHTML:'&raquo',href:fpageurl(winurlexsearchstr,winurlparams,per_page,page_max)});
-   } else { 
-      faddelem('p',document.body,{innerText:'No results returned.'}); 
-   }; 
-};
-</script>
- 
-<script type="text/javascript"   src="../core/js/ConfigManager.js"></script>
-<script type="text/javascript"   src="../core/js/api_fetch.js"></script>
-
-<script>
-function setupAPIParams( config ) {
-   let api_params = '';
-
-   api_params += ('?project_id='+config.project);
-   //api_params += '&hrank=species';
-
-   let field_val_param = ''
-   if( config.fieldValue ) { field_val_param = config.fieldValue; }
- 
-   // filter by field (usually trail name)... should change to generic filter
-   if( config.fieldName ) { api_params += '&field:'+config.fieldName+'='+field_val_param; }
-
-   // default these to what's in the config even though the state sometimes
-   // holds the same attributes for other components.
-   if( config.userId          ) { api_params += '&user_id='  + config.userId; }
-   if( config.defaultPlaceId  ) { api_params += '&place_id=' + config.defaultPlaceId; }  
-
-   if( getFilter(appState) ) {
-       api_params += getFilter(appState);
-   } else {
-       if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
-   }
-
-   if( getMenuId(appState) ) {
-       api_params += getMenuIdParam(appState, '&taxon_id='); 
-   } else {
-       if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
-   }
-
-   api_params += getPageParam(appState, '&page=');
-   api_params += '&per_page='+CONST_SPECIES_COUNTS_PER_PAGE;
-
-   return api_params;
+    return infoRow;
 }
-  
-async function gatherResources() {
-  let api_base  = 'https://api.inaturalist.org/v1/observations/species_counts';
-  let json_path = json_root + getParams(appState);
 
-  // if undescribed use the obs endpoint and get the counts from the total returned 
-  // for obs with the obs_field matching the filter.
-  if( getFilter(appState) ) {
-      api_base = 'https://api.inaturalist.org/v1/observations';
-  }
- 
-  try {
-   
-      // Await the result of getObservations() and store the actual data
-      const config  = await asyncGetConfiguration( json_path, getComponent(appState) );
-      console.log('full config title: ' + config.getFullTitle());
-      console.log('config ' + JSON.stringify(config));
-      const api_params    = setupAPIParams( config );
-      const api_url       = api_base+api_params;
-      console.log('api url: ' + api_url);
-      const obs_data      = await apiFetch( api_url ); 
-     
-      // Pass the data to the buildPage function
-      if( getFilter(appState) ) {
-          buildPageForUndescribed(obs_data, config);
-      } else {
-          buildPage(obs_data, config);
-      }
+function groupUndescribedResults(results, config) {
+    const groups = new Map();
+    const targetFieldId = String(config.fieldId);
 
-    } catch (error) {
-      console.error("An error occurred:", error);
-      faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + error.message + '</span>')}); 
-      throw error;
+    for (const obs of results) {
+        const ofv = Array.isArray(obs.ofvs)
+            ? obs.ofvs.find(f => String(f.field_id) === targetFieldId)
+            : null;
+
+        const rawVal = (ofv?.value ?? '').trim();
+        if (!rawVal) continue;
+
+        const key = rawVal.toLowerCase();
+        if (!groups.has(key)) {
+            groups.set(key, {
+                label: key,
+                sampleObs: obs,
+                count: 0
+            });
+        }
+        groups.get(key).count += 1;
+    }
+
+    return Array.from(groups.values());
+}
+
+function buildPageForUndescribed(xobj, config) {
+    let results = xobj.results;
+
+    if (results && results.length > 0) {
+        const activeFilter = getFilter(appState);
+        const isWildcard   = config.isWildcardFilter(activeFilter);
+
+        const rows = isWildcard
+            ? groupUndescribedResults(results, config)
+            : [{
+                label: decodeURIComponent(activeFilter).split('=')[1]?.toLowerCase() || '',
+                sampleObs: results[0],
+                count: xobj.total_results
+            }];
+
+        let total_results = rows.length;
+        let per_page      = xobj.per_page;
+        let page_curr     = xobj.page;
+        let page_max      = Math.ceil(total_results / per_page);
+        let page_prev     = (page_curr > 1) ? page_curr - 1 : null;
+        let page_next     = (page_curr < page_max) ? page_curr + 1 : null;
+
+        let filterName = config.getSubIconNameByFilter(config, activeFilter) || CONST_SHOW;
+        let titleText  = CONST_SPECIES_ALL + capitalizeWords(filterName);
+
+        buildMenu(results, config);
+
+        let urlState = appState;
+        if (getMenuId(appState)) {
+            urlState = setTaxonId(urlState, getMenuId(appState));
+        }
+
+        let titleUrl        = './species_counts_grid.html' + buildParameterList(urlState);
+        let title_3_element = faddelem('a', null, { href: titleUrl });
+
+        // CSS needs text inside span
+        faddelem('span', title_3_element, { textContent: titleText });
+
+        buildInfoRow(total_results, per_page, page_curr, page_max, title_3_element);
+
+        let labels = [
+            { innerText: '#' },
+            { innerText: 'Photo' },
+            { innerText: 'Name' },
+            { innerText: ' ' }
+        ];
+
+        let table = faddelem('table', document.body, { id: 'main' });
+        let thead = faddelem('thead', table);
+        let hrow  = faddelem('tr', thead);
+
+        faddelems('th', hrow, labels);
+        let tbody = faddelem('tbody', table);
+
+        rows.forEach((item, idx) => {
+            let brow = faddelem('tr', tbody);
+
+            // Column: Index
+            faddelem('td', brow, { textContent: idx + 1 });
+
+            // Column: Photo
+            buildSpeciesPhoto(brow, item.sampleObs);
+
+            // Column: Name
+            let tdName = faddelem('td', brow);
+            let url    = './species_counts_grid.html' + buildParameterList(urlState);
+            let a      = faddelem('a', tdName, { href: url });
+
+            // Common Name
+            faddelem('span', a, { style: { fontSize: 'larger' }, textContent: '' });
+
+            // Scientific Name
+            faddelem('br', a);
+            faddelem('span', a, {
+                style: { fontStyle: 'italic' },
+                textContent: item.label ? '(' + item.label + ')' : ''
+            });
+
+            // Column: Count
+            faddelem('td', brow, { textContent: item.count || '' });
+        });
+
+        // buttons to go to prev or next page
+        let nav = faddelem('div', document.body, { id: 'nav' });
+        (page_curr <= 1)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo;' })
+            : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, 1) });
+        (page_prev === null)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '&#8249;' })
+            : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '&#8249;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_prev) });
+        (page_next === null)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '&#8250;' })
+            : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '&#8250;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_next) });
+        (page_curr >= page_max)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo;' })
+            : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_max) });
+    } else {
+        faddelem('p', document.body, { innerText: 'No results returned.' });
     }
 }
 
-let message = '';
-if( getComponent(appState) === COMPONENT_SPECIES ) {
-    validateSpecies(appState);
-} else {
-    validateAnimals(appState);
+function buildPage(xobj, config) {
+    let results = xobj.results;
+
+    if (results) {
+        let total_results = xobj.total_results;
+        let per_page      = xobj.per_page;
+        let page_curr     = xobj.page;
+        let page_max      = Math.ceil(total_results / per_page);
+        let page_prev     = (page_curr > 1) ? page_curr - 1 : null;
+        let page_next     = (page_curr < page_max) ? page_curr + 1 : null;
+        let name          = '';
+        let titleText     = '';
+
+        if (getMenuId(appState)) {
+            name      = config.getSubIconNameByTaxonId(config, getMenuId(appState)) || CONST_SHOW;
+            titleText = CONST_SPECIES_ALL + capitalizeWords(name);
+        } else {
+            titleText = CONST_SHOW + ' ' + CONST_ALL;
+        }
+
+        buildMenu(results, config);
+
+        let urlState = appState;
+        if (getMenuId(appState)) {
+            urlState = setTaxonId(urlState, getMenuId(appState));
+        }
+
+        let titleUrl        = './species_counts_grid.html' + buildParameterList(urlState);
+        let title_3_element = faddelem('a', null, { href: titleUrl });
+
+        // CSS needs text inside span
+        faddelem('span', title_3_element, { textContent: titleText });
+
+        buildInfoRow(total_results, per_page, page_curr, page_max, title_3_element);
+
+        let labels = [
+            { innerText: '#' },
+            { innerText: 'Photo' },
+            { innerText: 'Name' },
+            { innerText: ' ' }
+        ];
+
+        let table = faddelem('table', document.body, { id: 'main' });
+        let thead = faddelem('thead', table);
+        let hrow  = faddelem('tr', thead);
+
+        faddelems('th', hrow, labels);
+        let tbody = faddelem('tbody', table);
+
+        for (let i = 0; i < results.length; i++) {
+            let rec  = results[i];
+            let brow = faddelem('tr', tbody);
+
+            // Column: Index
+            faddelem('td', brow, { textContent: i + 1 });
+
+            // Column: Photo
+            buildSpeciesPhoto(brow, rec);
+
+            // Column: Name
+            let rowUrlState = setTaxonId(appState, rec.taxon.id);
+            if (rec.taxon.ancestor_ids && rec.taxon.ancestor_ids.some(id => id == 47157)) {
+                rowUrlState = setLSTaxonId(rowUrlState, '47157');
+            }
+            let url = './species_counts_grid.html' + buildParameterList(rowUrlState);
+            buildSpeciesName(brow, rec, url);
+
+            // Column: Count
+            faddelem('td', brow, { textContent: rec.count || '' });
+        }
+
+        // buttons to go to prev or next page
+        let nav = faddelem('div', document.body, { id: 'nav' });
+        (page_curr <= 1)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on first page', innerHTML: '&laquo;' })
+            : faddelem('a', nav, { classList: 'button', title: 'first page', id: 'button_first', innerHTML: '&laquo;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, 1) });
+        (page_prev === null)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'no previous page', innerHTML: '&#8249;' })
+            : faddelem('a', nav, { classList: 'button', title: 'previous page', id: 'button_prev', innerHTML: '&#8249;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_prev) });
+        (page_next === null)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'no next page', innerHTML: '&#8250;' })
+            : faddelem('a', nav, { classList: 'button', title: 'next page', id: 'button_next', innerHTML: '&#8250;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_next) });
+        (page_curr >= page_max)
+            ? faddelem('span', nav, { classList: 'button_inactive', title: 'already on last page', innerHTML: '&raquo;' })
+            : faddelem('a', nav, { classList: 'button', title: 'last page', id: 'button_last', innerHTML: '&raquo;', href: fpageurl(winurlexsearchstr, winurlparams, per_page, page_max) });
+    } else {
+        faddelem('p', document.body, { innerText: 'No results returned.' });
+    }
 }
- 
-if( message ) {
-    faddelem('p',document.body,{innerHTML:('<span id="error">&#9888;<br>' + message + '</span>')}); 
-} else {
-    gatherResources(); 
+
+function setupAPIParams(config) {
+    let api_params = '?project_id=' + config.project;
+
+    if( getMenuId(appState) ) {
+        api_params += getMenuIdParam(appState, '&taxon_id='); 
+    } 
+
+    if (getFilter(appState)) {
+        api_params += getFilter(appState);
+    } else if (config.countsAPIParams) {
+        api_params += config.countsAPIParams;
+    }
+
+    api_params += getPageParam(appState, '&page=');
+    api_params += '&per_page=' + CONST_SPECIES_COUNTS_PER_PAGE;
+
+    return api_params;
 }
- 
+
+async function gatherResources() {
+    const fieldGuideManager = new FieldGuideManager();
+    const isFiltered = Boolean(getFilter(appState));
+
+    let api_base = isFiltered
+        ? 'https://api.inaturalist.org/v2/observations'
+        : 'https://api.inaturalist.org/v2/observations/species_counts';
+
+    const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
+
+    if (!cleanParam) {
+        renderErrorCard('⚠️ <br>Project url param missing.');
+        throw new Error('Project url param missing.');
+    }
+
+    const json_path = json_root + cleanParam + '.json';
+    const checkedPaths = [json_path];
+
+    try {
+        const config = await fieldGuideManager.load(json_path);
+        console.log('full config title: ' + config.getFullTitle());
+        console.log('config ' + JSON.stringify(config));
+
+        const api_params  = setupAPIParams(config);
+        const fieldsParam = isFiltered ? '&fields=all' : '&fields=(taxon:all)';
+        const api_url     = api_base + api_params + fieldsParam;
+        console.log('api url: ' + api_url);
+
+        const obs_data = await apiFetch(api_url);
+
+        if (isFiltered) {
+            buildPageForUndescribed(obs_data, config);
+        } else {
+            buildPage(obs_data, config);
+        }
+    } catch (error) {
+        console.error('Config not found or unable to load species counts. Checked:', checkedPaths.join(' and '), error);
+        renderErrorCard('⚠️ <br>Unable to load plant list configuration or species counts.');
+        throw error;
+    }
+}
+
+initAppWithSplash(winurlparams, gatherResources);
+
 </script>
 </body>
 
