@@ -24,16 +24,39 @@
    gap: 8px;
 }
 
-.navbar .dropdown.nav-right {
+.right-box-stack {
    margin-left: auto;
+   display: flex;
+   flex-direction: column;
+   align-items: flex-end;
 }
 
-.navbar .dropdown.nav-right .dropdown-content {
+.theme-dropdown {
+   position: relative;
+   overflow: visible;
+}
+
+.theme-dropdown .dropbtn {
+   background-color: var(--color-alt);
+   color: var(--color-text);
+   border: 1px solid var(--color-border);
+   border-radius: 5px;
+   padding: 6px 10px;
+   font-size: 13px;
+}
+
+.theme-dropdown .dropbtn:hover,
+.theme-dropdown .dropbtn:focus {
+   background-color: var(--color-hover);
+   color: var(--color-text);
+}
+
+.theme-dropdown .dropdown-content {
    right: 0;
    left: auto;
    min-width: max-content;
 }
-    
+
 .project-grid-container {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -134,7 +157,7 @@ const AVAILABLE_THEMES = [
     { label: 'inat',    value: 'inat' },
     { label: 'light',   value: 'light' }
 ];
-    
+
 /**
  * Checks whether the target .json configuration file exists on the server.
  */
@@ -156,15 +179,19 @@ function buildMenu() {
         innerHTML: inat_home_logo + '<span>iNat Field Guides</span>'
     });
 
-    let themeDropdown = faddelem('div', navbar, {
-        className: 'dropdown nav-right'
-    });
+    faddelem('p', document.body).appendChild(navbar);
+}
 
+function buildThemeDropdown(container) {
     const currentTheme = getTheme(appState);
+
+    let themeDropdown = faddelem('div', container, {
+        className: 'dropdown theme-dropdown'
+    });
 
     faddelem('button', themeDropdown, {
         className: 'dropbtn',
-        textContent: 'Theme'
+        textContent: 'Theme ▾'
     });
 
     let ddContent = faddelem('div', themeDropdown, {
@@ -182,8 +209,18 @@ function buildMenu() {
             link.style.fontWeight = 'bold';
         }
     });
+}
 
-    faddelem('p', document.body).appendChild(navbar);
+function buildInfoRow(projectCount) {
+    let infoRow   = faddelem('div', document.body, { className: 'info-boxes' });
+    let leftGroup = faddelem('div', infoRow, { className: 'left-box-group' });
+
+    let leftBox = faddelem('div', leftGroup, { className: 'info-box info-grid' });
+    faddelem('span', leftBox, { innerText: 'guides:' });
+    faddelem('span', leftBox, { innerText: projectCount });
+
+    let rightStack = faddelem('div', infoRow, { className: 'right-box-stack' });
+    buildThemeDropdown(rightStack);
 }
 
 function renderProjectTiles(entries) {
@@ -194,9 +231,9 @@ function renderProjectTiles(entries) {
 
     entries.forEach(entry => {
         const cleanParam = (entry.json_config || '').replace(/^\/+/, '').replace(/\.json$/i, '');
-        const titleText  = entry.study_title || entry.apiProject?.title || `Project ${entry.project}`;
-        const rawIcon = entry.apiProject?.icon || entry.apiProject?.icon_url || entry.apiProject?.header_image_url || DEFAULT_PROJECT_ICON;
-        const iconUrl = rawIcon.replace(/(span1|span2|thumb|small)/i, 'original');
+        const titleText  = entry.study_title || (entry.apiProject && entry.apiProject.title) || ('Project ' + entry.project);
+        const rawIcon    = (entry.apiProject && (entry.apiProject.icon || entry.apiProject.icon_url || entry.apiProject.header_image_url)) || DEFAULT_PROJECT_ICON;
+        const iconUrl    = rawIcon.replace(/(span1|span2|thumb|small)/i, 'original');
 
         let tile;
         if (entry.configExists && cleanParam) {
@@ -238,17 +275,18 @@ function renderProjectTiles(entries) {
 
 async function gatherResources() {
     const indexPath = json_root + 'index.json';
-    console.log( 'json path ' + indexPath);
+    console.log('json path ' + indexPath);
 
     try {
         const indexRes = await fetch(indexPath);
         if (!indexRes.ok) {
-            throw new Error(`HTTP ${indexRes.status} loading ${indexPath}`);
+            throw new Error('HTTP ' + indexRes.status + ' loading ' + indexPath);
         }
         const indexList = await indexRes.json();
 
         if (!Array.isArray(indexList) || indexList.length === 0) {
             buildMenu();
+            buildInfoRow(0);
             faddelem('p', document.body, { innerText: 'No projects configured.' });
             return;
         }
@@ -260,7 +298,7 @@ async function gatherResources() {
         if (projectIds.length > 0) {
             const projectsUrl = 'https://api.inaturalist.org/v2/projects/' + projectIds.join(',') + '?fields=(id:!t,title:!t,icon:!t,icon_url:!t,header_image_url:!t)';
             const projectData = await apiFetch(projectsUrl);
-            if (Array.isArray(projectData?.results)) {
+            if (Array.isArray(projectData && projectData.results)) {
                 projectData.results.forEach(p => projectMap.set(String(p.id), p));
             }
         }
@@ -281,6 +319,7 @@ async function gatherResources() {
         );
 
         buildMenu();
+        buildInfoRow(enrichedEntries.length);
         renderProjectTiles(enrichedEntries);
     } catch (error) {
         console.error('Unable to load project index:', error);
