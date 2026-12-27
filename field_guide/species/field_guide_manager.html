@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="Field Guides" />
+<meta name="description" content="iNaturalist Field Guides" />
+<link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
+<link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../core/css/field_guide.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/modal.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" />
+<title>iNat Field Guides</title>
+
+<style>
+.project-grid-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    padding: 12px 4px 24px;
+}
+
+.project-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 6px;
+    border: 1px solid var(--color-border, #ccc);
+    background-color: var(--color-card-bg, #ffffff);
+    color: var(--color-text, #222222);
+    padding: 10px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.project-tile:not(.is-disabled):hover,
+.project-tile:not(.is-disabled):focus {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    color: var(--color-text-link, #2b6cb0);
+}
+
+.project-tile-img {
+    width: 96px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 6px;
+    margin-bottom: 8px;
+}
+
+.project-tile-title {
+    font-weight: bold;
+    font-size: 0.95rem;
+    margin-bottom: 4px;
+}
+
+.project-tile-sub {
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+.project-tile.is-disabled {
+    opacity: 0.45;
+    filter: grayscale(100%);
+    pointer-events: none;
+    cursor: default;
+}
+</style>
+</head>
+
+<body>
+<script type="text/javascript" src="../core/js/common_functions2.js"></script>
+<script type="text/javascript" src="../core/js/store2.js"></script>
+<script type="text/javascript" src="../core/js/api_fetch.js"></script>
+
+<script>
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+let p_theme           = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+if (p_theme) {
+    const cleanTheme = p_theme.replace(/\.css$/i, '');
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.type = 'text/css';
+    link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+    document.head.appendChild(link);
+}
+
+appState = buildStateFromParams(winurlparams);
+
+const DEFAULT_PROJECT_ICON = '../core/assets/plant-icon-192.png';
+
+/**
+ * Checks whether the target .json configuration file exists on the server.
+ */
+async function checkConfigExists(jsonPath) {
+    try {
+        const res = await fetch(jsonPath, { method: 'HEAD' });
+        return res.ok;
+    } catch (err) {
+        return false;
+    }
+}
+
+function buildMenu() {
+    let navbar = document.createElement('div');
+    navbar.className = 'navbar v2-menu';
+    buildNavTitle(navbar, 'iNat Field Guides');
+    faddelem('p', document.body).appendChild(navbar);
+}
+
+function renderProjectTiles(entries) {
+    let grid = faddelem('div', document.body, {
+        id: 'project-grid-container',
+        className: 'project-grid-container'
+    });
+
+    entries.forEach(entry => {
+        const cleanParam = (entry.json_config || '').replace(/^\/+/, '').replace(/\.json$/i, '');
+        const titleText  = entry.study_title || entry.apiProject?.title || `Project ${entry.project}`;
+        const iconUrl    = entry.apiProject?.icon || entry.apiProject?.header_image_url || DEFAULT_PROJECT_ICON;
+
+        let tile;
+        if (entry.configExists && cleanParam) {
+            let tileState = setParams(appState, cleanParam);
+            tileState = setComponent(tileState, 'species');
+            const targetUrl = './species_counts.html' + buildParameterList(tileState);
+
+            tile = faddelem('a', grid, {
+                className: 'project-tile',
+                href: targetUrl
+            });
+        } else {
+            tile = faddelem('div', grid, {
+                className: 'project-tile is-disabled',
+                'aria-disabled': 'true'
+            });
+        }
+
+        faddelem('img', tile, {
+            className: 'project-tile-img',
+            src: iconUrl,
+            alt: titleText,
+            loading: 'lazy'
+        });
+
+        faddelem('span', tile, {
+            className: 'project-tile-title',
+            textContent: titleText
+        });
+
+        if (!entry.configExists) {
+            faddelem('span', tile, {
+                className: 'project-tile-sub',
+                textContent: 'Coming soon'
+            });
+        }
+    });
+}
+
+async function gatherResources() {
+    const indexPath = json_root + 'index.json';
+
+    try {
+        const indexRes = await fetch(indexPath);
+        if (!indexRes.ok) {
+            throw new Error(`HTTP ${indexRes.status} loading ${indexPath}`);
+        }
+        const indexList = await indexRes.json();
+
+        if (!Array.isArray(indexList) || indexList.length === 0) {
+            buildMenu();
+            faddelem('p', document.body, { innerText: 'No projects configured.' });
+            return;
+        }
+
+        // Fetch project metadata from the iNaturalist v2 projects endpoint in a single call
+        const projectIds = indexList.map(item => item.project).filter(Boolean);
+        let projectMap = new Map();
+
+        if (projectIds.length > 0) {
+            const projectsUrl = `https://inaturalist.org{projectIds.join(',')}?fields=(id:!t,title:!t,icon:!t,header_image_url:!t)`;
+            const projectData = await apiFetch(projectsUrl);
+            if (Array.isArray(projectData?.results)) {
+                projectData.results.forEach(p => projectMap.set(String(p.id), p));
+            }
+        }
+
+        // Verify in parallel whether each project's .json file exists
+        const enrichedEntries = await Promise.all(
+            indexList.map(async (item) => {
+                const configFile = (item.json_config || '').replace(/^\/+/, '');
+                const fullJsonPath = configFile ? (json_root + configFile) : '';
+                const exists = fullJsonPath ? await checkConfigExists(fullJsonPath) : false;
+
+                return {
+                    ...item,
+                    apiProject: projectMap.get(String(item.project)) || null,
+                    configExists: exists
+                };
+            })
+        );
+
+        buildMenu();
+        renderProjectTiles(enrichedEntries);
+    } catch (error) {
+        console.error('Unable to load project index:', error);
+        renderErrorCard('⚠️ <br>Unable to load field guide index.');
+        throw error;
+    }
+}
+
+initAppWithSplash(winurlparams, gatherResources);
+</script>
+</body>
+
+</html>
