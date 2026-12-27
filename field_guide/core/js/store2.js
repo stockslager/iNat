@@ -3,9 +3,6 @@ const COMPONENT_SPECIES = 'species';
 
 let appState = {};
 
-/**
- * Parses URLSearchParams into an immutable state object.
- */
 function buildStateFromParams(urlParams) {
     const getVal = (key) => {
         const val = urlParams.get(key);
@@ -21,12 +18,12 @@ function buildStateFromParams(urlParams) {
         activity_filter: getVal('activity_filter'),
         taxon_id:        getVal('taxon_id'),
         ls_taxon_id:     getVal('ls_taxon_id'),
+        study_title:     getVal('study_title'),
         page:            getVal('page') || '1',
         hide_dash:       getVal('hide_dash'),
         theme:           getVal('theme'),
         outlinks:        getVal('outlinks'),
-        title:           getVal('title'),
-        theme:           getVal('theme')
+        title:           getVal('title')
     });
 }
 
@@ -71,6 +68,10 @@ function getLSTaxonId(state) {
     return state?.ls_taxon_id || '';
 }
 
+function getStudyTitle(state) {
+    return state?.study_title || '';
+}
+
 function getPage(state) {
     return state?.page || '1';
 }
@@ -90,10 +91,6 @@ function getTheme(state) {
 
 function getOutlinks(state) {
     return state?.outlinks || '';
-}
-
-function getTheme(state) {
-    return state?.theme || '';
 }
 
 // ==========================================
@@ -139,12 +136,16 @@ function setLSTaxonId(state, lsTaxonId) {
     return updateState(state, { ls_taxon_id: lsTaxonId ? String(lsTaxonId) : '' });
 }
 
-function setPage(state, page) {
-    return updateState(state, { page: page ? String(page) : '1' });
+function setStudyTitle(state, studyTitle) {
+    return updateState(state, { study_title: studyTitle ?? '' });
 }
 
 function setTheme(state, theme) {
     return updateState(state, { theme: theme ? String(theme) : '' });
+}
+
+function setPage(state, page) {
+    return updateState(state, { page: page ? String(page) : '1' });
 }
 
 // ==========================================
@@ -164,6 +165,7 @@ function buildParameterList(state) {
         'activity_filter',
         'taxon_id',
         'ls_taxon_id',
+        'study_title',
         'page',
         'hide_dash',
         'theme',
