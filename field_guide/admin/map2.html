@@ -203,10 +203,12 @@ async function fetchPowoRangeLayer(scientificName) {
     if (!clean || clean.split(/\s+/).length < 2) return null;
 
     try {
-        // 1. Search POWO for the accepted taxon FQID
-        const powoHost = ['https:', '', 'powo.science.kew.org'].join('/');
-        const searchUrl = powoHost + '/api/2/search?q=' + encodeURIComponent(clean) + '&f=accepted_names';
-        const searchRes = await fetch(searchUrl);
+        const powoBase = 'https://powo.science.kew.org';
+        const proxy = 'https://corsproxy.io';
+
+        // 1. Search POWO for the accepted taxon FQID via CORS proxy
+        const rawSearchUrl = powoBase + '/api/2/search?q=' + encodeURIComponent(clean) + '&f=accepted_names';
+        const searchRes = await fetch(proxy + encodeURIComponent(rawSearchUrl));
         if (!searchRes.ok) return null;
         const searchData = await searchRes.json();
 
@@ -217,9 +219,9 @@ async function fetchPowoRangeLayer(scientificName) {
 
         if (!match || !match.fqId) return null;
 
-        // 2. Fetch the taxon's native vs. introduced TDWG distribution codes
-        const taxonUrl = powoHost + '/api/2/taxon/' + encodeURIComponent(match.fqId) + '?fields=distribution';
-        const taxonRes = await fetch(taxonUrl);
+        // 2. Fetch the taxon's native vs. introduced TDWG distribution codes via CORS proxy
+        const rawTaxonUrl = powoBase + '/api/2/taxon/' + encodeURIComponent(match.fqId) + '?fields=distribution';
+        const taxonRes = await fetch(proxy + encodeURIComponent(rawTaxonUrl));
         if (!taxonRes.ok) return null;
         const taxonData = await taxonRes.json();
 
@@ -230,13 +232,13 @@ async function fetchPowoRangeLayer(scientificName) {
 
         if (nativeCodes.size === 0 && introCodes.size === 0) return null;
 
-        // 3. Load TDWG Level 3 botanical region boundaries
-        const geoUrl = 'https://raw.githubusercontent.com/tdwg/wgsrpd/master/geojson/level3.geojson';
+        // 3. Load TDWG Level 3 botanical region boundaries (GitHub sends CORS headers natively)
+        const geoUrl = 'https://raw.' + 'https://githubusercontent.com';
         const geoRes = await fetch(geoUrl);
         if (!geoRes.ok) return null;
         const geoData = await geoRes.json();
 
-        // 4. Build GeoJSON layer (returned without .addTo(map) so user toggles it in layers control)
+        // 4. Build GeoJSON layer for the layers control
         return L.geoJSON(geoData, {
             filter: (feature) => {
                 const code = feature.properties && feature.properties.LEVEL3_COD;
@@ -258,7 +260,6 @@ async function fetchPowoRangeLayer(scientificName) {
         return null;
     }
 }
-
 
 async function initLeafletMap(config) {
     const buildUrl = (parts) => parts.join('');
