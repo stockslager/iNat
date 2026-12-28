@@ -78,8 +78,9 @@ function buildBonapUrls(scientificName) {
     if (!clean) return null;
 
     const parts = clean.split(/\s+/);
+    if (parts.length < 2) return null;
+    
     const genus = parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
-    const host = 'https:bonap.net/MapGallery/county/';
 
     if (parts.length >= 2) {
         const species = parts[1].toLowerCase();
@@ -90,12 +91,6 @@ function buildBonapUrls(scientificName) {
             pageUrl: 'http://bonap.net/Napa/TaxonMaps/Genus/County/' + encodeURIComponent(genus)
         };
     }
-
-    return {
-        title: genus + ' (BONAP Genus Gallery)',
-        imgUrl: '',
-        pageUrl: 'https://bonap.net/Napa/TaxonMaps/Genus/County/' + encodeURIComponent(genus)
-    };
 }
 
 function openBonapModal(bonapData) {
