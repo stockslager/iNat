@@ -231,8 +231,7 @@ async function fetchPowoRangeLayer(scientificName) {
         if (nativeCodes.size === 0 && introCodes.size === 0) return null;
 
         // 3. Load TDWG Level 3 botanical region boundaries
-        const ghHost = ['https:', '', 'https://githubusercontent.com'].join('/');
-        const geoUrl = ghHost + '/tdwg/wgsrpd/master/geojson/level3.geojson';
+        const geoUrl = 'https://raw.githubusercontent.com/tdwg/wgsrpd/master/geojson/level3.geojson';
         const geoRes = await fetch(geoUrl);
         if (!geoRes.ok) return null;
         const geoData = await geoRes.json();
