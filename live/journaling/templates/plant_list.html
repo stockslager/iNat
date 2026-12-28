@@ -245,7 +245,7 @@ async function initEmbedWorkspace() {
     renderSavedPlants();
 
     // Batch-resolve taxon names from iNaturalist v2 /taxa/{ids}
-    const batchUrl = 'https://api.inaturalist.org/v2/taxa' + initialIds.join(',') +
+    const batchUrl = 'https://api.inaturalist.org/v2/taxa/' + initialIds.join(',') +
       '?fields=(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t))';
     try {
       const response = await fetch(batchUrl);
