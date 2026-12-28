@@ -199,13 +199,14 @@ function buildPage(config) {
 }
 
 async function fetchPowoRangeLayer(scientificName) {
+    const powoBase = 'https:powo.science.kew.org';
+    const proxy = 'https:corsproxy.io?url=';
+    const geoUrl = 'https://githubusercontent.com/tdwg/wgsrpd/master/geojson/level3.geojson';
+    
     const clean = String(scientificName || '').replace(/\([^)]*\)/g, '').trim();
     if (!clean || clean.split(/\s+/).length < 2) return null;
 
     try {
-        const powoBase = 'https://kew.org';
-        const proxy = 'https://corsproxy.io';
-
         // 1. Search POWO for the accepted taxon FQID via CORS proxy
         const rawSearchUrl = powoBase + '/api/2/search?q=' + encodeURIComponent(clean) + '&f=accepted_names';
         const searchRes = await fetch(proxy + encodeURIComponent(rawSearchUrl));
@@ -233,7 +234,6 @@ async function fetchPowoRangeLayer(scientificName) {
         if (nativeCodes.size === 0 && introCodes.size === 0) return null;
 
         // 3. Load TDWG Level 3 botanical region boundaries
-        const geoUrl = 'https://githubusercontent.com';
         const geoRes = await fetch(geoUrl);
         if (!geoRes.ok) return null;
         const geoData = await geoRes.json();
