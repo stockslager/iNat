@@ -203,7 +203,7 @@ async function fetchPowoRangeLayer(scientificName) {
     if (!clean || clean.split(/\s+/).length < 2) return null;
 
     try {
-        const powoBase = 'https://powo.science.kew.org';
+        const powoBase = 'https://kew.org';
         const proxy = 'https://corsproxy.io';
 
         // 1. Search POWO for the accepted taxon FQID via CORS proxy
@@ -232,8 +232,8 @@ async function fetchPowoRangeLayer(scientificName) {
 
         if (nativeCodes.size === 0 && introCodes.size === 0) return null;
 
-        // 3. Load TDWG Level 3 botanical region boundaries (GitHub sends CORS headers natively)
-        const geoUrl = 'https://raw.' + 'https://githubusercontent.com';
+        // 3. Load TDWG Level 3 botanical region boundaries
+        const geoUrl = 'https://githubusercontent.com';
         const geoRes = await fetch(geoUrl);
         if (!geoRes.ok) return null;
         const geoData = await geoRes.json();
@@ -260,6 +260,7 @@ async function fetchPowoRangeLayer(scientificName) {
         return null;
     }
 }
+
 
 async function initLeafletMap(config) {
     const buildUrl = (parts) => parts.join('');
