@@ -55,11 +55,32 @@
 
   <!-- Left-Side Configuration Controls -->
   <div style="overflow: hidden; min-width: 280px; padding: 16px; border: 1px solid #d0d7de; border-radius: 6px; background-color: #f6f8fa; box-sizing: border-box;">
-    <label for="theme-select" style="display: block; margin-bottom: 6px; font-size: 13px; font-weight: bold; color: #333;">Theme</label>
-    <select id="theme-select" style="width: 100%; max-width: 240px; padding: 6px 10px; font-size: 14px; color: #24292f; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;">
-      <option value="light" selected>Light</option>
-      <option value="dark">Dark</option>
-    </select>
+    <!-- Theme Selection -->
+    <div style="margin-bottom: 18px;">
+      <label for="theme-select" style="display: block; margin-bottom: 6px; font-size: 13px; font-weight: bold; color: #333;">Theme</label>
+      <select id="theme-select" style="width: 100%; max-width: 240px; padding: 6px 10px; font-size: 14px; color: #24292f; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;">
+        <option value="light" selected>Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+
+    <!-- Saved Plant IDs -->
+    <div style="margin-bottom: 18px;">
+      <div style="font-size: 13px; font-weight: bold; color: #333; margin-bottom: 6px;">Saved Plant Taxa (<code>plant_ids</code>)</div>
+      <div id="saved-plants-list" style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; padding: 8px; border: 1px solid #d0d7de; border-radius: 4px; background-color: #ffffff; font-size: 12px; color: #57606a;">
+        None selected yet.
+      </div>
+    </div>
+
+    <!-- Plant Taxa Search (iNat v2) -->
+    <div>
+      <label for="plant-search-input" style="display: block; margin-bottom: 6px; font-size: 13px; font-weight: bold; color: #333;">Search Plant Taxa</label>
+      <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+        <input type="text" id="plant-search-input" placeholder="e.g. Asclepias tuberosa or butterfly milkweed" style="flex: 1; padding: 6px 10px; font-size: 14px; color: #24292f; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;" />
+        <button type="button" id="plant-search-btn" style="cursor: pointer; padding: 6px 14px; font-size: 13px; font-weight: bold; color: #333; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;">Search</button>
+      </div>
+      <div id="plant-search-results" style="max-height: 360px; overflow-y: auto; border: 1px solid #d0d7de; border-radius: 4px; background-color: #ffffff; display: none;"></div>
+    </div>
   </div>
 
   <div style="clear: both;"></div>
@@ -75,6 +96,25 @@ appState = buildStateFromParams(winurlparams);
 
 const paramConfig = (getParams(appState) || winurlparams.get('params') || '').trim();
 const urlProjectName = (winurlparams.get('project_name') || '').trim();
+
+function parsePlantIds(input) {
+  if (!input) {
+    return [];
+  }
+  const rawList = Array.isArray(input) ? input : String(input).split(',');
+  const seen = new Set();
+  const ids = [];
+
+  rawList.forEach(function(item) {
+    const num = parseInt(String(item).trim(), 10);
+    if (!isNaN(num) && num > 0 && !seen.has(num)) {
+      seen.add(num);
+      ids.push(num);
+    }
+  });
+
+  return ids;
+}
 
 async function initEmbedWorkspace() {
   if (!paramConfig) {
@@ -116,6 +156,49 @@ async function initEmbedWorkspace() {
   const themeSelect = document.getElementById('theme-select');
   const previewMobile = document.getElementById('preview-mobile');
   const journalEmbedCode = document.getElementById('journal-embed-code');
+  const savedPlantsList = document.getElementById('saved-plants-list');
+  const searchInput = document.getElementById('plant-search-input');
+  const searchBtn = document.getElementById('plant-search-btn');
+  const searchResults = document.getElementById('plant-search-results');
+
+  // Initialize theme from incoming URL param if provided
+  const urlTheme = (winurlparams.get('theme') || '').trim().toLowerCase();
+  if (urlTheme === 'dark' || urlTheme === 'light') {
+    themeSelect.value = urlTheme;
+  }
+
+  // Track saved plants as { id, label }
+  const savedPlants = [];
+
+  function renderSavedPlants() {
+    savedPlantsList.innerHTML = '';
+    if (savedPlants.length === 0) {
+      savedPlantsList.textContent = 'None selected yet.';
+      return;
+    }
+
+    savedPlants.forEach(function(plant) {
+      const chip = document.createElement('span');
+      chip.style.cssText = 'display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; background-color: #eef1f4; border: 1px solid #c0c7ce; border-radius: 12px; color: #24292f; font-size: 12px;';
+      chip.textContent = plant.label + ' (' + plant.id + ')';
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.textContent = '×';
+      removeBtn.title = 'Remove';
+      removeBtn.style.cssText = 'cursor: pointer; border: none; background: none; font-weight: bold; color: #57606a; padding: 0 2px; font-size: 14px; line-height: 1;';
+      removeBtn.addEventListener('click', function() {
+        const idx = savedPlants.findIndex(function(p) { return p.id === plant.id; });
+        if (idx !== -1) {
+          savedPlants.splice(idx, 1);
+          renderSavedPlants();
+          updateEmbedAndPreview();
+        }
+      });
+      chip.appendChild(removeBtn);
+      savedPlantsList.appendChild(chip);
+    });
+  }
 
   function updateEmbedAndPreview() {
     const selectedTheme = themeSelect.value;
@@ -125,7 +208,13 @@ async function initEmbedWorkspace() {
     obsParams.set('hide_dash', 'yes');
     obsParams.set('theme', selectedTheme);
 
-    const mobileUrl = 'https://stockslager.github.io/iNat/live/garden/garden_list.html?' + obsParams.toString();
+    if (savedPlants.length > 0) {
+      const idList = savedPlants.map(function(p) { return p.id; }).join(',');
+      obsParams.set('plant_ids', idList);
+    }
+
+    const queryString = obsParams.toString().replace(/%2C/gi, ',');
+    const mobileUrl = 'https://github.io?' + queryString;
 
     previewMobile.src = mobileUrl;
 
@@ -138,7 +227,146 @@ async function initEmbedWorkspace() {
     journalEmbedCode.textContent = embedSnippet;
   }
 
+  async function preloadInitialPlants() {
+    const incomingIds = parsePlantIds(winurlparams.get('plant_ids'));
+    const configIds = parsePlantIds(raw.plant_ids);
+    const initialIds = incomingIds.length > 0 ? incomingIds : configIds;
+
+    if (initialIds.length === 0) {
+      return;
+    }
+
+    // Seed with ID placeholders immediately so UI and URL update right away
+    initialIds.forEach(function(id) {
+      savedPlants.push({ id: id, label: 'Taxon #' + id });
+    });
+    renderSavedPlants();
+    updateEmbedAndPreview();
+
+    // Batch-resolve taxon names from iNaturalist v2 /taxa/{ids}
+    const batchUrl = 'https://api.inaturalist.org/v2/taxa/' + initialIds.join(',') +
+      '?fields=id,name,preferred_common_name';
+    try {
+      const response = await fetch(batchUrl);
+      if (!response.ok) {
+        return;
+      }
+      const data = await response.json();
+      const results = data.results || [];
+      const nameMap = {};
+
+      results.forEach(function(taxon) {
+        nameMap[taxon.id] = taxon.preferred_common_name || taxon.name;
+      });
+
+      savedPlants.forEach(function(plant) {
+        if (nameMap[plant.id]) {
+          plant.label = nameMap[plant.id];
+        }
+      });
+
+      renderSavedPlants();
+    } catch (err) {
+      // Keep fallback Taxon #ID labels if network lookup fails
+    }
+  }
+
+  async function searchPlantTaxa() {
+    const query = searchInput.value.trim();
+    if (!query) {
+      return;
+    }
+
+    searchResults.style.display = 'block';
+    searchResults.innerHTML = '<div style="padding: 10px; font-size: 13px; color: #57606a;">Searching iNaturalist plants...</div>';
+
+    // taxon_id=47126 restricts results to Kingdom Plantae
+    const apiUrl = 'https://api.inaturalist.org/v2/taxa/' + encodeURIComponent(query) +
+      '&taxon_id=47126&per_page=15&fields=id,name,preferred_common_name,rank,default_photo.square_url';
+
+    try {
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+      const data = await response.json();
+      const results = data.results || [];
+
+      searchResults.innerHTML = '';
+
+      if (results.length === 0) {
+        searchResults.innerHTML = '<div style="padding: 10px; font-size: 13px; color: #57606a;">No matching plant taxa found.</div>';
+        return;
+      }
+
+      results.forEach(function(taxon) {
+        const row = document.createElement('div');
+        row.style.cssText = 'display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #eaeef2;';
+
+        const infoWrap = document.createElement('div');
+        infoWrap.style.cssText = 'display: flex; align-items: center; gap: 10px; min-width: 0;';
+
+        if (taxon.default_photo && taxon.default_photo.square_url) {
+          const img = document.createElement('img');
+          img.src = taxon.default_photo.square_url;
+          img.alt = taxon.name;
+          img.style.cssText = 'width: 36px; height: 36px; object-fit: cover; border-radius: 4px; flex-shrink: 0;';
+          infoWrap.appendChild(img);
+        }
+
+        const textCol = document.createElement('div');
+        textCol.style.cssText = 'min-width: 0; font-size: 13px; line-height: 1.35;';
+
+        const commonName = taxon.preferred_common_name ? taxon.preferred_common_name : taxon.name;
+        const titleEl = document.createElement('div');
+        titleEl.style.cssText = 'font-weight: bold; color: #24292f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;';
+        titleEl.textContent = commonName;
+
+        const subEl = document.createElement('div');
+        subEl.style.cssText = 'font-size: 12px; color: #57606a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;';
+        subEl.textContent = taxon.name + ' (' + (taxon.rank || 'taxon') + ' · ID: ' + taxon.id + ')';
+
+        textCol.appendChild(titleEl);
+        textCol.appendChild(subEl);
+        infoWrap.appendChild(textCol);
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        const alreadySaved = savedPlants.some(function(p) { return p.id === taxon.id; });
+        saveBtn.textContent = alreadySaved ? 'Saved' : 'Save';
+        saveBtn.disabled = alreadySaved;
+        saveBtn.style.cssText = 'cursor: pointer; padding: 4px 10px; font-size: 12px; font-weight: bold; color: #24292f; background-color: #f6f8fa; border: 1px solid #c0c7ce; border-radius: 4px; flex-shrink: 0;';
+
+        saveBtn.addEventListener('click', function() {
+          if (!savedPlants.some(function(p) { return p.id === taxon.id; })) {
+            savedPlants.push({ id: taxon.id, label: commonName });
+            renderSavedPlants();
+            updateEmbedAndPreview();
+          }
+          saveBtn.textContent = 'Saved';
+          saveBtn.disabled = true;
+        });
+
+        row.appendChild(infoWrap);
+        row.appendChild(saveBtn);
+        searchResults.appendChild(row);
+      });
+    } catch (err) {
+      searchResults.innerHTML = '<div style="padding: 10px; font-size: 13px; color: #cf222e;">Error querying iNaturalist API.</div>';
+    }
+  }
+
+  searchBtn.addEventListener('click', searchPlantTaxa);
+  searchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchPlantTaxa();
+    }
+  });
+
   themeSelect.addEventListener('change', updateEmbedAndPreview);
+
+  await preloadInitialPlants();
   updateEmbedAndPreview();
 
   // One-click clipboard copy
@@ -156,8 +384,8 @@ async function initEmbedWorkspace() {
 }
 
 initEmbedWorkspace();
+  
 </script>
 
 </body>
 </html>
-
