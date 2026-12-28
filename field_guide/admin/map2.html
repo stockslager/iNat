@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="apple-mobile-web-app-title" content="Monitoring Map" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+<meta name="description" content="Monitoring Map" />
+<link rel="apple-touch-icon" sizes="180x180" href="../core/assets/plant-icon-192.png" />
+<link rel="icon"    type="image/png"         href="../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon"    type="image/svg+xml"     href="../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../core/assets/plant_club.webmanifest" />
+<meta name="apple-mobile-web-app-capable"    content="no">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" type="text/css"       href="../core/css/leaflet.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/field_guide.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/modal.css" />
+<link rel="stylesheet" type="text/css"       href="../core/css/iphone_case.css" />
+<script type="text/javascript" src="../core/js/leaflet.js"></script>
+<title>Monitoring Map</title>
+<style>
+    html body {
+        overflow-y: hidden;
+    }
+    #main {
+        width: 100%;
+    }
+    #main > p:first-child,
+    .navbar {
+        position: relative;
+        z-index: 2000;
+        width: 100%;
+    }
+    #map {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: calc(100vh - 80px);
+        border-radius: 5px;
+        border: 1px solid var(--color-border);
+        box-sizing: border-box;
+    }
+    @media (min-width: 700px) {
+        #map {
+            height: 550px;
+        }
+    }
+    .leaflet-control-layers-toggle,
+    .leaflet-touch .leaflet-control-layers-toggle {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='12 2 2 7 12 12 22 7 12 2'/%3E%3Cpolyline points='2 17 12 22 22 17'/%3E%3Cpolyline points='2 12 12 17 22 12'/%3E%3C/svg%3E") !important;
+        background-size: 20px 20px !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+    }
+</style>
+
+</head>
+
+<body>
+<script type="text/javascript" src="../core/js/common_functions.js"></script>
+<script type="text/javascript" src="../core/js/store.js"></script>
+
+<script>
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+let p_hide_map_dash   = winurlparams.get('hide_map_dash') || 'no';
+let p_theme           = (winurlparams.get('theme') || '').trim().toLowerCase();
+
+if (p_theme) {
+   const cleanTheme = p_theme.replace(/\.css$/i, '');
+   const link = document.createElement('link');
+   link.rel = 'stylesheet';
+   link.type = 'text/css';
+   link.href = '../core/css/themes/' + encodeURIComponent(cleanTheme) + '.css';
+   document.head.appendChild(link);
+}
+
+appState = buildStateFromParams(winurlparams);
+
+function buildBonapUrls(scientificName) {
+    const clean = String(scientificName || '').replace(/\([^)]*\)/g, '').trim();
+    if (!clean) return null;
+
+    const parts = clean.split(/\s+/);
+    if (parts.length < 2) return null;
+
+    const genus = parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
+    const species = parts[1].toLowerCase();
+    const binomial = genus + ' ' + species;
+    const host = ['http:', '', 'bonap.net'].join('/');
+
+    return {
+        title: binomial + ' (BONAP County Map)',
+        imgUrl: [host, 'MapGallery', 'County', encodeURIComponent(binomial) + '.png'].join('/'),
+        pageUrl: [host, 'Napa', 'TaxonMaps', 'Genus', 'County', encodeURIComponent(genus)].join('/')
+    };
+}
+
+function openBonapModal(bonapData) {
+    let overlay = document.getElementById('bonap-modal');
+    if (!overlay) {
+        overlay = faddelem('div', document.body, {
+            id: 'bonap-modal',
+            className: 'bonap-modal-overlay'
+        });
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) overlay.classList.remove('is-open');
+        });
+    }
+
+    overlay.innerHTML = '';
+
+    const card = faddelem('div', overlay, { className: 'bonap-modal-card' });
+
+    const closeBtn = faddelem('button', card, {
+        className: 'image-modal-close',
+        innerHTML: '&times;',
+        title: 'Close'
+    });
+    closeBtn.addEventListener('click', () => {
+        overlay.classList.remove('is-open');
+    });
+
+    const header = faddelem('div', card, { className: 'bonap-modal-header' });
+    faddelem('span', header, { textContent: bonapData.title });
+
+    const body = faddelem('div', card, { className: 'bonap-modal-body' });
+
+    const img = faddelem('img', body, {
+        className: 'bonap-modal-img',
+        src: bonapData.imgUrl,
+        alt: bonapData.title
+    });
+
+    img.onerror = () => {
+        img.remove();
+        faddelem('p', body, {
+            textContent: 'County map image could not be loaded inline.'
+        });
+        faddelem('a', body, {
+            href: bonapData.pageUrl,
+            textContent: 'Open BONAP in New Tab',
+            target: '_blank',
+            rel: 'noopener noreferrer'
+        });
+    };
+
+    overlay.classList.add('is-open');
+}
+
+function buildMenu(config, container = document.body) {
+    let navbar = document.createElement('div');
+    navbar.className = 'navbar v2-menu';
+
+    if (p_hide_map_dash === 'yes') {
+        let title = (config && ((config.raw && config.raw.sub_title) || config.title)) || 'Monitoring Map';
+        buildNavTitle(navbar, title);
+        faddelem('p', container).appendChild(navbar);
+        return;
+    }
+
+    if (getOutlinks(appState) !== 'off') {
+        const activeName = (typeof getTaxonName === 'function' && getTaxonName(appState))
+            || (typeof getMenuName === 'function' && getMenuName(appState))
+            || config.studyTitle
+            || '';
+
+        const bonapData = buildBonapUrls(activeName);
+        if (bonapData && bonapData.imgUrl) {
+            const bonapLink = faddelem('a', navbar, {
+                href: bonapData.imgUrl,
+                textContent: 'Bonap'
+            });
+            bonapLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                openBonapModal(bonapData);
+            });
+        }
+    }
+
+    // Build the Home Link (uses safe relative return_to if provided, else referrer or species_counts_grid.html)
+    let rawReturnTo = winurlparams.get('return_to');
+    let isSafeRelative = rawReturnTo && !/^(https?:)?\/\//i.test(rawReturnTo);
+    let returnUrl = isSafeRelative
+        ? rawReturnTo
+        : (document.referrer && document.referrer.startsWith(window.location.origin)
+            ? new URL(document.referrer).pathname
+            : '../species/species_counts_grid.html');
+
+    buildNavHome(navbar, returnUrl, appState, config, inat_home_logo);
+
+    faddelem('p', container).appendChild(navbar);
+}
+
+function buildPage(config) {
+    let mainDiv = faddelem('div', document.body, { id: 'main' });
+    buildMenu(config, mainDiv);
+
+    let mapDiv = faddelem('div', null, { id: 'map' });
+    faddelem('p', mainDiv).appendChild(mapDiv);
+
+    initLeafletMap(config);
+}
+
+async function fetchGbifRangeLayer(scientificName) {
+    const clean = String(scientificName || '').replace(/\([^)]*\)/g, '').trim();
+    if (!clean || clean.split(/\s+/).length < 2) return null;
+
+    try {
+        const slashes = String.fromCharCode(47, 47);
+        const gbifApi = 'https:' + slashes + 'api.gbif.org';
+
+        // 1. Resolve scientific name to GBIF taxonKey (GBIF API supports CORS natively)
+        const matchRes = await fetch(gbifApi + '/v1/species/match?name=' + encodeURIComponent(clean));
+        if (!matchRes.ok) return null;
+        const matchData = await matchRes.json();
+        if (!matchData.usageKey) return null;
+
+        // 2. Return a fast, pre-rendered GBIF density/range tile layer
+        const tileUrl = gbifApi + '/v2/map/occurrence/density/{z}/{x}/{y}@1x.png?taxonKey=' + matchData.usageKey + '&style=purpleYellow.poly&bin=hex&hexPerTile=30';
+        return L.tileLayer(tileUrl, { opacity: 0.65 });
+    } catch (err) {
+        return null;
+    }
+}
+
+async function initLeafletMap(config) {
+    const buildUrl = (parts) => parts.join('');
+    const slashes = String.fromCharCode(47, 47);
+    const protocol = 'https:' + slashes;
+    const osmDomain = buildUrl(["tile", ".openstreetmap.org"]);
+    const iNatDomain = buildUrl(["tiles", ".inaturalist.org"]);
+
+    const raw = config.raw || {};
+    const centerStr = raw.map_center || config.map_center || config.mapCenter || '';
+    const centerParams = new URLSearchParams(centerStr.replace(/^[?&]/, ''));
+
+    // center over north america
+    const lat  = parseFloat(centerParams.get('centerlat')) || 39.8;
+    const lng  = parseFloat(centerParams.get('centerlng')) || -98.6;
+    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 10) || 3;
+
+    const map = L.map('map').setView([lat, lng], zoom);
+    document.getElementById('map').removeAttribute('tabindex');
+
+    const baseMapUrl = protocol + osmDomain + "/{z}/{x}/{y}.png";
+    L.tileLayer(baseMapUrl, {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    function getInatTileUrl(lifeStage, colorHex) {
+        return protocol + iNatDomain + "/v1/points/{z}/{x}/{y}.png" + setupMapParams(config)
+            + lifeStage
+            + "&color=" + encodeURIComponent(colorHex);
+    }
+
+    // Active project observations layer
+    const obsPointsLayer = L.tileLayer(getInatTileUrl('', 'green'), { opacity: 0.85 }).addTo(map);
+
+    // Additional ecological & comparison overlays (unchecked by default inside layers control)
+    const activeTaxonId = getTaxonId(appState) || getMenuId(appState) || config.defaultTaxonId || '';
+    const overlays = {
+        "Project Obs": obsPointsLayer
+    };
+
+    if (activeTaxonId) {
+        const allInatUrl = protocol + iNatDomain + "/v1/points/{z}/{x}/{y}.png?taxon_id="
+            + encodeURIComponent(activeTaxonId)
+            + "&color=orange";
+        overlays["All iNat Obs"] = L.tileLayer(allInatUrl, { opacity: 0.7 });
+    }
+
+    const epaUrl = protocol + 'gaftp.epa.gov/EPADataCommons/ORD/Ecoregions/us/Eco_Level_III_US/{z}/{y}/{x}.png';
+    overlays["EPA Ecoregions"] = L.tileLayer(epaUrl, { opacity: 0.45 });
+
+    const usgsHydroUrl = protocol + 'basemap.nationalmap.gov/arcgis/rest/services/USGSHydroCached/MapServer/tile/{z}/{y}/{x}';
+    overlays["USGS Hydro"] = L.tileLayer(usgsHydroUrl, { opacity: 0.55 });
+
+    const layerControl = L.control.layers(null, overlays, { collapsed: true }).addTo(map);
+
+    // Check if a species name is active and append the GBIF overlay to the layers control
+    const activeTaxonName = (typeof getTaxonName === 'function' && getTaxonName(appState)) || '';
+    if (activeTaxonName) {
+        const gbifRangeLayer = await fetchGbifRangeLayer(activeTaxonName);
+        if (gbifRangeLayer) {
+            layerControl.addOverlay(gbifRangeLayer, "GBIF Range");
+        }
+    }
+}
+
+function setupMapParams(config) {
+    let api_params = '';
+
+    api_params += '?project_id=' + config.project;
+
+    if (getTaxonId(appState)) {
+        api_params += '&taxon_id=' + getTaxonId(appState);
+    } else {
+        if (config.defaultTaxonId) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+    }
+
+    if (getFilter(appState)) {
+        api_params += getFilter(appState);
+    } else {
+        if (config.countsAPIParams) { api_params += config.countsAPIParams; }
+    }
+
+    if (config.fieldName) {
+        api_params += '&field:' + config.fieldName + '=' + (config.fieldValue || '');
+    }
+
+    if (config.obsAPIParams) {
+        api_params += config.obsAPIParams;
+    }
+
+    return api_params;
+}
+</script>
+
+<script type="text/javascript" src="../core/js/field_guide_manager.js"></script>
+<script type="text/javascript" src="../core/js/api_fetch.js"></script>
+
+<script>
+async function gatherResources() {
+   const fieldGuideManager = new FieldGuideManager();
+   const cleanParam = getParams(appState).replace(/^\/+/, '').replace(/\.json$/i, '');
+
+   if (!cleanParam) {
+      renderErrorCard('⚠️ <br>Project url param missing.');
+      throw new Error('Project url param missing.');
+   }
+
+   const json_path = json_root + cleanParam + '.json';
+
+   try {
+      const config = await fieldGuideManager.load(json_path);
+      buildPage(config);
+   } catch (error) {
+      console.error('Config not found or unable to load map. Checked:', json_path, error);
+      renderErrorCard('⚠️ <br>Unable to load project configuration.');
+      throw error;
+   }
+}
+
+initAppWithSplash(winurlparams, gatherResources);
+</script>
+</body>
+</html>
