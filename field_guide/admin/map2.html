@@ -227,35 +227,64 @@ async function fetchGbifRangeLayer(scientificName) {
 }
 
 async function fetchEpaEcoregionsLayer() {
+    const geoPath = json_root + 'epa_ecoregions_l3.json';
     try {
-        const res = await fetch('../core/json/epa_ecoregions_l3.json');
-        if (!res.ok) return null;
+        const res = await fetch(geoPath);
+        if (!res.ok) {
+            console.warn('EPA Ecoregions file not found at:', geoPath, res.status);
+            return null;
+        }
         const geoData = await res.json();
+
+        const getProp = (props, keys) => {
+            if (!props) return '';
+            for (const k of keys) {
+                if (props[k] !== undefined && props[k] !== null && props[k] !== '') return props[k];
+                const lowerMatch = Object.keys(props).find(pk => pk.toLowerCase() === k.toLowerCase());
+                if (lowerMatch && props[lowerMatch] !== '') return props[lowerMatch];
+            }
+            return '';
+        };
 
         return L.geoJSON(geoData, {
             style: (feature) => {
-                const code = parseInt(feature.properties && feature.properties.US_L3CODE, 10) || 1;
-                const hue = (code * 47) % 360;
+                const rawCode = getProp(feature.properties, ['NA_L3CODE', 'US_L3CODE', 'L3_KEY', 'CODE', 'ID']);
+                const numCode = parseInt(String(rawCode).replace(/\D/g, ''), 10) || 1;
+                const hue = (numCode * 47) % 360;
                 return {
-                    color: '#444444',
-                    weight: 1,
-                    fillColor: 'hsl(' + hue + ', 55%, 55%)',
-                    fillOpacity: 0.25
+                    color: '#333333',
+                    weight: 1.2,
+                    fillColor: 'hsl(' + hue + ', 60%, 50%)',
+                    fillOpacity: 0.3
                 };
             },
             onEachFeature: (feature, layer) => {
-                const name = feature.properties && feature.properties.US_L3NAME;
-                const code = feature.properties && feature.properties.US_L3CODE;
+                const name   = getProp(feature.properties, ['NA_L3NAME', 'US_L3NAME', 'L3_NAME', 'NAME']);
+                const code   = getProp(feature.properties, ['NA_L3CODE', 'US_L3CODE', 'L3_KEY']);
+                const level2 = getProp(feature.properties, ['NA_L2NAME']);
+
                 if (name) {
-                    layer.bindPopup('<strong>Ecoregion ' + (code || '') + ':</strong> ' + name);
+                    let html = code
+                        ? '<strong>Ecoregion ' + code + ':</strong> ' + name
+                        : '<strong>' + name + '</strong>';
+                    if (level2) {
+                        html += '<br><span style="font-size: 0.85em; opacity: 0.85;">' + level2 + '</span>';
+                    }
+                    layer.bindPopup(html);
                 }
+
+                layer.on({
+                    mouseover: (e) => e.target.setStyle({ weight: 2.5, fillOpacity: 0.45 }),
+                    mouseout: (e) => e.target.setStyle({ weight: 1.2, fillOpacity: 0.3 })
+                });
             }
         });
     } catch (err) {
+        console.warn('Error loading EPA Ecoregions:', err);
         return null;
     }
 }
-    
+
 async function initLeafletMap(config) {
     const buildUrl = (parts) => parts.join('');
     const slashes = String.fromCharCode(47, 47);
@@ -307,13 +336,14 @@ async function initLeafletMap(config) {
     overlays["USGS Hydro"] = L.tileLayer(usgsHydroUrl, { opacity: 0.55 });
 
     const layerControl = L.control.layers(null, overlays, { collapsed: true }).addTo(map);
-    
+
+    // Append North American EPA Level III Ecoregions overlay
     const epaLayer = await fetchEpaEcoregionsLayer();
     if (epaLayer) {
         layerControl.addOverlay(epaLayer, "EPA Ecoregions");
     }
 
-    // Check if a species name is active and append the GBIF overlay to the layers control
+    // Append GBIF density/range overlay when viewing a species
     const activeTaxonName = (typeof getTaxonName === 'function' && getTaxonName(appState)) || '';
     if (activeTaxonName) {
         const gbifRangeLayer = await fetchGbifRangeLayer(activeTaxonName);
