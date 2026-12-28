@@ -91,7 +91,6 @@ async function buildPage(manifestData) {
       const rawConfig = await cfgResponse.json();
       const hasPlantIds = !!(rawConfig.plant_ids && String(rawConfig.plant_ids).trim());
       const studyTitle = (rawConfig.study_title || '').trim();
-      const isInteractions = studyTitle.toLowerCase() === 'interactions';
 
       let linksAdded = 0;
 
@@ -110,7 +109,7 @@ async function buildPage(manifestData) {
          linksAdded++;
       }
 
-      if (isInteractions && paramVal) {
+      if (paramVal) {
          const tableUrl = templateBase + 'obs_table_config.html'
                                        + '?params=' + encodeURIComponent(paramVal)
                                        + '&project_name=' + encodeURIComponent(projectName)
