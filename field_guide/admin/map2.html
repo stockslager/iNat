@@ -198,69 +198,27 @@ function buildPage(config) {
     initLeafletMap(config);
 }
 
-async function fetchPowoRangeLayer(scientificName) {
-    const powoBase = 'https://powo.science.kew.org';
-    const proxy = 'https://corsproxy.io?url=';
-    const geoUrl = 'https://raw.githubusercontent.com/tdwg/wgsrpd/master/geojson/level3.geojson';
-    
+async function fetchGbifRangeLayer(scientificName) {
     const clean = String(scientificName || '').replace(/\([^)]*\)/g, '').trim();
     if (!clean || clean.split(/\s+/).length < 2) return null;
 
     try {
-        // 1. Search POWO for the accepted taxon FQID via CORS proxy
-        const rawSearchUrl = powoBase + '/api/2/search?q=' + encodeURIComponent(clean) + '&f=accepted_names';
-        const searchRes = await fetch(proxy + encodeURIComponent(rawSearchUrl));
-        if (!searchRes.ok) return null;
-        const searchData = await searchRes.json();
+        const slashes = String.fromCharCode(47, 47);
+        const gbifApi = 'https:' + slashes + 'api.gbif.org';
 
-        const results = searchData.results || [];
-        const match = results.find(
-            r => r.name && r.name.toLowerCase() === clean.toLowerCase()
-        ) || results[0];
+        // 1. Resolve scientific name to GBIF taxonKey (GBIF API supports CORS natively)
+        const matchRes = await fetch(gbifApi + '/v1/species/match?name=' + encodeURIComponent(clean));
+        if (!matchRes.ok) return null;
+        const matchData = await matchRes.json();
+        if (!matchData.usageKey) return null;
 
-        if (!match || !match.fqId) return null;
-
-        // 2. Fetch the taxon's native vs. introduced TDWG distribution codes via CORS proxy
-        const rawTaxonUrl = powoBase + '/api/2/taxon/' + encodeURIComponent(match.fqId) + '?fields=distribution';
-        const taxonRes = await fetch(proxy + encodeURIComponent(rawTaxonUrl));
-        if (!taxonRes.ok) return null;
-        const taxonData = await taxonRes.json();
-
-        const natives = (taxonData.distribution && taxonData.distribution.natives) || [];
-        const introduced = (taxonData.distribution && taxonData.distribution.introduced) || [];
-        const nativeCodes = new Set(natives.map(d => d.tdwgCode));
-        const introCodes  = new Set(introduced.map(d => d.tdwgCode));
-
-        if (nativeCodes.size === 0 && introCodes.size === 0) return null;
-
-        // 3. Load TDWG Level 3 botanical region boundaries
-        const geoRes = await fetch(geoUrl);
-        if (!geoRes.ok) return null;
-        const geoData = await geoRes.json();
-
-        // 4. Build GeoJSON layer for the layers control
-        return L.geoJSON(geoData, {
-            filter: (feature) => {
-                const code = feature.properties && feature.properties.LEVEL3_COD;
-                return nativeCodes.has(code) || introCodes.has(code);
-            },
-            style: (feature) => {
-                const code = feature.properties && feature.properties.LEVEL3_COD;
-                const isNative = nativeCodes.has(code);
-                return {
-                    color: isNative ? '#2e7d32' : '#7b1fa2',
-                    weight: 1,
-                    fillColor: isNative ? '#4caf50' : '#9c27b0',
-                    fillOpacity: 0.25
-                };
-            }
-        });
+        // 2. Return a fast, pre-rendered GBIF density/range tile layer
+        const tileUrl = gbifApi + '/v2/map/occurrence/density/{z}/{x}/{y}@1x.png?taxonKey=' + matchData.usageKey + '&style=purpleYellow.poly&bin=hex&hexPerTile=30';
+        return L.tileLayer(tileUrl, { opacity: 0.65 });
     } catch (err) {
-        console.warn('Unable to load POWO range layer:', err);
         return null;
     }
 }
-
 
 async function initLeafletMap(config) {
     const buildUrl = (parts) => parts.join('');
@@ -296,14 +254,14 @@ async function initLeafletMap(config) {
 
     const obsPointsLayer = L.tileLayer(getInatTileUrl('', 'green'), { opacity: 0.85 }).addTo(map);
 
-    // Check if a species name is active and build the POWO overlay behind the layers toggle icon
+    // Check if a species name is active and build the GBIF overlay behind the layers toggle icon
     const activeTaxonName = (typeof getTaxonName === 'function' && getTaxonName(appState)) || '';
     if (activeTaxonName) {
-        const powoRangeLayer = await fetchPowoRangeLayer(activeTaxonName);
-        if (powoRangeLayer) {
+        const gbifRangeLayer = await fetchGbifRangeLayer(activeTaxonName);
+        if (gbifRangeLayer) {
             const overlays = {
                 "Observations": obsPointsLayer,
-                "POWO Range": powoRangeLayer
+                "GBIF Range": gbifRangeLayer
             };
             L.control.layers(null, overlays, { collapsed: true }).addTo(map);
         }
