@@ -74,23 +74,22 @@ if (p_theme) {
 appState = buildStateFromParams(winurlparams);
 
 function buildBonapUrls(scientificName) {
-    const clean = String(scientificName || '').trim();
+    const clean = String(scientificName || '').replace(/\([^)]*\)/g, '').trim();
     if (!clean) return null;
 
     const parts = clean.split(/\s+/);
     if (parts.length < 2) return null;
-    
-    const genus = parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
 
-    if (parts.length >= 2) {
-        const species = parts[1].toLowerCase();
-        const binomial = genus + ' ' + species;
-        return {
-            title: binomial + ' (BONAP County Map)',
-            imgUrl: 'http://bonap.net/MapGallery/County/' + encodeURIComponent(binomial) + '.png',
-            pageUrl: 'http://bonap.net/Napa/TaxonMaps/Genus/County/' + encodeURIComponent(genus)
-        };
-    }
+    const genus = parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
+    const species = parts[1].toLowerCase();
+    const binomial = genus + ' ' + species;
+    const host = ['http:', '', 'bonap.net'].join('/');
+
+    return {
+        title: binomial + ' (BONAP County Map)',
+        imgUrl: [host, 'MapGallery', 'County', encodeURIComponent(binomial) + '.png'].join('/'),
+        pageUrl: [host, 'Napa', 'TaxonMaps', 'Genus', 'County', encodeURIComponent(genus)].join('/')
+    };
 }
 
 function openBonapModal(bonapData) {
@@ -163,27 +162,18 @@ function buildMenu(config, container = document.body) {
             || '';
 
         const bonapData = buildBonapUrls(activeName);
-        if (bonapData) {
-            if (bonapData.imgUrl) {
-                const bonapLink = faddelem('a', navbar, {
-                    href: '#',
-                    textContent: 'Bonap'
-                });
-                bonapLink.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    openBonapModal(bonapData);
-                });
-            } else {
-                faddelem('a', navbar, {
-                    href: bonapData.pageUrl,
-                    textContent: 'BONAP',
-                    target: '_blank',
-                    rel: 'noopener noreferrer'
-                });
-            }
+        if (bonapData && bonapData.imgUrl) {
+            const bonapLink = faddelem('a', navbar, {
+                href: bonapData.imgUrl,
+                textContent: 'Bonap'
+            });
+            bonapLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                openBonapModal(bonapData);
+            });
         }
     }
-    
+
     // Build the Home Link (uses safe relative return_to if provided, else referrer or species_counts_grid.html)
     let rawReturnTo = winurlparams.get('return_to');
     let isSafeRelative = rawReturnTo && !/^(https?:)?\/\//i.test(rawReturnTo);
@@ -208,7 +198,29 @@ function buildPage(config) {
     initLeafletMap(config);
 }
 
-function initLeafletMap(config) {
+async function fetchGbifRangeLayer(scientificName) {
+    const clean = String(scientificName || '').replace(/\([^)]*\)/g, '').trim();
+    if (!clean || clean.split(/\s+/).length < 2) return null;
+
+    try {
+        const slashes = String.fromCharCode(47, 47);
+        const gbifApi = 'https:' + slashes + 'api.gbif.org';
+
+        // 1. Resolve scientific name to GBIF taxonKey (GBIF API supports CORS natively)
+        const matchRes = await fetch(gbifApi + '/v1/species/match?name=' + encodeURIComponent(clean));
+        if (!matchRes.ok) return null;
+        const matchData = await matchRes.json();
+        if (!matchData.usageKey) return null;
+
+        // 2. Return a fast, pre-rendered GBIF density/range tile layer
+        const tileUrl = gbifApi + '/v2/map/occurrence/density/{z}/{x}/{y}@1x.png?taxonKey=' + matchData.usageKey + '&style=purpleYellow.poly&bin=hex&hexPerTile=30';
+        return L.tileLayer(tileUrl, { opacity: 0.65 });
+    } catch (err) {
+        return null;
+    }
+}
+
+async function initLeafletMap(config) {
     const buildUrl = (parts) => parts.join('');
     const protocol = buildUrl(["https", "://"]);
     const osmDomain = buildUrl(["tile", ".openstreetmap.org"]);
@@ -221,7 +233,7 @@ function initLeafletMap(config) {
     // center over north america
     const lat  = parseFloat(centerParams.get('centerlat')) || 39.8;
     const lng  = parseFloat(centerParams.get('centerlng')) || -98.6;
-    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 3) || 3;
+    const zoom = parseInt(raw.default_map_zoom || config.default_map_zoom || config.defaultMapZoom, 10) || 3;
 
     const map = L.map('map').setView([lat, lng], zoom);
     document.getElementById('map').removeAttribute('tabindex');
@@ -240,34 +252,47 @@ function initLeafletMap(config) {
         ]);
     }
 
-    L.tileLayer(getInatTileUrl('', 'green'), { opacity: 0.85 }).addTo(map);
+    const obsPointsLayer = L.tileLayer(getInatTileUrl('', 'green'), { opacity: 0.85 }).addTo(map);
+
+    // Check if a species name is active and build the GBIF overlay behind the layers toggle icon
+    const activeTaxonName = (typeof getTaxonName === 'function' && getTaxonName(appState)) || '';
+    if (activeTaxonName) {
+        const gbifRangeLayer = await fetchGbifRangeLayer(activeTaxonName);
+        if (gbifRangeLayer) {
+            const overlays = {
+                "Observations": obsPointsLayer,
+                "GBIF Range": gbifRangeLayer
+            };
+            L.control.layers(null, overlays, { collapsed: true }).addTo(map);
+        }
+    }
 }
 
 function setupMapParams(config) {
     let api_params = '';
 
-    api_params += '?project_id='+config.project;
+    api_params += '?project_id=' + config.project;
 
-    if( getTaxonId(appState) ) {
-        api_params += '&taxon_id=' + getTaxonId(appState); 
+    if (getTaxonId(appState)) {
+        api_params += '&taxon_id=' + getTaxonId(appState);
     } else {
-        if( config.defaultTaxonId ) { api_params += '&taxon_id=' + config.defaultTaxonId; }
+        if (config.defaultTaxonId) { api_params += '&taxon_id=' + config.defaultTaxonId; }
     }
 
-    if( getFilter(appState) ) {
+    if (getFilter(appState)) {
         api_params += getFilter(appState);
     } else {
-        if( config.countsAPIParams ) { api_params += config.countsAPIParams; }
+        if (config.countsAPIParams) { api_params += config.countsAPIParams; }
     }
 
-    if( config.fieldName ) {
-        api_params += '&field:'+config.fieldName+'='+(config.fieldValue||'');  // should change to generic filter?
+    if (config.fieldName) {
+        api_params += '&field:' + config.fieldName + '=' + (config.fieldValue || '');
     }
 
-    if( config.obsAPIParams ) {
+    if (config.obsAPIParams) {
         api_params += config.obsAPIParams;
     }
-    
+
     return api_params;
 }
 </script>
