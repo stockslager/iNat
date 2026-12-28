@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, minimum-scale=1.0" />
+<meta name="apple-mobile-web-app-title" content="Configure Plant List" />
+<meta name="description" content="Configure Plant List" />
+<link rel="apple-touch-icon" sizes="180x180" href="../../core/assets/plant-icon-192.png" />
+<link rel="icon" type="image/png"            href="../../core/assets/plant-icon-96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml"        href="../../core/assets/plant-icon-96.svg" />
+<link rel="shortcut icon"                    href="../../core/assets/plant-club.ico" />
+<link rel="manifest"                         href="../../core/assets/plant_club.webmanifest" />
+<link rel="stylesheet" type="text/css"       href="../../core/css/journal.css" />
+<title>Configure Plant List</title>
+<style>
+  body {
+    max-width: 1100px;
+  }
+</style>
+</head>
+
+<body>
+<script type="text/javascript" src="../../core/js/common_functions.js"></script>
+<script type="text/javascript" src="../../core/js/store.js"></script>
+<script type="text/javascript" src="../../core/js/config_manager.js"></script>
+
+<div id="embed-workspace" style="display: none;">
+  <!-- Two-Step Instructions for Journal Authors -->
+  <div style="width: 100%; margin: 0 0 12px 0; padding: 14px 16px; border: 1px solid #bce8f1; border-radius: 6px; background-color: #f4f9fd; color: #31708f; box-sizing: border-box;">
+    <strong style="display: block; margin-bottom: 6px; font-size: 14px;">How to embed this in your iNaturalist journal post:</strong>
+    <ol style="margin: 0; padding-left: 20px; line-height: 1.6;">
+      <li>Click <strong>Copy Code</strong> below.</li>
+      <li>Paste it directly into the <strong>Body</strong> box of your iNaturalist journal post and click <strong>Save</strong>, then click <strong>Preview</strong>.</li>
+      <li>If it looks and behaves ok in Preview, click <strong>Publish</strong>.</li>
+    </ol>
+  </div>
+
+  <!-- Copy-Paste Code Box for Journal Authors -->
+  <div style="width: 100%; max-width: 100%; margin: 0 0 24px 0; border: 1px solid #d0d7de; border-radius: 6px; background-color: #f6f8fa; overflow: hidden; box-sizing: border-box;">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background-color: #eef1f4; border-bottom: 1px solid #d0d7de; font-size: 13px; font-weight: bold; color: #333;">
+      <span>iNaturalist Journal Embed Code (Copy &amp; Paste)</span>
+      <button type="button" id="copy-embed-btn" style="cursor: pointer; padding: 4px 12px; font-size: 12px; font-weight: bold; color: #333; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;">Copy Code</button>
+    </div>
+    <pre style="margin: 0; padding: 12px; overflow-x: auto; font-family: monospace; font-size: 12px; line-height: 1.45; color: #24292f; background-color: #f6f8fa;"><code id="journal-embed-code"></code></pre>
+  </div>
+
+  <!-- Live Preview Divider -->
+  <h3 style="margin: 24px 0 14px 0; padding-bottom: 6px; border-bottom: 1px solid #dddddd; color: #333333; font-size: 15px;">Live Preview</h3>
+
+  <!-- Live Side-by-Side Preview -->
+  <div style="float: right; width: 420px; max-width: 100%; height: 652px; margin: 0 0 20px 24px; border: 12px solid #222; border-radius: 40px; overflow: hidden; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); background-color: #000; box-sizing: border-box;">
+    <iframe id="preview-mobile" width="420" height="652" style="width: 100%; height: 100%; border: none; display: block;" title="Mobile Preview"></iframe>
+  </div>
+
+  <div style="overflow: hidden; min-width: 280px;">
+    <iframe id="preview-intro" width="100%" height="680" style="width: 100%; height: 680px; border: none; display: block;" title="Journal Intro"></iframe>
+  </div>
+
+  <div style="clear: both;"></div>
+</div>
+
+<script>
+let winurlstr         = window.location.href;
+let winurlsearchstr   = window.location.search;
+let winurlexsearchstr = winurlstr.replace(winurlsearchstr, '');
+let winurlparams      = new URLSearchParams(winurlsearchstr.substring(1));
+
+appState = buildStateFromParams(winurlparams);
+
+const paramConfig = (getParams(appState) || winurlparams.get('params') || '').trim();
+const urlProjectName = (winurlparams.get('project_name') || '').trim();
+
+async function initEmbedWorkspace() {
+  if (!paramConfig) {
+    const errMsg = 'Missing required URL parameter: <strong>params</strong><br><br>' +
+                   'Example: ?params=monitors&amp;project_name=Horizon';
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>' + errMsg + '</span>'
+    });
+    return;
+  }
+
+  const cleanParam = paramConfig.replace(/^\/+/, '').replace(/\.json$/i, '');
+  const jsonPath = '../../core/json/' + cleanParam + '.json';
+
+  let raw = {};
+  try {
+    const configManager = new ConfigManager();
+    const config = await configManager.load(jsonPath);
+    raw = config.raw || {};
+  } catch (err) {
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>Could not load configuration file: ' + jsonPath + '</span>'
+    });
+    return;
+  }
+
+  const projectName = urlProjectName || raw.title || '';
+  if (!projectName) {
+    const errMsg = 'Missing required URL parameter: <strong>project_name</strong> (and no title found in ' + jsonPath + ')';
+    faddelem('p', document.body, {
+      innerHTML: '<span id="error">⚠️<br><br>' + errMsg + '</span>'
+    });
+    return;
+  }
+
+  // Show workspace once config and parameters are verified
+  document.getElementById('embed-workspace').style.display = 'block';
+
+  // Build observer_counts.html URL using fields from the .json config
+  const obsParams = new URLSearchParams();
+  obsParams.set('params', cleanParam);
+  obsParams.set('hide_dash', 'yes');
+  obsParams.set('theme', 'light');
+
+  const mobileUrl = 'https://stockslager.github.io/iNat/live/garden/garden_list.html?params=monitors' + obsParams.toString();
+
+  const introUrl = 'https://stockslager.github.io/iNat/live/journaling/templates/intro.html?params='
+    + encodeURIComponent(cleanParam)
+    + '&project_name='
+    + encodeURIComponent(projectName);
+
+  // Populate the live preview iframes
+  document.getElementById('preview-mobile').src = mobileUrl;
+  document.getElementById('preview-intro').src  = introUrl;
+
+  // Build and display the exact copy-paste HTML snippet
+  const embedSnippet =
+    '<div style="float: right; width: 420px; max-width: 100%; height: 652px; margin: 0 0 20px 24px; border: 12px solid #222; border-radius: 40px; overflow: hidden; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); background-color: #000; box-sizing: border-box;">\n' +
+    '  <iframe src="' + mobileUrl + '" width="420" height="652" style="width: 100%; height: 100%; border: none; display: block;" title="Mobile Preview"></iframe>\n' +
+    '</div>\n\n' +
+    '<div style="overflow: hidden; min-width: 280px;">\n' +
+    '  <iframe src="' + introUrl + '" width="100%" height="680" style="width: 100%; height: 680px; border: none; display: block;" title="Journal Intro"></iframe>\n' +
+    '</div>\n\n' +
+    '<div style="clear: both;"></div>\n\n';
+
+  document.getElementById('journal-embed-code').textContent = embedSnippet;
+
+  // One-click clipboard copy
+  document.getElementById('copy-embed-btn').addEventListener('click', function() {
+    const codeText = document.getElementById('journal-embed-code').textContent;
+    const btn = this;
+
+    navigator.clipboard.writeText(codeText).then(function() {
+      btn.textContent = 'Copied!';
+      setTimeout(function() {
+        btn.textContent = 'Copy Code';
+      }, 2000);
+    });
+  });
+}
+
+initEmbedWorkspace();
+</script>
+
+</body>
+</html>
