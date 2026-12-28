@@ -17,6 +17,7 @@ function buildStateFromParams(urlParams) {
         filter:          getVal('filter'),
         activity_filter: getVal('activity_filter'),
         taxon_id:        getVal('taxon_id'),
+        taxon_name:      getVal('taxon_name') || getVal('taxonname'),
         ls_taxon_id:     getVal('ls_taxon_id'),
         study_title:     getVal('study_title'),
         page:            getVal('page') || '1',
@@ -62,6 +63,10 @@ function getActivityFilter(state) {
 
 function getTaxonId(state) {
     return state?.taxon_id || '';
+}
+
+function getTaxonName(state) {
+    return state?.taxon_name || '';
 }
 
 function getLSTaxonId(state) {
@@ -132,6 +137,10 @@ function setTaxonId(state, taxonId) {
     return updateState(state, { taxon_id: taxonId ? String(taxonId) : '' });
 }
 
+function setTaxonName(state, taxonName) {
+    return updateState(state, { taxon_name: taxonName ?? '' });
+}
+
 function setLSTaxonId(state, lsTaxonId) {
     return updateState(state, { ls_taxon_id: lsTaxonId ? String(lsTaxonId) : '' });
 }
@@ -164,6 +173,7 @@ function buildParameterList(state) {
         'filter',
         'activity_filter',
         'taxon_id',
+        'taxon_name',
         'ls_taxon_id',
         'study_title',
         'page',
@@ -205,3 +215,4 @@ function clearForDashParams(state) {
         outlinks:  state?.outlinks || ''
     });
 }
+
