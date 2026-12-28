@@ -157,21 +157,26 @@ function buildMenu(config, container = document.body) {
     }
 
     if (getOutlinks(appState) !== 'off') {
-        const activeName = (typeof getTaxonName === 'function' && getTaxonName(appState))
-            || (typeof getMenuName === 'function' && getMenuName(appState))
-            || config.studyTitle
-            || '';
+        const taxonId = getTaxonId(appState);
+        const menuId  = getMenuId(appState);
 
-        const bonapData = buildBonapUrls(activeName);
-        if (bonapData && bonapData.imgUrl) {
-            const bonapLink = faddelem('a', navbar, {
-                href: bonapData.imgUrl,
-                textContent: 'Bonap'
-            });
-            bonapLink.addEventListener('click', (e) => {
-                e.preventDefault();
-                openBonapModal(bonapData);
-            });
+        if (taxonId && taxonId !== menuId) {        
+           const activeName = (typeof getTaxonName === 'function' && getTaxonName(appState))
+               || (typeof getMenuName === 'function' && getMenuName(appState))
+               || config.studyTitle
+               || '';
+
+           const bonapData = buildBonapUrls(activeName);
+           if (bonapData && bonapData.imgUrl) {
+               const bonapLink = faddelem('a', navbar, {
+                   href: bonapData.imgUrl,
+                   textContent: 'Bonap'
+               });
+               bonapLink.addEventListener('click', (e) => {
+                   e.preventDefault();
+                   openBonapModal(bonapData);
+               });
+           }
         }
     }
 
@@ -221,6 +226,22 @@ async function fetchGbifRangeLayer(scientificName) {
     }
 }
 
+L.EpaEcoregionsLayer = L.TileLayer.extend({
+    getTileUrl: function (coords) {
+        const tileBounds = this._tileCoordsToBounds(coords);
+        const sw = L.Projection.SphericalMercator.project(tileBounds.getSouthWest());
+        const ne = L.Projection.SphericalMercator.project(tileBounds.getNorthEast());
+        const R = 6378137;
+        const bbox = [sw.x * R, sw.y * R, ne.x * R, ne.y * R].join(',');
+
+        const slashes = String.fromCharCode(47, 47);
+        const base = 'https:' + slashes + 'edg.epa.gov/arcgis/rest/services/ORD/USEPA_Ecoregions_Level_III_and_IV/MapServer/export';
+
+        return base + '?bbox=' + bbox
+            + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:0&f=image';
+    }
+});
+    
 async function initLeafletMap(config) {
     const buildUrl = (parts) => parts.join('');
     const slashes = String.fromCharCode(47, 47);
@@ -268,8 +289,7 @@ async function initLeafletMap(config) {
         overlays["All iNat Obs"] = L.tileLayer(allInatUrl, { opacity: 0.7 });
     }
 
-    const epaUrl = protocol + 'gaftp.epa.gov/EPADataCommons/ORD/Ecoregions/us/Eco_Level_III_US/{z}/{y}/{x}.png';
-    overlays["EPA Ecoregions"] = L.tileLayer(epaUrl, { opacity: 0.45 });
+    overlays["EPA Ecoregions"] = new L.EpaEcoregionsLayer('', { opacity: 0.45 });
 
     const usgsHydroUrl = protocol + 'basemap.nationalmap.gov/arcgis/rest/services/USGSHydroCached/MapServer/tile/{z}/{y}/{x}';
     overlays["USGS Hydro"] = L.tileLayer(usgsHydroUrl, { opacity: 0.55 });
