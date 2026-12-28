@@ -215,8 +215,10 @@ async function initEmbedWorkspace() {
 
     const queryString = obsParams.toString().replace(/%2C/gi, ',');
     const mobileUrl = 'https://stockslager.github.io/iNat/live/garden/garden_list.html?' + obsParams.toString();
-    
-    previewMobile.src = mobileUrl;
+
+    if (previewMobile.src !== mobileUrl) {
+      previewMobile.src = mobileUrl;
+    }
 
     const embedSnippet =
       '<div style="float: right; width: 420px; max-width: 100%; height: 652px; margin: 0 0 20px 24px; border: 12px solid #222; border-radius: 40px; overflow: hidden; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); background-color: #000; box-sizing: border-box;">\n' +
@@ -236,12 +238,11 @@ async function initEmbedWorkspace() {
       return;
     }
 
-    // Seed with ID placeholders immediately so UI and URL update right away
+    // Seed with ID placeholders immediately
     initialIds.forEach(function(id) {
       savedPlants.push({ id: id, label: 'Taxon #' + id });
     });
     renderSavedPlants();
-    updateEmbedAndPreview();
 
     // Batch-resolve taxon names from iNaturalist v2 /taxa/{ids}
     const batchUrl = 'https://api.inaturalist.org/v2/taxa/' + initialIds.join(',') +
