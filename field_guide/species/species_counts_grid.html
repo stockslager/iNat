@@ -123,7 +123,11 @@ function buildMenu(config) {
 
   const mapType = (config.raw && config.raw.map_type) || config.mapType;
   if (mapType !== 'hide') {
-      let url = '../admin/map.html' + buildParameterList(appState);
+      let mapState = appState;
+      if (getTaxonId(appState) && Array.isArray(results) && results.length > 0 && results[0].taxon && results[0].taxon.name) {
+          mapState = setTaxonName(mapState, results[0].taxon.name);
+      }
+      let url = '../admin/map.html' + buildParameterList(mapState);
       buildNavURL(navbar, url, CONST_MAP);
   }  
 
@@ -156,9 +160,10 @@ function populateObsGrid(results) {
 }
 
 function buildPage(data, config) {  
-   buildMenu(config);
-
    const results = data.results;
+
+   buildMenu(config);
+   
    if (results && results.length > 0) {
       populateObsGrid(results);
 
