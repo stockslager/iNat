@@ -245,8 +245,8 @@ async function initEmbedWorkspace() {
     renderSavedPlants();
 
     // Batch-resolve taxon names from iNaturalist v2 /taxa/{ids}
-    const batchUrl = 'https://api.inaturalist.org/v2/taxa/' + initialIds.join(',') +
-      '?fields=id,name,preferred_common_name';
+    const batchUrl = 'https://api.inaturalist.org/v2/taxa' + initialIds.join(',') +
+      '?fields=(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t))';
     try {
       const response = await fetch(batchUrl);
       if (!response.ok) {
@@ -282,8 +282,8 @@ async function initEmbedWorkspace() {
     searchResults.innerHTML = '<div style="padding: 10px; font-size: 13px; color: #57606a;">Searching iNaturalist plants...</div>';
 
     // taxon_id=47126 restricts results to Kingdom Plantae
-    const apiUrl = 'https://api.inaturalist.org/v2/taxa/' + encodeURIComponent(query) +
-      '&taxon_id=47126&per_page=15&fields=id,name,preferred_common_name,rank,default_photo.square_url';
+    const apiUrl = 'https://api.inaturalist.org/v2/taxa?q=' + encodeURIComponent(query) +
+      '&taxon_id=47126&per_page=15&fields=(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t))';
 
     try {
       const response = await fetch(apiUrl);
