@@ -89,17 +89,15 @@ async function buildPage(manifestData) {
       if (!cfgResponse.ok) throw new Error('HTTP ' + cfgResponse.status);
 
       const rawConfig = await cfgResponse.json();
-      const configs = Array.isArray(rawConfig.configurations) ? rawConfig.configurations : [];
-
-      const hasObservers = configs.some(c => (c.component || '').trim().toLowerCase() === 'observers');
-      const interactionsConfig = configs.find( c => (c.component || '').trim().toLowerCase() === 'studies' &&
-                                                    (c.study_title || '').trim().toLowerCase() === 'interactions');
+      const hasPlantIds = !!(rawConfig.plant_ids && String(rawConfig.plant_ids).trim());
+      const studyTitle = (rawConfig.study_title || '').trim();
+      const isInteractions = studyTitle.toLowerCase() === 'interactions';
 
       let linksAdded = 0;
 
-      if (hasObservers && mobileParamVal) {
+      if (hasPlantIds && paramVal) {
          const leaderboardUrl = templateBase + 'plant_monitoring.html'
-                                             + '?params=' + encodeURIComponent(mobileParamVal)
+                                             + '?params=' + encodeURIComponent(paramVal)
                                              + '&project_name=' + encodeURIComponent(projectName);
 
          const li = faddelem('li', listEl);
@@ -112,8 +110,7 @@ async function buildPage(manifestData) {
          linksAdded++;
       }
 
-      if (interactionsConfig && paramVal) {
-         const studyTitle = (interactionsConfig.study_title || '').trim();
+      if (isInteractions && paramVal) {
          const tableUrl = templateBase + 'obs_table_config.html'
                                        + '?params=' + encodeURIComponent(paramVal)
                                        + '&project_name=' + encodeURIComponent(projectName)
