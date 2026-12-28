@@ -106,33 +106,37 @@ function openBonapModal(bonapData) {
     }
 
     overlay.innerHTML = '';
+
     const card = faddelem('div', overlay, { className: 'bonap-modal-card' });
+
+    const closeBtn = faddelem('button', card, {
+        className: 'image-modal-close',
+        innerHTML: '&times;',
+        title: 'Close'
+    });
+    closeBtn.addEventListener('click', () => {
+        overlay.classList.remove('is-open');
+    });
 
     const header = faddelem('div', card, { className: 'bonap-modal-header' });
     faddelem('span', header, { textContent: bonapData.title });
 
-    const closeBtn = faddelem('button', header, {
-        className: 'bonap-modal-close',
-        innerHTML: '&times;',
-        title: 'Close'
-    });
-    closeBtn.addEventListener('click', () => overlay.classList.remove('is-open'));
+    const body = faddelem('div', card, { className: 'bonap-modal-body' });
 
-    const img = faddelem('img', card, {
+    const img = faddelem('img', body, {
         className: 'bonap-modal-img',
         src: bonapData.imgUrl,
         alt: bonapData.title
     });
 
-    // Fallback if the species has no BONAP map or browser blocks HTTP image
     img.onerror = () => {
         img.remove();
-        faddelem('p', card, {
-            textContent: 'County map image unavailable inline.'
+        faddelem('p', body, {
+            textContent: 'County map image could not be loaded inline.'
         });
-        faddelem('a', card, {
+        faddelem('a', body, {
             href: bonapData.pageUrl,
-            textContent: 'Open BONAP Genus Gallery in New Tab',
+            textContent: 'Open BONAP in New Tab',
             target: '_blank',
             rel: 'noopener noreferrer'
         });
