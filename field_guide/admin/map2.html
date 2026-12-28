@@ -78,22 +78,22 @@ function buildBonapUrls(scientificName) {
 
     const parts = clean.split(/\s+/);
     const genus = parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
-    const host = ['http:', '', 'bonap.net'].join('/');
+    const host = 'https:bonap.net/MapGallery/county/';
 
     if (parts.length >= 2) {
         const species = parts[1].toLowerCase();
         const binomial = genus + ' ' + species;
         return {
             title: binomial + ' (BONAP County Map)',
-            imgUrl: [host, 'MapGallery', 'County', encodeURIComponent(binomial) + '.png'].join('/'),
-            pageUrl: [host, 'Napa', 'TaxonMaps', 'Genus', 'County', encodeURIComponent(genus)].join('/')
+            imgUrl: 'https://bonap.net/MapGallery/County/' + encodeURIComponent(binomial) + '.png',
+            pageUrl: 'https://bonap.net/Napa/TaxonMaps/Genus/County/' + encodeURIComponent(genus)
         };
     }
 
     return {
         title: genus + ' (BONAP Genus Gallery)',
         imgUrl: '',
-        pageUrl: [host, 'Napa', 'TaxonMaps', 'Genus', 'County', encodeURIComponent(genus)].join('/')
+        pageUrl: 'https://bonap.net/Napa/TaxonMaps/Genus/County/' + encodeURIComponent(genus)
     };
 }
 
