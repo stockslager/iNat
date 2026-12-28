@@ -226,21 +226,35 @@ async function fetchGbifRangeLayer(scientificName) {
     }
 }
 
-L.EpaEcoregionsLayer = L.TileLayer.extend({
-    getTileUrl: function (coords) {
-        const tileBounds = this._tileCoordsToBounds(coords);
-        const sw = L.Projection.SphericalMercator.project(tileBounds.getSouthWest());
-        const ne = L.Projection.SphericalMercator.project(tileBounds.getNorthEast());
-        const R = 6378137;
-        const bbox = [sw.x * R, sw.y * R, ne.x * R, ne.y * R].join(',');
+async function fetchEpaEcoregionsLayer() {
+    try {
+        const res = await fetch('../core/json/epa_ecoregions_l3.geojson');
+        if (!res.ok) return null;
+        const geoData = await res.json();
 
-        const slashes = String.fromCharCode(47, 47);
-        const base = 'https:' + slashes + 'edg.epa.gov/arcgis/rest/services/ORD/USEPA_Ecoregions_Level_III_and_IV/MapServer/export';
-
-        return base + '?bbox=' + bbox
-            + '&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:0&f=image';
+        return L.geoJSON(geoData, {
+            style: (feature) => {
+                const code = parseInt(feature.properties && feature.properties.US_L3CODE, 10) || 1;
+                const hue = (code * 47) % 360;
+                return {
+                    color: '#444444',
+                    weight: 1,
+                    fillColor: 'hsl(' + hue + ', 55%, 55%)',
+                    fillOpacity: 0.25
+                };
+            },
+            onEachFeature: (feature, layer) => {
+                const name = feature.properties && feature.properties.US_L3NAME;
+                const code = feature.properties && feature.properties.US_L3CODE;
+                if (name) {
+                    layer.bindPopup('<strong>Ecoregion ' + (code || '') + ':</strong> ' + name);
+                }
+            }
+        });
+    } catch (err) {
+        return null;
     }
-});
+}
     
 async function initLeafletMap(config) {
     const buildUrl = (parts) => parts.join('');
@@ -295,6 +309,11 @@ async function initLeafletMap(config) {
     overlays["USGS Hydro"] = L.tileLayer(usgsHydroUrl, { opacity: 0.55 });
 
     const layerControl = L.control.layers(null, overlays, { collapsed: true }).addTo(map);
+    
+    const epaLayer = await fetchEpaEcoregionsLayer();
+    if (epaLayer) {
+        layerControl.addOverlay(epaLayer, "EPA Ecoregions");
+    }
 
     // Check if a species name is active and append the GBIF overlay to the layers control
     const activeTaxonName = (typeof getTaxonName === 'function' && getTaxonName(appState)) || '';
