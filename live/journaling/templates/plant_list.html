@@ -26,27 +26,6 @@
 <script type="text/javascript" src="../../core/js/config_manager.js"></script>
 
 <div id="embed-workspace" style="display: none;">
-  <!-- Two-Step Instructions for Journal Authors -->
-  <div style="width: 100%; margin: 0 0 12px 0; padding: 14px 16px; border: 1px solid #bce8f1; border-radius: 6px; background-color: #f4f9fd; color: #31708f; box-sizing: border-box;">
-    <strong style="display: block; margin-bottom: 6px; font-size: 14px;">How to embed this in your iNaturalist journal post:</strong>
-    <ol style="margin: 0; padding-left: 20px; line-height: 1.6;">
-      <li>Click <strong>Copy Code</strong> below.</li>
-      <li>Paste it directly into the <strong>Body</strong> box of your iNaturalist journal post and click <strong>Save</strong>, then click <strong>Preview</strong>.</li>
-      <li>If it looks and behaves ok in Preview, click <strong>Publish</strong>.</li>
-    </ol>
-  </div>
-
-  <!-- Copy-Paste Code Box for Journal Authors -->
-  <div style="width: 100%; max-width: 100%; margin: 0 0 24px 0; border: 1px solid #d0d7de; border-radius: 6px; background-color: #f6f8fa; overflow: hidden; box-sizing: border-box;">
-    <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background-color: #eef1f4; border-bottom: 1px solid #d0d7de; font-size: 13px; font-weight: bold; color: #333;">
-      <span>iNaturalist Journal Embed Code (Copy &amp; Paste)</span>
-      <button type="button" id="copy-embed-btn" style="cursor: pointer; padding: 4px 12px; font-size: 12px; font-weight: bold; color: #333; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;">Copy Code</button>
-    </div>
-    <pre style="margin: 0; padding: 12px; overflow-x: auto; font-family: monospace; font-size: 12px; line-height: 1.45; color: #24292f; background-color: #f6f8fa;"><code id="journal-embed-code"></code></pre>
-  </div>
-
-  <!-- Configure Plant List Divider -->
-  <h3 style="margin: 24px 0 14px 0; padding-bottom: 6px; border-bottom: 1px solid #dddddd; color: #333333; font-size: 15px;">Configure Plant List</h3>
 
   <!-- Right-Floated Mobile Preview -->
   <div style="float: right; width: 375px; max-width: 100%; height: min(667px, calc(100vh - 32px)); margin: 0 0 20px 24px; border: 12px solid #2c2c2e; border-radius: 48px; overflow: hidden; box-shadow: 0 0 0 2px #48484a, 0 14px 36px rgba(0, 0, 0, 0.55); background-color: #000; box-sizing: border-box;">
@@ -55,6 +34,7 @@
 
   <!-- Left-Side Configuration Controls -->
   <div style="overflow: hidden; min-width: 280px; padding: 16px; border: 1px solid #d0d7de; border-radius: 6px; background-color: #f6f8fa; box-sizing: border-box;">
+    <div id="toolbar-mount" style="margin: -16px -16px 16px -16px; padding: 10px 16px; border-bottom: 1px solid #d0d7de; background-color: #eef1f4;"></div>
     <!-- Theme Selection -->
     <div style="margin-bottom: 18px;">
       <label for="theme-select" style="display: block; margin-bottom: 6px; font-size: 13px; font-weight: bold; color: #333;">Theme</label>
@@ -152,6 +132,20 @@ async function initEmbedWorkspace() {
 
   // Show workspace once config and parameters are verified
   document.getElementById('embed-workspace').style.display = 'block';
+
+    const toolbarMount = document.getElementById('toolbar-mount');
+  const toolbar = faddelem('div', toolbarMount, { className: 'manager-toolbar' });
+
+  const toggleWrap = faddelem('div', toolbar, { className: 'mode-toggle' });
+  const embedBtn = faddelem('button', toggleWrap, {
+    type: 'button',
+    textContent: 'Embed in Journal',
+    className: 'active'
+  });
+  const viewBtn = faddelem('button', toggleWrap, {
+    type: 'button',
+    textContent: 'View Live'
+  });
 
   const themeSelect = document.getElementById('theme-select');
   const previewMobile = document.getElementById('preview-mobile');
