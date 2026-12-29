@@ -245,10 +245,13 @@ async function initEmbedWorkspace() {
     style: 'display: flex; align-items: center; gap: 8px; margin-left: auto;'
   });
 
+  let currentMobileUrl = '';
+  let currentEmbedSnippet = '';
+
   const embedBtn = faddelem('button', btnGroup, {
     type: 'button',
     textContent: 'Embed in Journal',
-    style: 'cursor: pointer; padding: 6px 12px; font-size: 13px; font-weight: bold; color: #ffffff; background-color: #337ab7; border: 1px solid #2e6da4; border-radius: 4px; line-height: 1.3;'
+    style: 'cursor: pointer; padding: 6px 12px; font-family: inherit; font-size: 13px; font-weight: bold; color: #ffffff; background-color: #337ab7; border: 1px solid #2e6da4; border-radius: 4px; line-height: 1.3; box-shadow: none; appearance: none;'
   });
   embedBtn.addEventListener('mouseenter', function() { embedBtn.style.backgroundColor = '#286090'; });
   embedBtn.addEventListener('mouseleave', function() { embedBtn.style.backgroundColor = '#337ab7'; });
@@ -259,15 +262,18 @@ async function initEmbedWorkspace() {
   const viewBtn = faddelem('button', btnGroup, {
     type: 'button',
     textContent: 'View Live',
-    style: 'cursor: pointer; padding: 6px 12px; font-size: 13px; font-weight: bold; color: #24292f; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px; line-height: 1.3;'
+    style: 'cursor: pointer; padding: 6px 12px; font-family: inherit; font-size: 13px; font-weight: bold; color: #24292f; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px; line-height: 1.3; box-shadow: none; appearance: none;'
   });
-  
   viewBtn.addEventListener('mouseenter', function() { viewBtn.style.backgroundColor = '#f3f4f6'; });
   viewBtn.addEventListener('mouseleave', function() { viewBtn.style.backgroundColor = '#ffffff'; });
+  viewBtn.addEventListener('click', function() {
+    if (currentMobileUrl) {
+      window.open(currentMobileUrl, '_blank', 'noopener');
+    }
+  });
 
   const themeSelect = document.getElementById('theme-select');
   const previewMobile = document.getElementById('preview-mobile');
-  const journalEmbedCode = document.getElementById('journal-embed-code');
   const savedPlantsList = document.getElementById('saved-plants-list');
   const searchInput = document.getElementById('plant-search-input');
   const searchBtn = document.getElementById('plant-search-btn');
@@ -330,18 +336,16 @@ async function initEmbedWorkspace() {
     const mobileUrl = 'https://stockslager.github.io/iNat/live/garden/garden_list.html?' + obsParams.toString();
 
     previewMobile.style.backgroundColor = frameBg;
-    if (previewMobile.src !== mobileUrl) {
-      previewMobile.src = mobileUrl;
+    if (previewMobile.src !== currentMobileUrl) {
+      previewMobile.src = currentMobileUrl;
     }
 
-    const embedSnippet =
+    currentEmbedSnippet =
       '<div style="float: right; width: 375px; max-width: 100%; height: 667px; margin: 0 0 20px 24px; border: 12px solid #2c2c2e; border-radius: 48px; overflow: hidden; box-shadow: 0 0 0 2px #48484a, 0 14px 36px rgba(0, 0, 0, 0.55); background-color: #000; box-sizing: border-box;">\n' +
-      '  <iframe src="' + mobileUrl + '" width="351" height="643" style="width: 100%; height: 100%; padding: 8px 6px; box-sizing: border-box; border: none; display: block; background-color: ' + frameBg + ';" title="Mobile Preview"></iframe>\n' +
+      '  <iframe src="' + currentMobileUrl + '" width="351" height="643" style="width: 100%; height: 100%; padding: 8px 6px; box-sizing: border-box; border: none; display: block; background-color: ' + frameBg + ';" title="Mobile Preview"></iframe>\n' +
       '</div>\n\n' +
       '<div style="clear: both;"></div>\n\n';
-
-    journalEmbedCode.textContent = embedSnippet;
-  }  
+  }
 
   async function preloadInitialPlants() {
     const incomingIds = parsePlantIds(winurlparams.get('plant_ids'));
@@ -483,19 +487,6 @@ async function initEmbedWorkspace() {
 
   await preloadInitialPlants();
   updateEmbedAndPreview();
-
-  // One-click clipboard copy
-  document.getElementById('copy-embed-btn').addEventListener('click', function() {
-    const codeText = journalEmbedCode.textContent;
-    const btn = this;
-
-    navigator.clipboard.writeText(codeText).then(function() {
-      btn.textContent = 'Copied!';
-      setTimeout(function() {
-        btn.textContent = 'Copy Code';
-      }, 2000);
-    });
-  });
 }
 
 initEmbedWorkspace();
