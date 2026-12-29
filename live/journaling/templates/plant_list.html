@@ -296,6 +296,8 @@ async function initEmbedWorkspace() {
 
   function renderSavedPlants() {
     savedPlantsList.innerHTML = '';
+    syncSearchResultRows();
+    
     if (savedPlants.length === 0) {
       savedPlantsList.textContent = 'None selected yet.';
       return;
@@ -322,8 +324,7 @@ async function initEmbedWorkspace() {
       chip.appendChild(removeBtn);
       savedPlantsList.appendChild(chip);
     });
-
-    syncSearchResultRows();
+    
   }
 
   function updateEmbedAndPreview() {
