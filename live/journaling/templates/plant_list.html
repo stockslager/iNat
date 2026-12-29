@@ -386,7 +386,7 @@ async function initEmbedWorkspace() {
 
     // Batch-resolve taxon names from iNaturalist v2 /taxa/{ids}
     const batchUrl = 'https://api.inaturalist.org/v2/taxa?id=' + initialIds.join(',') +
-      '&taxon_id=47126&fields=(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t))';
+      '&taxon_id=47126&rank=genus,species&fields=(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t))';
     try {
       const response = await fetch(batchUrl);
       if (!response.ok) {
@@ -439,7 +439,7 @@ async function initEmbedWorkspace() {
     searchResults.innerHTML = '<div style="padding: 10px; font-size: 13px; color: #57606a;">Searching iNaturalist plants...</div>';
 
     const apiUrl = 'https://api.inaturalist.org/v2/taxa?q=' + encodeURIComponent(query) +
-      '&taxon_id=47126&per_page=15&fields=(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t))';
+      '&taxon_id=47126&rank=genus,species&per_page=15&fields=(id:!t,name:!t,preferred_common_name:!t,rank:!t,default_photo:(square_url:!t))';
 
     try {
       const response = await fetch(apiUrl);
