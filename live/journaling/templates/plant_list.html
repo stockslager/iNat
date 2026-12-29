@@ -133,19 +133,38 @@ async function initEmbedWorkspace() {
   // Show workspace once config and parameters are verified
   document.getElementById('embed-workspace').style.display = 'block';
 
-    const toolbarMount = document.getElementById('toolbar-mount');
-  const toolbar = faddelem('div', toolbarMount, { className: 'manager-toolbar' });
+  // Build header bar inside the configuration panel
+  const toolbarMount = document.getElementById('toolbar-mount');
+  toolbarMount.style.display = 'flex';
+  toolbarMount.style.justifyContent = 'space-between';
+  toolbarMount.style.alignItems = 'center';
+  toolbarMount.style.flexWrap = 'wrap';
+  toolbarMount.style.gap = '10px';
 
-  const toggleWrap = faddelem('div', toolbar, { className: 'mode-toggle' });
-  const embedBtn = faddelem('button', toggleWrap, {
+  faddelem('span', toolbarMount, {
+    textContent: 'Configure Plant List',
+    style: 'font-size: 15px; font-weight: bold; color: #24292f;'
+  });
+
+  const btnGroup = faddelem('div', toolbarMount, {
+    style: 'display: flex; align-items: center; gap: 8px; margin-left: auto;'
+  });
+
+  const embedBtn = faddelem('button', btnGroup, {
     type: 'button',
     textContent: 'Embed in Journal',
-    className: 'active'
+    style: 'cursor: pointer; padding: 6px 12px; font-size: 13px; font-weight: bold; color: #ffffff; background-color: #337ab7; border: 1px solid #2e6da4; border-radius: 4px; line-height: 1.3;'
   });
-  const viewBtn = faddelem('button', toggleWrap, {
+  embedBtn.addEventListener('mouseenter', function() { embedBtn.style.backgroundColor = '#286090'; });
+  embedBtn.addEventListener('mouseleave', function() { embedBtn.style.backgroundColor = '#337ab7'; });
+
+  const viewBtn = faddelem('button', btnGroup, {
     type: 'button',
-    textContent: 'View Live'
+    textContent: 'View Live',
+    style: 'cursor: pointer; padding: 6px 12px; font-size: 13px; font-weight: bold; color: #24292f; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px; line-height: 1.3;'
   });
+  viewBtn.addEventListener('mouseenter', function() { viewBtn.style.backgroundColor = '#f3f4f6'; });
+  viewBtn.addEventListener('mouseleave', function() { viewBtn.style.backgroundColor = '#ffffff'; });
 
   const themeSelect = document.getElementById('theme-select');
   const previewMobile = document.getElementById('preview-mobile');
