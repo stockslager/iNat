@@ -347,6 +347,19 @@ async function initEmbedWorkspace() {
       '  <iframe src="' + currentMobileUrl + '" width="351" height="643" style="width: 100%; height: 100%; padding: 8px 6px; box-sizing: border-box; border: none; display: block; background-color: ' + frameBg + ';" title="Mobile Preview"></iframe>\n' +
       '</div>\n\n' +
       '<div style="clear: both;"></div>\n\n';
+
+    // Keep the configurator's own URL synced so refreshes/bookmarks preserve edits
+    const pageUrl = new URL(window.location.href);
+    pageUrl.searchParams.set('theme', selectedTheme);
+    if (savedPlants.length > 0) {
+      const idList = savedPlants.map(function(p) { return p.id; }).join(',');
+      pageUrl.searchParams.set('plant_ids', idList);
+    } else {
+      pageUrl.searchParams.delete('plant_ids');
+    }
+    const cleanPageUrl = pageUrl.toString().replace(/%2C/gi, ',');
+    window.history.replaceState(null, '', cleanPageUrl);
+
   }
 
   async function preloadInitialPlants() {
