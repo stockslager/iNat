@@ -50,7 +50,7 @@
 
   <!-- Right-Floated Mobile Preview -->
   <div style="float: right; width: 375px; max-width: 100%; height: min(667px, calc(100vh - 32px)); margin: 0 0 20px 24px; border: 12px solid #2c2c2e; border-radius: 48px; overflow: hidden; box-shadow: 0 0 0 2px #48484a, 0 14px 36px rgba(0, 0, 0, 0.55); background-color: #000; box-sizing: border-box;">
-    <iframe id="preview-mobile" width="351" height="643" style="width: 100%; height: 100%; border: none; display: block;" title="Mobile Preview"></iframe>
+    <iframe id="preview-mobile" width="351" height="643" style="width: 100%; height: 100%; padding: 8px 6px; box-sizing: border-box; border: none; display: block; background-color: #ffffff;" title="Mobile Preview"></iframe>
   </div>
 
   <!-- Left-Side Configuration Controls -->
@@ -202,6 +202,7 @@ async function initEmbedWorkspace() {
 
   function updateEmbedAndPreview() {
     const selectedTheme = themeSelect.value;
+    const frameBg = selectedTheme === 'dark' ? '#121212' : '#ffffff';
 
     const obsParams = new URLSearchParams();
     obsParams.set('params', cleanParam);
@@ -216,18 +217,19 @@ async function initEmbedWorkspace() {
     const queryString = obsParams.toString().replace(/%2C/gi, ',');
     const mobileUrl = 'https://stockslager.github.io/iNat/live/garden/garden_list.html?' + obsParams.toString();
 
+    previewMobile.style.backgroundColor = frameBg;
     if (previewMobile.src !== mobileUrl) {
       previewMobile.src = mobileUrl;
     }
 
     const embedSnippet =
       '<div style="float: right; width: 375px; max-width: 100%; height: 667px; margin: 0 0 20px 24px; border: 12px solid #2c2c2e; border-radius: 48px; overflow: hidden; box-shadow: 0 0 0 2px #48484a, 0 14px 36px rgba(0, 0, 0, 0.55); background-color: #000; box-sizing: border-box;">\n' +
-      '  <iframe src="' + mobileUrl + '" width="351" height="643" style="width: 100%; height: 100%; border: none; display: block;" title="Mobile Preview"></iframe>\n' +
+      '  <iframe src="' + mobileUrl + '" width="351" height="643" style="width: 100%; height: 100%; padding: 8px 6px; box-sizing: border-box; border: none; display: block; background-color: ' + frameBg + ';" title="Mobile Preview"></iframe>\n' +
       '</div>\n\n' +
       '<div style="clear: both;"></div>\n\n';
 
     journalEmbedCode.textContent = embedSnippet;
-  }
+  }  
 
   async function preloadInitialPlants() {
     const incomingIds = parsePlantIds(winurlparams.get('plant_ids'));
