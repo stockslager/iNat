@@ -526,8 +526,21 @@ async function initEmbedWorkspace() {
       searchResults.innerHTML = '<div style="padding: 10px; font-size: 13px; color: #cf222e;">Error querying iNaturalist API.</div>';
     }
   }
+  searchBtn.addEventListener('click', searchPlantTaxa);
+  searchInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      searchPlantTaxa();
+    }
+  });
 
-  initEmbedWorkspace();
+  themeSelect.addEventListener('change', updateEmbedAndPreview);
+
+  await preloadInitialPlants();
+  updateEmbedAndPreview();
+}
+
+initEmbedWorkspace();
   
 </script>
 
