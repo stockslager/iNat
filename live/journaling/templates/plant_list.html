@@ -77,6 +77,101 @@ appState = buildStateFromParams(winurlparams);
 const paramConfig = (getParams(appState) || winurlparams.get('params') || '').trim();
 const urlProjectName = (winurlparams.get('project_name') || '').trim();
 
+function openEmbedModal(embedSnippet) {
+  const existing = document.getElementById('embed-code-modal');
+  if (existing) {
+    existing.remove();
+  }
+
+  const backdrop = faddelem('div', document.body, {
+    id: 'embed-code-modal',
+    style: 'position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; background-color: rgba(0, 0, 0, 0.6); box-sizing: border-box;'
+  });
+
+  const dialog = faddelem('div', backdrop, {
+    style: 'width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; padding: 20px; background-color: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); box-sizing: border-box;'
+  });
+
+  // Modal Header + Close Button
+  const header = faddelem('div', dialog, {
+    style: 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #d0d7de;'
+  });
+  faddelem('strong', header, {
+    textContent: 'Embed Plant List in iNaturalist Journal',
+    style: 'font-size: 16px; color: #24292f;'
+  });
+  const closeBtn = faddelem('button', header, {
+    type: 'button',
+    textContent: '×',
+    title: 'Close',
+    style: 'cursor: pointer; border: none; background: none; font-size: 22px; font-weight: bold; line-height: 1; color: #57606a; padding: 0 4px;'
+  });
+
+  // Instructions Box
+  const instructions = faddelem('div', dialog, {
+    style: 'width: 100%; margin: 0 0 14px 0; padding: 12px 14px; border: 1px solid #bce8f1; border-radius: 6px; background-color: #f4f9fd; color: #31708f; font-size: 13px; box-sizing: border-box;'
+  });
+  instructions.innerHTML =
+    '<strong style="display: block; margin-bottom: 6px; font-size: 14px;">How to embed this in your iNaturalist journal post:</strong>' +
+    '<ol style="margin: 0; padding-left: 20px; line-height: 1.6;">' +
+    '  <li>Click <strong>Copy Code</strong> below.</li>' +
+    '  <li>Paste it directly into the <strong>Body</strong> box of your iNaturalist journal post and click <strong>Save</strong>, then click <strong>Preview</strong>.</li>' +
+    '  <li>If it looks and behaves ok in Preview, click <strong>Publish</strong>.</li>' +
+    '</ol>';
+
+  // Copy-Paste Code Box
+  const codeBox = faddelem('div', dialog, {
+    style: 'width: 100%; border: 1px solid #d0d7de; border-radius: 6px; background-color: #f6f8fa; overflow: hidden; box-sizing: border-box;'
+  });
+  const codeHeader = faddelem('div', codeBox, {
+    style: 'display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background-color: #eef1f4; border-bottom: 1px solid #d0d7de; font-size: 13px; font-weight: bold; color: #333;'
+  });
+  faddelem('span', codeHeader, {
+    textContent: 'iNaturalist Journal Embed Code (Copy & Paste)'
+  });
+
+  const copyBtn = faddelem('button', codeHeader, {
+    type: 'button',
+    textContent: 'Copy Code',
+    style: 'cursor: pointer; padding: 4px 12px; font-size: 12px; font-weight: bold; color: #333; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px;'
+  });
+
+  const pre = faddelem('pre', codeBox, {
+    style: 'margin: 0; padding: 12px; overflow-x: auto; font-family: monospace; font-size: 12px; line-height: 1.45; color: #24292f; background-color: #f6f8fa;'
+  });
+  faddelem('code', pre, {
+    textContent: embedSnippet
+  });
+
+  copyBtn.addEventListener('click', function() {
+    navigator.clipboard.writeText(embedSnippet).then(function() {
+      copyBtn.textContent = 'Copied!';
+      setTimeout(function() {
+        copyBtn.textContent = 'Copy Code';
+      }, 2000);
+    });
+  });
+
+  function closeModal() {
+    document.removeEventListener('keydown', onKeyDown);
+    backdrop.remove();
+  }
+
+  function onKeyDown(e) {
+    if (e.key === 'Escape') {
+      closeModal();
+    }
+  }
+
+  closeBtn.addEventListener('click', closeModal);
+  backdrop.addEventListener('click', function(e) {
+    if (e.target === backdrop) {
+      closeModal();
+    }
+  });
+  document.addEventListener('keydown', onKeyDown);
+}
+
 function parsePlantIds(input) {
   if (!input) {
     return [];
@@ -157,12 +252,16 @@ async function initEmbedWorkspace() {
   });
   embedBtn.addEventListener('mouseenter', function() { embedBtn.style.backgroundColor = '#286090'; });
   embedBtn.addEventListener('mouseleave', function() { embedBtn.style.backgroundColor = '#337ab7'; });
+  embedBtn.addEventListener('click', function() {
+    openEmbedModal(currentEmbedSnippet);
+  });
 
   const viewBtn = faddelem('button', btnGroup, {
     type: 'button',
     textContent: 'View Live',
     style: 'cursor: pointer; padding: 6px 12px; font-size: 13px; font-weight: bold; color: #24292f; background-color: #ffffff; border: 1px solid #c0c7ce; border-radius: 4px; line-height: 1.3;'
   });
+  
   viewBtn.addEventListener('mouseenter', function() { viewBtn.style.backgroundColor = '#f3f4f6'; });
   viewBtn.addEventListener('mouseleave', function() { viewBtn.style.backgroundColor = '#ffffff'; });
 
