@@ -80,6 +80,7 @@ const SEX_MAP = {
 const UMBRELLA_PATHS = { rewild:      'rewild/',         '152539': 'rewild/',
                          arkansas:    'arkansas/',       '318650': 'arkansas/',
                          preserves:   'preserves/',      '276986': 'preserves/',
+                                                         'arc':    'preserves/',
                          atx:         'atx/',            '310158': 'atx/',
                          smp:         'smp/',            '174445': 'smp/'   };
 
